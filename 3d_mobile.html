@@ -77146,7 +77146,7 @@ const trimMat = new THREE.MeshStandardMaterial({ color: '#1f2940', roughness: 1.
 const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), bumpMap: floorBumpTex, bumpScale: 0.018, roughness: 0.84, metalness: 0.0 });
 const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.98, metalness: 0.0 });
 const deskMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#162036'), roughness: 0.78, metalness: 0.04 });
-const deskTrimMat = new THREE.MeshStandardMaterial({ map: makeTrimTex('#22d3ee', '#a855f7', '#22d3ee'), roughness: 0.65, metalness: 0.05 });
+const deskTrimMat = new THREE.MeshStandardMaterial({ map: makeTrimTex('#22d3ee', '#a855f7', '#22d3ee'), emissive: '#22d3ee', emissiveIntensity: 0.65, roughness: 0.55, metalness: 0.05 });
 const bedFrameMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#1e1b4b'), roughness: 0.86, metalness: 0.0 });
 const bedBlanketMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#4338ca', 4, 4), roughness: 0.97, metalness: 0.0 });
 const bedHemMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#6366f1', 3, 1), roughness: 0.96, metalness: 0.0 });
@@ -78543,7 +78543,7 @@ let chairOpacity = 0.0;
 const chair = new THREE.Group(); chair.position.set(CHAIR_POS.x, 0, CHAIR_POS.z);
 const chairMat = new THREE.MeshStandardMaterial({ color:'#141923', roughness:0.56, metalness:0.06 });
 const chairBolsterMat = new THREE.MeshStandardMaterial({ color:'#0c1018', roughness:0.64, metalness:0.08 });
-const chairAcc = new THREE.MeshStandardMaterial({ color:'#0ea5e9', roughness:0.42, metalness:0.15 });
+const chairAcc = new THREE.MeshStandardMaterial({ color:'#0ea5e9', emissive:'#0ea5e9', emissiveIntensity:0.32, roughness:0.42, metalness:0.15 });
 const chairPillowMat = new THREE.MeshStandardMaterial({ color:'#1e293b', roughness:0.88, metalness:0.0 });
 const chairLegMat = new THREE.MeshStandardMaterial({ color:'#1f2937', metalness:0.72, roughness:0.36 });
 const chairWheelMat = new THREE.MeshStandardMaterial({ color:'#0b0f17', roughness:0.88, metalness:0.10 });
@@ -78725,12 +78725,53 @@ const PC_RGB_PRESETS = [
   { id: 'red',    label: 'Crimson',       hex: '#ef4444' },
   { id: 'white',  label: 'Soft White',    hex: '#fde68a' }
 ];
+const PC_RGB_PALETTE = Object.fromEntries(PC_RGB_PRESETS.filter(p => p.hex).map(p => [p.id, p.hex]));
+const _roomRgbColA = new THREE.Color();
+const _roomRgbColB = new THREE.Color();
+const _roomRgbTmp = new THREE.Color();
 const pcRgbState = { on: true, presetIdx: 0, brightness: 1.0, lastBrightness: 1.0 };
 const pcRgbHold = { active: false, holding: false, startTime: 0, startX: 0, startY: 0, hitOff: false, source: null };
+function getRoomRgbState(t) {
+  const isBlackout = !!(window.powerState && powerState.totalMoney <= 0);
+  const pcLit = !isBlackout && game.pcOn;
+  const activeTh = getActiveRoomTheme();
+  const activePreset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
+  const mode = game.pcHeat > 0.35
+    ? 'red'
+    : (pcRgbState.on ? activePreset.id : 'off');
+  const brightness = pcRgbState.on ? Math.max(0, Math.min(1, pcRgbState.brightness)) : 0;
+  const active = pcLit && mode !== 'off' && brightness > 0.005;
+  const breathWave = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.0));
+  const emberWave = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 5.2 + Math.sin(t * 2.3)));
+  const modeGain = mode === 'breathe' ? breathWave : (mode === 'ember' ? emberWave : 1.0);
+  const effBright = active ? (brightness * modeGain) : 0;
+  return { pcLit, mode, brightness, modeGain, effBright, active, dualA: activeTh.accent, dualB: activeTh.accent2 };
+}
+function evalRoomRgbColor(t, state, offset, outCol) {
+  const { mode, dualA, dualB } = state;
+  _roomRgbColA.set(dualA || '#22d3ee');
+  _roomRgbColB.set(dualB || '#a855f7');
+  if (mode === 'wave') {
+    const hue = ((t * 0.22 + offset * 0.14) % 1 + 1) % 1;
+    outCol.setHSL(hue, 0.86, 0.54);
+  } else if (mode === 'breathe') {
+    outCol.copy(_roomRgbColA).lerp(_roomRgbColB, 0.5 + 0.5 * Math.sin(t * 0.75));
+  } else if (mode === 'dual') {
+    const mix = 0.5 + 0.5 * Math.sin(offset * 1.15 + t * 0.9);
+    outCol.copy(_roomRgbColA).lerp(_roomRgbColB, mix);
+  } else if (mode === 'ember') {
+    const h = 0.035 + 0.04 * (0.5 + 0.5 * Math.sin(t * 2.7 + offset));
+    outCol.setHSL(h, 0.92, 0.50);
+  } else {
+    const hex = PC_RGB_PALETTE[mode] || (String(mode).startsWith('#') ? mode : '#22d3ee');
+    outCol.set(hex);
+  }
+  return outCol;
+}
 function getPcRgbLabel() {
   const preset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
-  if (!pcRgbState.on) return 'Tap PC Case: Turn RGB ON';
-  return `Tap: RGB ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%) • Hold: Dim/Off`;
+  if (!pcRgbState.on) return 'Tap PC Case: Turn Room RGB ON';
+  return `Tap: Sync RGB ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%) • Hold: Dim/Off`;
 }
 function cyclePcRgbOnTap() {
   if (!game.pcOn) { toast('Turn on the PC to change RGB!', 'warn'); return; }
@@ -78739,13 +78780,13 @@ function cyclePcRgbOnTap() {
     pcRgbState.brightness = Math.max(0.25, pcRgbState.lastBrightness || 1.0);
     const preset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
     sfx.switchClick();
-    toast(`💡 PC RGB ON: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'bonus');
+    toast(`💡 Room RGB ON: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'bonus');
     return;
   }
   pcRgbState.presetIdx = (pcRgbState.presetIdx + 1) % PC_RGB_PRESETS.length;
   const preset = PC_RGB_PRESETS[pcRgbState.presetIdx];
   sfx.switchClick();
-  toast(`💡 PC RGB: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'neutral');
+  toast(`💡 Room RGB: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'neutral');
 }
 
 const heatGlowMat = showcasePC.heatGlowMat;
@@ -80933,12 +80974,18 @@ function animateCurtain(mesh, time, wf, isRight) {
 }
 
 function updatePeripheralVisuals(time) {
-  const kbHue = (time * 0.09) % 1;
-  const powered = !(window.powerState && powerState.totalMoney <= 0) && game.pcOn;
+  const rgbState = getRoomRgbState(time);
+  const powered = rgbState.pcLit;
   if (kbG.userData && kbG.userData.rgbRimMat) {
-    if (peripherals.keyboardPlugged && powered) {
-      kbG.userData.rgbRimMat.color.setHSL(kbHue, 0.85, 0.54);
-      kbG.userData.rgbGlowMat.color.setHSL((kbHue + 0.08) % 1, 0.82, 0.42);
+    if (peripherals.keyboardPlugged && powered && rgbState.active) {
+      const kbCol = evalRoomRgbColor(time, rgbState, 2.2, _roomRgbTmp);
+      kbG.userData.rgbRimMat.color.copy(kbCol).multiplyScalar(0.32 + 0.68 * rgbState.effBright);
+      const glowCol = evalRoomRgbColor(time, rgbState, 2.9, _roomRgbTmp);
+      kbG.userData.rgbGlowMat.color.copy(glowCol).multiplyScalar(0.24 + 0.64 * rgbState.effBright);
+      kbG.userData.statusLeds.forEach((m, idx) => m.color.set(idx === 0 ? '#38bdf8' : '#22c55e'));
+    } else if (peripherals.keyboardPlugged && powered) {
+      kbG.userData.rgbRimMat.color.set('#1e293b');
+      kbG.userData.rgbGlowMat.color.set('#090d16');
       kbG.userData.statusLeds.forEach((m, idx) => m.color.set(idx === 0 ? '#38bdf8' : '#22c55e'));
     } else {
       kbG.userData.rgbRimMat.color.set('#1e293b');
@@ -80947,9 +80994,10 @@ function updatePeripheralVisuals(time) {
     }
   }
   if (mouseG.userData && mouseG.userData.rgbMat) {
-    if (peripherals.mousePlugged && powered) {
-      mouseG.userData.rgbMat.color.setHSL((kbHue + 0.25) % 1, 0.88, 0.54);
-      mouseG.userData.wheelRgbMat.color.setHSL((kbHue + 0.25) % 1, 0.88, 0.58);
+    if (peripherals.mousePlugged && powered && rgbState.active) {
+      const mCol = evalRoomRgbColor(time, rgbState, 3.3, _roomRgbTmp);
+      mouseG.userData.rgbMat.color.copy(mCol).multiplyScalar(0.32 + 0.68 * rgbState.effBright);
+      mouseG.userData.wheelRgbMat.color.copy(mCol).multiplyScalar(0.38 + 0.62 * rgbState.effBright);
     } else {
       mouseG.userData.rgbMat.color.set('#1e293b');
       mouseG.userData.wheelRgbMat.color.set('#1e293b');
@@ -81417,30 +81465,49 @@ function animate() {
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
   droneRotors.forEach(r => { r.rotation.y += dt * 28; });
 
-  // PC RGB, Heat, Fans (shared showcasePC asset — controlled by casing tap/hold)
-  const hue = (t * 0.14) % 1;
+  // PC & Room RGB, Heat, Fans (all room RGB synced with PC casing tap/hold)
   const activeRig = getRigMetrics();
-  const pcLit = !isBlackout && game.pcOn;
-  const activeTh = getActiveRoomTheme();
-  const activePreset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
-  const effectiveRgbMode = game.pcHeat > 0.35
-    ? 'red'
-    : (pcRgbState.on ? activePreset.id : 'off');
-  showcasePC.updateAnimation(dt, t, pcLit, effectiveRgbMode, null, {
+  const rgbState = getRoomRgbState(t);
+  const pcLit = rgbState.pcLit;
+  showcasePC.updateAnimation(dt, t, pcLit, rgbState.mode, null, {
     brightness: pcRgbState.on ? pcRgbState.brightness : 0,
-    dualA: activeTh.accent,
-    dualB: activeTh.accent2
+    dualA: rgbState.dualA,
+    dualB: rgbState.dualB
   });
+  // Front desk LED edge strip synced with room RGB
+  if (rgbState.active) {
+    const deskRgb = evalRoomRgbColor(t, rgbState, 1.4, _roomRgbTmp);
+    deskTrimMat.color.copy(deskRgb).multiplyScalar(0.32 + 0.68 * rgbState.effBright);
+    deskTrimMat.emissive.copy(deskRgb);
+    deskTrimMat.emissiveIntensity = 0.85 * rgbState.effBright;
+  } else {
+    deskTrimMat.color.set('#1e293b');
+    deskTrimMat.emissive.set('#000000');
+    deskTrimMat.emissiveIntensity = 0.0;
+  }
+  // Gaming chair accent trim synced with room RGB
+  if (chairAcc) {
+    if (rgbState.active) {
+      const chairRgb = evalRoomRgbColor(t, rgbState, 4.1, _roomRgbTmp);
+      chairAcc.color.copy(chairRgb).multiplyScalar(0.45 + 0.55 * rgbState.effBright);
+      chairAcc.emissive.copy(chairRgb);
+      chairAcc.emissiveIntensity = 0.36 * rgbState.effBright;
+    } else {
+      chairAcc.color.set('#1e293b');
+      chairAcc.emissive.set('#000000');
+      chairAcc.emissiveIntensity = 0.0;
+    }
+  }
   const stressHeat = Math.max(game.pcHeat, (activeRig.overloaded && pcLit) ? 0.24 : 0);
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
   const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
-  backlightPlane.visible = !!(game.pcBuild.backlight && pcLit);
+  backlightPlane.visible = !!(game.pcBuild.backlight && pcLit && rgbState.active);
   if (backlightPlane.visible) {
-    const blHue = (hue + 0.35) % 1;
-    backlightMat.color.setHSL(blHue, 0.85, 0.54);
-    backlightMat.opacity = game.lightOn ? 0.28 : 0.42;
-    monitorLight.color.setHSL(blHue, 0.78, 0.58);
-    monitorLight.intensity = game.lightOn ? 3.8 : 4.8;
+    const blCol = evalRoomRgbColor(t, rgbState, 2.0, _roomRgbTmp);
+    backlightMat.color.copy(blCol);
+    backlightMat.opacity = (game.lightOn ? 0.28 : 0.42) * rgbState.effBright;
+    monitorLight.color.copy(blCol);
+    monitorLight.intensity = (game.lightOn ? 3.8 : 4.8) * rgbState.effBright;
   } else if (monLit) {
     monitorLight.color.set('#7dd3fc');
     monitorLight.intensity = game.lightOn ? 2.6 : 3.4;
