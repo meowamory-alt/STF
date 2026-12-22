@@ -77591,8 +77591,194 @@ const rack = new THREE.Group(); rack.position.set(-0.65, 0, ROOM_MAX_Z - 0.30);
 addBox(1.95,2.15,0.46,new THREE.MeshStandardMaterial({ color:'#141a26' }),0,1.075,0,rack);
 for (let s=0;s<4;s++){ addBox(1.82,0.05,0.44,frameMat,0,0.25+s*0.52,-0.02,rack); }
 scene.add(rack); addCollider(-0.65, ROOM_MAX_Z - 0.30, 1.95, 0.46);
-const bean = new THREE.Mesh(new THREE.SphereGeometry(0.72,16,12), new THREE.MeshStandardMaterial({ color:'#4338ca', roughness:0.95 }));
-bean.scale.set(1.05,0.62,1.05); bean.position.set(-4.35, 0.38, 1.92); scene.add(bean); addCollider(-4.35, 1.92, 1.35, 1.35);
+// GTA V Michael's House Big Blue Exercise / Yoga Ball (physics, kickable, grabbable)
+const YOGA_R = 0.44;
+function makeYogaBallTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  // Rich classic royal/sky-blue PVC base gradient
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0.0, '#1e88ff');
+  bg.addColorStop(0.5, '#1368d8');
+  bg.addColorStop(1.0, '#1e88ff');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 512, 256);
+  // Subtle concentric molded grip rib bands so rolling is clearly visible
+  for (let y = 18; y < 246; y += 14) {
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    g.fillRect(0, y, 512, 3);
+    g.fillStyle = 'rgba(6,28,74,0.22)';
+    g.fillRect(0, y + 3, 512, 2);
+  }
+  // Center equatorial mold seam
+  g.fillStyle = 'rgba(219,234,254,0.28)';
+  g.fillRect(0, 126, 512, 4);
+  // Air valve plug near one pole so spin/roll reads clearly
+  g.fillStyle = '#0f172a';
+  g.beginPath(); g.arc(256, 36, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#e2e8f0';
+  g.beginPath(); g.arc(256, 36, 5.5, 0, Math.PI * 2); g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const yogaBallMat = new THREE.MeshPhysicalMaterial({
+  map: makeYogaBallTexture(),
+  roughness: 0.24,
+  metalness: 0.04,
+  clearcoat: 0.72,
+  clearcoatRoughness: 0.16
+});
+const yogaBallG = new THREE.Group();
+const yogaBallMesh = new THREE.Mesh(new THREE.SphereGeometry(YOGA_R, 32, 24), yogaBallMat);
+yogaBallMesh.castShadow = true;
+yogaBallMesh.receiveShadow = true;
+yogaBallG.add(yogaBallMesh);
+const yogaBall = {
+  x: -4.20, y: YOGA_R, z: 1.75,
+  vx: 0, vy: 0, vz: 0,
+  grabbed: false,
+  radius: YOGA_R,
+  lastSoundAt: 0,
+  prevPlayerX: null,
+  prevPlayerZ: null
+};
+yogaBallG.position.set(yogaBall.x, yogaBall.y, yogaBall.z);
+scene.add(yogaBallG);
+tagObj(yogaBallG, 'yogaBall', () => yogaBall.grabbed ? 'E / Click: Throw Yoga Ball' : 'E / Click: Grab Yoga Ball');
+
+const _ybDir = new THREE.Vector3();
+const _ybAxis = new THREE.Vector3();
+const _ybQuat = new THREE.Quaternion();
+function updateYogaBallPhysics(dt) {
+  const b = yogaBall;
+  const R = b.radius;
+  const now = performance.now();
+  const subDt = Math.min(dt, 0.05);
+
+  if (b.prevPlayerX === null) { b.prevPlayerX = player.x; b.prevPlayerZ = player.z; }
+  const pvx = subDt > 0.0001 ? (player.x - b.prevPlayerX) / subDt : 0;
+  const pvz = subDt > 0.0001 ? (player.z - b.prevPlayerZ) / subDt : 0;
+  b.prevPlayerX = player.x;
+  b.prevPlayerZ = player.z;
+
+  if (b.grabbed) {
+    // Hold softly in front of the player camera; clamp inside room shell so it never clips walls
+    camera.getWorldDirection(_ybDir);
+    const holdDist = 1.25;
+    const tx = Math.max(ROOM_MIN_X + R + 0.04, Math.min(ROOM_MAX_X - R - 0.04, camera.position.x + _ybDir.x * holdDist));
+    const ty = Math.max(R, Math.min(WALL_H - R - 0.05, camera.position.y + _ybDir.y * holdDist - 0.14));
+    const tz = Math.max(ROOM_MIN_Z + R + 0.04, Math.min(ROOM_MAX_Z - R - 0.04, camera.position.z + _ybDir.z * holdDist));
+    const lerp = Math.min(1, subDt * 14);
+    b.vx = (tx - b.x) / Math.max(0.016, subDt) * 0.25;
+    b.vy = (ty - b.y) / Math.max(0.016, subDt) * 0.25;
+    b.vz = (tz - b.z) / Math.max(0.016, subDt) * 0.25;
+    b.x += (tx - b.x) * lerp;
+    b.y += (ty - b.y) * lerp;
+    b.z += (tz - b.z) * lerp;
+    yogaBallG.position.set(b.x, b.y, b.z);
+    return;
+  }
+
+  // Gravity & air drag
+  b.vy -= 14.5 * subDt;
+  const airDrag = Math.exp(-0.22 * subDt);
+  b.vx *= airDrag;
+  b.vz *= airDrag;
+
+  const oldX = b.x, oldZ = b.z;
+  b.x += b.vx * subDt;
+  b.y += b.vy * subDt;
+  b.z += b.vz * subDt;
+
+  // Floor bounce & rolling friction
+  if (b.y < R) {
+    const impact = Math.abs(b.vy);
+    b.y = R;
+    if (impact > 0.65) {
+      b.vy = impact * 0.68;
+      if (now - b.lastSoundAt > 110 && typeof sfx !== 'undefined' && sfx.playBeep) {
+        b.lastSoundAt = now;
+        sfx.playBeep(Math.min(180, 90 + impact * 12), 'sine', 0.05);
+      }
+    } else {
+      b.vy = 0;
+    }
+    const groundDrag = Math.exp(-1.15 * subDt);
+    b.vx *= groundDrag;
+    b.vz *= groundDrag;
+  }
+  // Ceiling bounce
+  if (b.y > WALL_H - R) {
+    b.y = WALL_H - R;
+    b.vy = -Math.abs(b.vy) * 0.62;
+  }
+
+  // Room wall bounces
+  const wallRest = 0.72;
+  if (b.x < ROOM_MIN_X + R) { b.x = ROOM_MIN_X + R; b.vx = Math.abs(b.vx) * wallRest; }
+  if (b.x > ROOM_MAX_X - R) { b.x = ROOM_MAX_X - R; b.vx = -Math.abs(b.vx) * wallRest; }
+  if (b.z < ROOM_MIN_Z + R) { b.z = ROOM_MIN_Z + R; b.vz = Math.abs(b.vz) * wallRest; }
+  if (b.z > ROOM_MAX_Z - R) { b.z = ROOM_MAX_Z - R; b.vz = -Math.abs(b.vz) * wallRest; }
+
+  // Furniture collider bounces (circle vs AABB)
+  for (const col of colliders) {
+    const nx = Math.max(col.minX, Math.min(col.maxX, b.x));
+    const nz = Math.max(col.minZ, Math.min(col.maxZ, b.z));
+    const dx = b.x - nx, dz = b.z - nz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < R * R && b.y - R < 1.15) {
+      const d = Math.sqrt(d2) || 0.0001;
+      const ux = d > 0.0002 ? dx / d : 0;
+      const uz = d > 0.0002 ? dz / d : 1;
+      b.x += ux * (R - d);
+      b.z += uz * (R - d);
+      const vn = b.vx * ux + b.vz * uz;
+      if (vn < 0) {
+        b.vx -= (1 + wallRest) * vn * ux;
+        b.vz -= (1 + wallRest) * vn * uz;
+      }
+    }
+  }
+
+  // Player bump / kick interaction
+  if (!game.seated && b.y < 1.38) {
+    const dx = b.x - player.x;
+    const dz = b.z - player.z;
+    const dist = Math.hypot(dx, dz);
+    const minDist = player.radius + R + 0.04;
+    if (dist < minDist) {
+      const ux = dist > 0.001 ? dx / dist : Math.sin(player.yaw);
+      const uz = dist > 0.001 ? dz / dist : Math.cos(player.yaw);
+      const overlap = minDist - dist;
+      b.x += ux * (overlap + 0.02);
+      b.z += uz * (overlap + 0.02);
+      const pSpeed = Math.hypot(pvx, pvz);
+      const kickPower = Math.max(2.8, Math.min(8.2, pSpeed * 1.65 + 2.1));
+      b.vx = ux * kickPower + pvx * 0.35;
+      b.vz = uz * kickPower + pvz * 0.35;
+      b.vy = Math.max(b.vy, 1.85 + Math.min(2.6, pSpeed * 0.45));
+      if (now - b.lastSoundAt > 120 && typeof sfx !== 'undefined' && sfx.playBeep) {
+        b.lastSoundAt = now;
+        sfx.playBeep(140, 'sine', 0.07);
+      }
+    }
+  }
+
+  // Stop micro-drift
+  if (Math.abs(b.vx) < 0.015) b.vx = 0;
+  if (Math.abs(b.vz) < 0.015) b.vz = 0;
+
+  // True physical rolling rotation from horizontal displacement
+  const movedX = b.x - oldX, movedZ = b.z - oldZ;
+  const movedDist = Math.hypot(movedX, movedZ);
+  if (movedDist > 0.0001) {
+    _ybAxis.set(movedZ, 0, -movedX).normalize();
+    _ybQuat.setFromAxisAngle(_ybAxis, movedDist / R);
+    yogaBallG.quaternion.premultiply(_ybQuat);
+  }
+  yogaBallG.position.set(b.x, b.y, b.z);
+}
 
 const thermoC = document.createElement('canvas'); thermoC.width = 160; thermoC.height = 96;
 const thCtx = thermoC.getContext('2d'); const thTex = new THREE.CanvasTexture(thermoC);
@@ -78642,23 +78828,42 @@ function makeCatBodyTexture() {
   g.fillStyle = '#f97316';
   g.fillRect(0, 0, 512, 256);
   // Subtle fur grain
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 720; i++) {
     g.fillStyle = i % 2 === 0 ? 'rgba(255,237,213,0.08)' : 'rgba(154,52,18,0.08)';
     g.fillRect((i * 73) % 512, (i * 41) % 256, 8, 2);
   }
   // Soft cream underbelly band (bottom of sphere UV)
-  const bellyG = g.createLinearGradient(0, 185, 0, 256);
+  const bellyG = g.createLinearGradient(0, 182, 0, 256);
   bellyG.addColorStop(0, 'rgba(254,215,170,0)');
   bellyG.addColorStop(0.55, 'rgba(254,215,170,0.85)');
   bellyG.addColorStop(1, '#fed7aa');
   g.fillStyle = bellyG;
-  g.fillRect(0, 185, 512, 71);
-  // Organic tapered tabby stripes across the back/sides (u = around body, v = top-to-bottom)
-  g.fillStyle = 'rgba(194, 65, 12, 0.72)';
-  [120, 195, 270, 345].forEach((ux, idx) => {
+  g.fillRect(0, 182, 512, 74);
+
+  // Soft dorsal spine stripe running back-to-front along top of body
+  g.fillStyle = 'rgba(154, 52, 18, 0.50)';
+  g.fillRect(0, 20, 512, 24);
+
+  // Symmetric tapered tabby stripes wrapping around BOTH sides of the body
+  // SphereGeometry U mapping: u=128 (+Z front), u=256 (+X left flank), u=384 (-Z rear), u=0/512 (-X right flank)
+  g.fillStyle = 'rgba(194, 65, 12, 0.78)';
+  const drawFlankStripe = (ux, tilt, h = 64, w = 15) => {
+    g.save();
+    g.translate(ux, 108);
+    g.rotate(tilt);
     g.beginPath();
-    g.ellipse(ux, 108, 16 + (idx % 2) * 4, 62, 0.12, 0, Math.PI * 2);
+    g.ellipse(0, 0, w, h, 0, 0, Math.PI * 2);
     g.fill();
+    g.restore();
+  };
+  // Mirror offsets symmetrically around front (+Z = 128) so both left and right sides match
+  [66, 102, 138, 174].forEach((offsetFromFront, idx) => {
+    const h = idx === 1 || idx === 2 ? 68 : 58;
+    const w = 14 + (idx % 2) * 3;
+    // Left flank (+X side: 128 -> 256 -> 384)
+    drawFlankStripe((128 + offsetFromFront) % 512, 0.14, h, w);
+    // Right flank (-X side: 128 -> 0/512 -> 384)
+    drawFlankStripe((128 - offsetFromFront + 512) % 512, -0.14, h, w);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -78670,12 +78875,16 @@ function makeCatHeadTexture() {
   const g = c.getContext('2d');
   g.fillStyle = '#f97316';
   g.fillRect(0, 0, 256, 256);
-  // Tabby forehead "M" / crown markings (centered near front-top of sphere UV)
-  g.strokeStyle = 'rgba(194, 65, 12, 0.75)';
+  // Subtle fur grain
+  for (let i = 0; i < 240; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,237,213,0.07)' : 'rgba(154,52,18,0.07)';
+    g.fillRect((i * 59) % 256, (i * 37) % 256, 6, 2);
+  }
+  // Tabby forehead "M" / crown markings + symmetric side cheek stripes
+  g.strokeStyle = 'rgba(194, 65, 12, 0.78)';
   g.lineWidth = 7;
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  // On SphereGeometry, +Z face is around u=0.25 (x=64) or u=0.75 depending on rotation; paint symmetric crown stripes
   [64, 192].forEach(cx => {
     g.beginPath();
     g.moveTo(cx - 18, 76);
@@ -78684,6 +78893,15 @@ function makeCatHeadTexture() {
     g.lineTo(cx + 10, 56);
     g.lineTo(cx + 18, 76);
     g.stroke();
+  });
+  // Symmetric cheek tabby ticks on left (128) and right (0/256)
+  [0, 128, 256].forEach(sx => {
+    [118, 138].forEach(sy => {
+      g.beginPath();
+      g.moveTo(sx - 18, sy);
+      g.lineTo(sx + 18, sy + (sy === 118 ? -4 : 4));
+      g.stroke();
+    });
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -78771,15 +78989,49 @@ catG.add(catHeadMesh);
   innerEar.rotation.set(0.14, 0, -side * 0.28);
   catG.add(innerEar);
 
-  // Two delicate white whiskers per cheek
-  [0, 1].forEach(wi => {
-    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0010, 0.115, 6), catWhiskerMat);
-    wh.rotation.z = Math.PI / 2 - side * (wi === 0 ? 0.08 : -0.18);
-    wh.rotation.y = -side * 0.22;
-    wh.position.set(side * 0.115, 0.200 - wi * 0.016, 0.312);
+  // Three delicate white whiskers per cheek with natural fan angles & gentle curve
+  [
+    { dy:  0.011, dz:  0.002, len: 0.118, lift:  0.022, back: -0.028, droop: -0.006 },
+    { dy:  0.001, dz:  0.004, len: 0.132, lift:  0.002, back: -0.022, droop: -0.010 },
+    { dy: -0.009, dz:  0.000, len: 0.112, lift: -0.022, back: -0.030, droop: -0.014 }
+  ].forEach(w => {
+    const startX = side * 0.044;
+    const startY = 0.194 + w.dy;
+    const startZ = 0.326 + w.dz;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(startX, startY, startZ),
+      new THREE.Vector3(startX + side * (w.len * 0.52), startY + w.lift * 0.55, startZ + w.back * 0.45),
+      new THREE.Vector3(startX + side * w.len, startY + w.lift + w.droop, startZ + w.back)
+    ]);
+    const wh = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0014, 5, false), catWhiskerMat);
     catG.add(wh);
   });
 });
+
+// Floating "Zzz" sprites while Mochi is sleeping
+function makeCatZzzTex(ch, fontSize) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.font = `900 ${fontSize}px sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 7; g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+  g.strokeText(ch, 32, 34);
+  g.fillStyle = '#bae6fd';
+  g.fillText(ch, 32, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const catZzzG = new THREE.Group();
+const catZzzSprites = [
+  new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCatZzzTex('z', 34), transparent: true, opacity: 0.9, depthWrite: false })),
+  new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCatZzzTex('Z', 40), transparent: true, opacity: 0.9, depthWrite: false })),
+  new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCatZzzTex('Z', 46), transparent: true, opacity: 0.9, depthWrite: false }))
+];
+catZzzSprites.forEach(sp => { sp.scale.set(0.14, 0.14, 1); catZzzG.add(sp); });
+catZzzG.visible = false;
+catG.add(catZzzG);
 
 // Cute round pink nose
 const catNoseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 12), catNoseMat);
@@ -79345,7 +79597,23 @@ function isNearRoomPoint(tx, tz, maxDist = 2.2) {
 
 function triggerInteract(kind, ref) {
   wakeAudio();
-  if (kind === 'light') {
+  if (kind === 'yogaBall') {
+    if (yogaBall.grabbed) {
+      yogaBall.grabbed = false;
+      camera.getWorldDirection(_ybDir);
+      yogaBall.vx = _ybDir.x * 7.2;
+      yogaBall.vy = Math.max(1.4, _ybDir.y * 7.2 + 2.2);
+      yogaBall.vz = _ybDir.z * 7.2;
+      sfx.playBeep(155, 'sine', 0.08);
+      toast('Threw the yoga ball!', 'neutral');
+    } else {
+      if (game.seated || !isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7)) { toast('Walk closer to grab the yoga ball!', 'warn'); return; }
+      yogaBall.grabbed = true;
+      yogaBall.vx = yogaBall.vy = yogaBall.vz = 0;
+      sfx.playBeep(210, 'sine', 0.06);
+      toast('Holding yoga ball — press E / Click to throw!', 'neutral');
+    }
+  } else if (kind === 'light') {
     const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
     toggleRoomLight();
@@ -80076,8 +80344,9 @@ const mobileCrouchBtn = document.getElementById('mobileCrouchBtn');
 if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if (game.started && !game.paused && !game.over && lookKind) {
-      triggerInteract(lookKind, lookRef);
+    if (game.started && !game.paused && !game.over) {
+      if (yogaBall.grabbed) triggerInteract('yogaBall');
+      else if (lookKind) triggerInteract(lookKind, lookRef);
     }
   });
 }
@@ -80156,7 +80425,8 @@ window.addEventListener('keydown', e => {
   }
   keys[e.code] = true;
   if (e.code==='KeyE' && game.started && !game.paused) {
-    if (lookKind) triggerInteract(lookKind, lookRef);
+    if (yogaBall.grabbed) triggerInteract('yogaBall');
+    else if (lookKind) triggerInteract(lookKind, lookRef);
     else if (game.seated) setSeated(false, true);
   } else if (e.code==='KeyP' && game.cat.state==='ON_KEYBOARD' && !game.paused) {
     if (window.cat) cat.petOnKeyboard();
@@ -80895,8 +81165,9 @@ function animate() {
     rainGeo.attributes.position.needsUpdate = true;
   }
 
-  // Characters, Phone, GF Avatar & Drone meshes
+  // Characters, Phone, GF Avatar, Yoga Ball & Drone meshes
   updateActorVisuals3d(t, dt);
+  updateYogaBallPhysics(dt);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
@@ -81162,6 +81433,22 @@ function updateActorVisuals3d(t, dt) {
     catTail.rotation.x = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
 
     updateCatEyes3d(cat.isPanic ? 'panic' : (cat.state === 'SLEEPING' ? 'sleep' : 'awake'));
+    catZzzG.visible = cat.state === 'SLEEPING' && !cat.isPanic;
+    if (catZzzG.visible) {
+      for (let i = 0; i < catZzzSprites.length; i++) {
+        const sp = catZzzSprites[i];
+        const phase = (t * 0.55 + i / catZzzSprites.length) % 1;
+        sp.position.set(
+          0.08 + phase * 0.14 + Math.sin(t * 2.2 + i * 1.9) * 0.025,
+          0.42 + phase * 0.34,
+          0.18
+        );
+        const s = 0.085 + phase * 0.085;
+        sp.scale.set(s, s, 1);
+        const fade = phase < 0.2 ? phase / 0.2 : (phase > 0.72 ? (1 - phase) / 0.28 : 1.0);
+        sp.material.opacity = fade * 0.92;
+      }
+    }
     catPanicEyes.visible = !!cat.isPanic;
     const isTinkeringPlug = cat.state === 'PLAYING_MULTIPLUG';
     catTinkerPaws.visible = isTinkeringPlug;
