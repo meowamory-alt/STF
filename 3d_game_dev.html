@@ -4160,11 +4160,11 @@ const plugLed = addBox(0.056, 0.014, 0.038, new THREE.MeshBasicMaterial({ color:
 const surgeDotMat = new THREE.MeshBasicMaterial({ color:'#22c55e' });
 addBox(0.016, 0.008, 0.016, surgeDotMat, -0.065, 0.067, 0.235, multiplugG, false, false);
 
-// 3 recessed 3-pin socket bays + molded power plugs (Chat Monitor, Main Monitor, PC)
+// 3 recessed 3-pin socket bays + realistic black molded power plugs (Chat Monitor, Main Monitor, PC)
 const socketSpecs = [
-  { key: 'chatMon', z: -0.17, collar: '#a855f7', cableR: 0.013 },
-  { key: 'mainMon', z: -0.01, collar: '#38bdf8', cableR: 0.013 },
-  { key: 'pc',      z:  0.145, collar: '#64748b', cableR: 0.015 }
+  { key: 'chatMon', z: -0.17, collar: '#1e293b', cableR: 0.011 },
+  { key: 'mainMon', z: -0.01, collar: '#1e293b', cableR: 0.011 },
+  { key: 'pc',      z:  0.145, collar: '#1e293b', cableR: 0.013 }
 ];
 const plugMeshes = {};
 socketSpecs.forEach(({ key, z, collar }) => {
@@ -4175,26 +4175,27 @@ socketSpecs.forEach(({ key, z, collar }) => {
   addBox(0.012, 0.004, 0.024, stripBodyMat, 0, 0.072, z - 0.022, multiplugG, false, false);
   addBox(0.022, 0.004, 0.012, stripBodyMat, -0.028, 0.072, z + 0.018, multiplugG, false, false);
   addBox(0.022, 0.004, 0.012, stripBodyMat,  0.028, 0.072, z + 0.018, multiplugG, false, false);
-  const sLedMat = new THREE.MeshBasicMaterial({ color: collar });
-  addBox(0.014, 0.006, 0.014, sLedMat, -0.088, 0.067, z, multiplugG, false, false);
+  const sLedMat = new THREE.MeshBasicMaterial({ color: '#22c55e' });
+  addBox(0.010, 0.005, 0.010, sLedMat, -0.088, 0.067, z, multiplugG, false, false);
 
-  // Molded 3-pin plug head + color-coded ring + strain relief boot + 3 brass prongs
+  // Realistic compact black molded 3-pin plug head + angled strain relief boot + 3 brass prongs
   const pGrp = new THREE.Group();
-  const plugBodyMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.48, metalness:0.22 });
-  const collarMat = new THREE.MeshStandardMaterial({ color: collar, roughness:0.4, metalness:0.15 });
-  addBox(0.098, 0.048, 0.082, plugBodyMat, 0, 0.024, 0, pGrp, true, true);
-  addBox(0.102, 0.010, 0.086, collarMat, 0, 0.044, 0, pGrp, false, false);
-  // Side strain-relief boot pointing toward the desk/back (+X / -Z)
-  const pBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.019, 0.044, 10), plugBodyMat);
+  const plugBodyMat = new THREE.MeshStandardMaterial({ color:'#111827', roughness:0.52, metalness:0.15 });
+  const plugCapMat = new THREE.MeshStandardMaterial({ color:'#1f2937', roughness:0.45, metalness:0.12 });
+  // Low-profile main plug body + stepped top grip cap
+  addBox(0.084, 0.032, 0.072, plugBodyMat, 0, 0.016, 0, pGrp, true, true);
+  addBox(0.068, 0.010, 0.056, plugCapMat, 0, 0.036, 0, pGrp, false, false);
+  // Side strain-relief boot pointing toward the rear/right (+X)
+  const pBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.014, 0.034, 10), plugBodyMat);
   pBoot.rotation.z = -Math.PI / 2;
-  pBoot.position.set(0.064, 0.032, 0);
+  pBoot.position.set(0.052, 0.018, 0);
   pGrp.add(pBoot);
   // 3 brass prongs underneath (visible when cat knocks the plug out!)
-  addBox(0.008, 0.034, 0.014, brassProngMat, 0, -0.016, -0.020, pGrp, false, false);
-  addBox(0.014, 0.030, 0.008, brassProngMat, -0.026, -0.014, 0.016, pGrp, false, false);
-  addBox(0.014, 0.030, 0.008, brassProngMat,  0.026, -0.014, 0.016, pGrp, false, false);
+  addBox(0.007, 0.030, 0.012, brassProngMat, 0, -0.014, -0.018, pGrp, false, false);
+  addBox(0.012, 0.026, 0.007, brassProngMat, -0.022, -0.012, 0.014, pGrp, false, false);
+  addBox(0.012, 0.026, 0.007, brassProngMat,  0.022, -0.012, 0.014, pGrp, false, false);
   pGrp.position.set(0, 0.066, z);
-  pGrp.userData = { baseZ: z, ledMat: sLedMat, collar };
+  pGrp.userData = { baseZ: z, ledMat: sLedMat, collar: '#22c55e' };
   multiplugG.add(pGrp);
   plugMeshes[key] = pGrp;
 });
@@ -4224,25 +4225,25 @@ addBox(0.018, 0.010, 0.010, outletSlotMat,  0.024, 0.036, 0.016, wallOutletG, fa
 // Wall switch + glowing red power LED
 addBox(0.034, 0.044, 0.014, outletPlateMat, 0.068, 0.052, 0.015, wallOutletG, false, false);
 addBox(0.014, 0.008, 0.008, new THREE.MeshBasicMaterial({ color:'#ef4444' }), 0.068, 0.066, 0.022, wallOutletG, false, false);
-// Lower 3-pin socket with molded wall plug inserted + downward strain-relief boot
+// Lower 3-pin socket with molded black wall plug inserted + downward strain-relief boot
 addBox(0.11, 0.082, 0.008, outletPlateMat, 0, -0.052, 0.014, wallOutletG, false, false);
 const wallPlug = new THREE.Group();
 wallPlug.position.set(0, -0.052, 0.036);
-addBox(0.095, 0.076, 0.042, stripTrimMat, 0, 0, 0, wallPlug, true, true);
-addBox(0.078, 0.058, 0.012, new THREE.MeshStandardMaterial({ color:'#334155', roughness:0.5 }), 0, 0, 0.022, wallPlug, false, false);
-const wallPlugBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.020, 0.046, 10), stripTrimMat);
-wallPlugBoot.position.set(0, -0.052, 0.004);
+addBox(0.086, 0.068, 0.038, new THREE.MeshStandardMaterial({ color:'#111827', roughness:0.5 }), 0, 0, 0, wallPlug, true, true);
+addBox(0.068, 0.050, 0.010, new THREE.MeshStandardMaterial({ color:'#1f2937', roughness:0.45 }), 0, 0, 0.020, wallPlug, false, false);
+const wallPlugBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.040, 10), new THREE.MeshStandardMaterial({ color:'#111827', roughness:0.55 }));
+wallPlugBoot.position.set(0, -0.046, 0.004);
 wallPlug.add(wallPlugBoot);
 wallOutletG.add(wallPlug);
 scene.add(wallOutletG);
 
-function addCable(pts, col, r=0.015) {
-  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,6,false), new THREE.MeshStandardMaterial({ color:col, roughness:0.65 }));
+function addCable(pts, col, r=0.013) {
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,r,8,false), new THREE.MeshStandardMaterial({ color:col, roughness:0.65 }));
   scene.add(m);
   return m;
 }
-// Wall power cord (multiplug rear boot -> floor -> upward into wall outlet plug boot)
-addCable([[-0.88, 0.034, -3.61], [-0.88, 0.018, -3.88], [-0.88, 0.14, -3.95], [-0.88, 0.34, -3.952]], '#1e293b', 0.017);
+// Wall power cord (multiplug rear boot -> floor -> upward into wall outlet plug boot, clear of wall z=-4.0)
+addCable([[-0.88, 0.034, -3.62], [-0.88, 0.016, -3.86], [-0.88, 0.14, -3.91], [-0.88, 0.34, -3.95]], '#111827', 0.014);
 
 // Chair (fades when near, solid when far, no collision, 2D-style 4-ring debuff zones)
 const CHAIR_POS = { x: 1.48, z: -1.22 };
@@ -4314,23 +4315,23 @@ function syncMultiplugCords() {
       powerCordMeshes[pKey].geometry.dispose();
     }
     const startPt = plugged
-      ? [-0.88 + 0.08, 0.098, -3.28 + (pGrp ? pGrp.userData.baseZ : 0)]
-      : [-0.88 + 0.27, 0.032, -3.28 + (pGrp ? pGrp.userData.baseZ + 0.03 : 0)];
+      ? [-0.88 + 0.068, 0.084, -3.28 + (pGrp ? pGrp.userData.baseZ : 0)]
+      : [-0.88 + 0.25, 0.028, -3.28 + (pGrp ? pGrp.userData.baseZ + 0.03 : 0)];
     powerCordMeshes[pKey] = addCable([startPt, ...midPts, ...endPts], color, rad);
   };
 
   updatePlugAndCord('chatMon', !!game.plugs.chatMon, 0,
-    [[-0.72, 0.02, -3.52], [-0.68, 0.02, -3.90]],
-    [[0.18, 0.02, -3.90], [0.18, 0.98, -3.90], [0.18, 1.38, -3.52]],
-    '#a855f7', 0.013);
+    [[-0.72, 0.018, -3.48], [-0.66, 0.018, -3.88]],
+    [[0.18, 0.018, -3.88], [0.18, 0.96, -3.88], [0.18, 1.38, -3.52]],
+    '#111827', 0.011);
   updatePlugAndCord('mainMon', !!game.plugs.mainMon, 0,
-    [[-0.72, 0.02, -3.40], [-0.66, 0.02, -3.92]],
-    [[1.52, 0.02, -3.92], [1.52, 0.98, -3.92], [1.52, 1.36, -3.56]],
-    '#38bdf8', 0.013);
+    [[-0.72, 0.018, -3.34], [-0.62, 0.018, -3.90]],
+    [[1.52, 0.018, -3.90], [1.52, 0.96, -3.90], [1.52, 1.36, -3.56]],
+    '#111827', 0.011);
   updatePlugAndCord('pc', !!game.plugs.pc, 0,
-    [[-0.70, 0.02, -3.28], [-0.64, 0.02, -3.95]],
-    [[psuPortWorld.x, 0.02, -3.95], [psuPortWorld.x, psuPortWorld.y - 0.03, -3.95], [psuPortWorld.x, psuPortWorld.y, psuPortWorld.z - 0.025]],
-    '#475569', 0.015);
+    [[-0.70, 0.018, -3.20], [-0.58, 0.018, -3.92]],
+    [[psuPortWorld.x - 0.14, 0.018, -3.92], [psuPortWorld.x - 0.10, 0.96, -3.88], [psuPortWorld.x - 0.04, psuPortWorld.y, psuPortWorld.z - 0.10], [psuPortWorld.x, psuPortWorld.y, psuPortWorld.z - 0.025]],
+    '#111827', 0.013);
 }
 syncMultiplugCords();
 const heatGlowMat = showcasePC.heatGlowMat;
