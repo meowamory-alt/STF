@@ -3633,19 +3633,24 @@ const BAY_P1 = { x: -2.55, z: -4.94 };
 const BAY_P2 = { x: -0.75, z: -4.94 };
 const BAY_P3 = { x: -0.35, z: -4.22 };
 
-// Exterior watertight bay hull (base apron + ceiling soffit cap using matte untextured wallMat)
-const bayHullPts = [[-3.05, -4.00], [-0.25, -4.00], [-0.25, -4.22], [-0.69, -5.06], [-2.61, -5.06], [-3.05, -4.22]];
-winGroup.add(makeBaySlab(bayHullPts, 0.19, 0.84, wallMat, false, true));
+// Exterior watertight bay hull (sits behind back wall outer face z=-4.24 to prevent z-fighting)
+const bayHullPts = [[-3.05, -4.245], [-0.25, -4.245], [-0.69, -5.06], [-2.61, -5.06]];
+winGroup.add(makeBaySlab(bayHullPts, 0.21, 0.84, wallMat, false, true));
 winGroup.add(makeBaySlab(bayHullPts, 0.16, BAY_Y1, wallMat, false, true));
 
-// Deep wooden bay seat/ledge (flush with inner wall at z=-4.00, extends outward only behind wall)
-const baySillPts = [[-2.96, -4.00], [-0.34, -4.00], [-0.34, -4.22], [-0.71, -5.02], [-2.59, -5.02], [-2.96, -4.22]];
-winGroup.add(makeBaySlab(baySillPts, 0.06, 1.03, baySillMat, false, true));
+// Deep wooden bay seat/ledge (y=1.05..1.09, front edge 4mm clear of inner wall z=-4.00 with zero coplanar overlap)
+const baySillPts = [
+  [-2.946, -3.996], [-0.354, -3.996], [-0.354, -4.24],
+  [-0.34, -4.24], [-0.71, -5.02], [-2.59, -5.02], [-2.96, -4.24], [-2.946, -4.24]
+];
+winGroup.add(makeBaySlab(baySillPts, 0.04, 1.05, baySillMat, false, true));
 
-// Wall reveal jambs & flush lintel trim
-addBox(0.10, BAY_H + 0.04, 0.24, winFm, -2.95, BAY_YC, -4.12, winGroup, false, true);
-addBox(0.10, BAY_H + 0.04, 0.24, winFm, -0.35, BAY_YC, -4.12, winGroup, false, true);
-addBox(2.74, 0.07, 0.24, winFm, -1.65, BAY_Y1 + 0.015, -4.12, winGroup, false, true);
+// Wall reveal jambs & lintel trim (strictly inside cutout x:-2.95..-0.35, y:1.09..2.70, 4mm proud of both wall faces)
+const JAMB_H = (BAY_Y1 - 0.04) - BAY_Y0;
+const JAMB_YC = BAY_Y0 + JAMB_H * 0.5;
+addBox(0.06, JAMB_H, 0.248, winFm, -2.92, JAMB_YC, -4.12, winGroup, false, true);
+addBox(0.06, JAMB_H, 0.248, winFm, -0.38, JAMB_YC, -4.12, winGroup, false, true);
+addBox(2.60, 0.04, 0.248, winFm, -1.65, BAY_Y1 - 0.02, -4.12, winGroup, false, true);
 
 // Corner structural mullions at outer bay vertices
 [[BAY_P1.x, BAY_P1.z], [BAY_P2.x, BAY_P2.z]].forEach(([px, pz]) => {
