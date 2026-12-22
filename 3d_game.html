@@ -4925,59 +4925,130 @@ tagObj(catG, 'cat', () => {
   return 'Sleeping Mochi 😺';
 });
 
-// Lil Sister (cozy blocky silhouette + animated walk limbs + held state props)
+// Lil Sister (stretched egg silhouette with textured hair, eyes & clothes + floating hands only)
+function makeSisterEggTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  // Base skin
+  g.fillStyle = '#fed7aa';
+  g.fillRect(0, 0, 512, 512);
+
+  // Cloth / Outfit (bottom half: y = 265..512)
+  g.fillStyle = '#f472b6'; // Pink top
+  g.fillRect(0, 265, 512, 145);
+  // White collar trim at neckline
+  g.fillStyle = '#fff1f2';
+  g.fillRect(0, 262, 512, 12);
+  // Cute stripe / pocket accent on front (center x = 128 -> +Z)
+  g.fillStyle = '#ec4899';
+  g.fillRect(96, 315, 64, 48);
+  g.fillStyle = '#fbcfe8';
+  g.fillRect(104, 323, 48, 8);
+  // Navy skirt / lower hem (y = 410..512)
+  g.fillStyle = '#1e3a8a';
+  g.fillRect(0, 410, 512, 102);
+  g.fillStyle = '#3b82f6';
+  g.fillRect(0, 410, 512, 8);
+
+  // Hair (top crown y = 0..115 + back hair draping down behind)
+  g.fillStyle = '#451a03';
+  g.fillRect(0, 0, 512, 112);
+  // Back hair drape (centered around u = 0.75 -> x = 384, wrapping sides)
+  g.fillRect(230, 95, 282, 175);
+  g.fillRect(0, 95, 34, 165);
+  // Cute scalloped bangs across forehead (centered at x = 128)
+  for (let bx = 48; bx <= 208; bx += 32) {
+    g.beginPath();
+    g.arc(bx, 112, 22, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Cute textured eyes, blush & smile on front face (centered at x = 128)
+  [-32, 32].forEach(dx => {
+    const ex = 128 + dx, ey = 185;
+    // Eye white
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(ex, ey, 15, 19, 0, 0, Math.PI * 2);
+    g.fill();
+    // Dark iris/pupil
+    g.fillStyle = '#0f172a';
+    g.beginPath();
+    g.ellipse(ex, ey + 2, 11, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    // Glossy catchlight
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(ex - 4, ey - 4, 4.5, 0, Math.PI * 2);
+    g.fill();
+    // Rosy cheek blush
+    g.fillStyle = 'rgba(244, 114, 182, 0.55)';
+    g.beginPath();
+    g.ellipse(ex + (dx < 0 ? -8 : 8), ey + 24, 13, 7, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  // Cute little smile
+  g.strokeStyle = '#9a3412';
+  g.lineWidth = 4;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(128, 214, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+  g.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const sisG = new THREE.Group();
 const sisBodyG = new THREE.Group();
 sisG.add(sisBodyG);
-const sisShirt = new THREE.MeshStandardMaterial({ color:'#f472b6', roughness:0.8 });
 const sisSkin = new THREE.MeshStandardMaterial({ color:'#fed7aa', roughness:0.75 });
-const sisHair = new THREE.MeshStandardMaterial({ color:'#451a03', roughness:0.9 });
-const sisPantsMat = new THREE.MeshStandardMaterial({ color:'#1e3a8a', roughness:0.82 });
-addBox(0.32,0.52,0.22,sisShirt,0,0.66,0,sisBodyG);
+const sisEggMat = new THREE.MeshStandardMaterial({ map: makeSisterEggTexture(), roughness:0.72 });
 
-const sisLegL = new THREE.Group(); sisLegL.position.set(-0.09, 0.40, 0); sisG.add(sisLegL);
-addBox(0.12,0.40,0.12,sisPantsMat,0,-0.20,0,sisLegL);
-const sisLegR = new THREE.Group(); sisLegR.position.set( 0.09, 0.40, 0); sisG.add(sisLegR);
-addBox(0.12,0.40,0.12,sisPantsMat,0,-0.20,0,sisLegR);
+// Stretched egg body (sits cleanly on floor y=0..0.96)
+const sisEggMesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 28), sisEggMat);
+sisEggMesh.scale.set(1.0, 1.92, 0.94);
+sisEggMesh.position.set(0, 0.48, 0);
+sisEggMesh.castShadow = true; sisEggMesh.receiveShadow = true;
+sisBodyG.add(sisEggMesh);
 
-const sisArmL = new THREE.Group(); sisArmL.position.set(-0.22, 0.86, 0); sisBodyG.add(sisArmL);
-addBox(0.10,0.34,0.10,sisShirt,0,-0.14,0,sisArmL);
-addBox(0.08,0.08,0.08,sisSkin,0,-0.32,0,sisArmL);
+// Floating hands only (no full arms)
+const sisArmL = new THREE.Group(); sisArmL.position.set(-0.30, 0.46, 0.04); sisBodyG.add(sisArmL);
+const sisHandL = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 14), sisSkin);
+sisHandL.castShadow = true;
+sisArmL.add(sisHandL);
 
-const sisArmR = new THREE.Group(); sisArmR.position.set( 0.22, 0.86, 0); sisBodyG.add(sisArmR);
-addBox(0.10,0.34,0.10,sisShirt,0,-0.14,0,sisArmR);
-addBox(0.08,0.08,0.08,sisSkin,0,-0.32,0,sisArmR);
-
-addBox(0.34,0.34,0.32,sisSkin,0,1.09,0,sisBodyG);
-addBox(0.38,0.20,0.36,sisHair,0,1.22,-0.02,sisBodyG);
-addBox(0.05,0.05,0.02,new THREE.MeshBasicMaterial({ color:'#090d16' }),-0.08,1.10,0.17,sisBodyG,false,false);
-addBox(0.05,0.05,0.02,new THREE.MeshBasicMaterial({ color:'#090d16' }), 0.08,1.10,0.17,sisBodyG,false,false);
+const sisArmR = new THREE.Group(); sisArmR.position.set(0.30, 0.46, 0.04); sisBodyG.add(sisArmR);
+const sisHandR = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 14), sisSkin);
+sisHandR.castShadow = true;
+sisArmR.add(sisHandR);
 
 // Held props & singing notes attached to Lil Sister
 const sisPropPhone = new THREE.Group();
 addBox(0.13,0.22,0.024,new THREE.MeshStandardMaterial({ color:'#0f172a' }),0,0,0,sisPropPhone,false,false);
 addBox(0.10,0.17,0.028,new THREE.MeshBasicMaterial({ color:'#38bdf8' }),0,0,0.002,sisPropPhone,false,false);
-sisPropPhone.position.set(0, 0.82, 0.28); sisPropPhone.rotation.x = -0.35; sisPropPhone.visible = false; sisBodyG.add(sisPropPhone);
+sisPropPhone.position.set(0, 0.50, 0.28); sisPropPhone.rotation.x = -0.35; sisPropPhone.visible = false; sisBodyG.add(sisPropPhone);
 
 const sisPropChoco = new THREE.Group();
 addBox(0.16,0.04,0.09,new THREE.MeshStandardMaterial({ color:'#78350f' }),0,0,0,sisPropChoco,false,false);
 addBox(0.07,0.044,0.095,new THREE.MeshStandardMaterial({ color:'#9333ea' }),0.03,0,0,sisPropChoco,false,false);
-sisPropChoco.position.set(0.20, 0.62, 0.22); sisPropChoco.visible = false; sisBodyG.add(sisPropChoco);
+sisPropChoco.position.set(0.24, 0.46, 0.16); sisPropChoco.visible = false; sisBodyG.add(sisPropChoco);
 
 const sisPropBox = new THREE.Group();
 addBox(0.32,0.24,0.32,new THREE.MeshStandardMaterial({ color:'#b45309', roughness:0.86 }),0,0,0,sisPropBox);
 addBox(0.035,0.25,0.33,new THREE.MeshStandardMaterial({ color:'#fbbf24' }),0,0,0,sisPropBox,false,false);
-sisPropBox.position.set(0, 0.72, 0.28); sisPropBox.visible = false; sisBodyG.add(sisPropBox);
+sisPropBox.position.set(0, 0.48, 0.29); sisPropBox.visible = false; sisBodyG.add(sisPropBox);
 
 const sisPropDrawing = new THREE.Group();
 addBox(0.28,0.22,0.014,new THREE.MeshStandardMaterial({ color:'#f8fafc' }),0,0,0,sisPropDrawing,false,false);
 addBox(0.09,0.09,0.018,new THREE.MeshBasicMaterial({ color:'#ec4899' }),-0.05,0.01,0.002,sisPropDrawing,false,false);
 addBox(0.07,0.07,0.018,new THREE.MeshBasicMaterial({ color:'#38bdf8' }),0.05,-0.02,0.002,sisPropDrawing,false,false);
-sisPropDrawing.position.set(0, 0.84, 0.27); sisPropDrawing.rotation.x = -0.25; sisPropDrawing.visible = false; sisBodyG.add(sisPropDrawing);
+sisPropDrawing.position.set(0, 0.52, 0.28); sisPropDrawing.rotation.x = -0.25; sisPropDrawing.visible = false; sisBodyG.add(sisPropDrawing);
 
 const sisNotesG = new THREE.Group();
 ['#f472b6','#fde047','#38bdf8'].forEach((col, i) => {
-  addBox(0.07,0.09,0.02,new THREE.MeshBasicMaterial({ color:col }), (i-1)*0.16, 1.48 + (i%2)*0.10, 0, sisNotesG, false, false);
+  addBox(0.07,0.09,0.02,new THREE.MeshBasicMaterial({ color:col }), (i-1)*0.16, 1.08 + (i%2)*0.10, 0, sisNotesG, false, false);
 });
 sisNotesG.visible = false; sisBodyG.add(sisNotesG);
 
@@ -7002,8 +7073,6 @@ function updateActorVisuals3d(t, dt) {
     const joltZ = sister.state === 'SHAKING_DESK' ? Math.sin(t * 36) * 0.06 : 0;
 
     sisG.position.set(game.sis.x + shiverX, bounceY, game.sis.z + joltZ);
-    sisLegL.rotation.x = walkStride * 0.55;
-    sisLegR.rotation.x = -walkStride * 0.55;
 
     const facePlayerStates = ['ASKING_CANDY','SHOWING_DRAWING','CRYING','TIRED_HOLDING','DELIVERING_TO_PLAYER'];
     let targetSisYaw = actorAnimState.sisYaw;
@@ -7016,7 +7085,7 @@ function updateActorVisuals3d(t, dt) {
     }
     actorAnimState.sisYaw = lerpAngle(actorAnimState.sisYaw, targetSisYaw, Math.min(1, dt * 11));
     sisG.rotation.y = actorAnimState.sisYaw;
-    sisBodyG.rotation.z = crySway;
+    sisBodyG.rotation.z = crySway + walkStride * 0.045;
 
     const hasPhone = typeof sister.hasPhone === 'function' && sister.hasPhone();
     const hasBox = ['HOLDING_STOLEN_BOX','EVADING','TIRED_HOLDING','DELIVERING_TO_PLAYER'].includes(sister.state);
