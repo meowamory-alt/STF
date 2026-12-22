@@ -4056,17 +4056,30 @@ addBox(0.56,0.44,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#090d16'
 addBox(0.52,0.72,0.04,trimMat,-3.90,1.74,-3.98);
 addBox(0.42,0.62,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#160e24','#f472b6','GG','TOXIC RUN') }),-3.90,1.74,-3.972);
 
-// Wardrobe, Shelf, Beanbag
-const ward = new THREE.Group(); ward.position.set(2.15, 0, ROOM_MAX_Z - 0.42);
-addBox(2.25,2.55,0.72,new THREE.MeshStandardMaterial({ color:'#1b2030' }),0,1.275,0,ward);
-addBox(1.04,2.38,0.05,new THREE.MeshStandardMaterial({ color:'#262e42' }),-0.54,1.275,-0.37,ward);
-addBox(1.04,2.38,0.05,new THREE.MeshStandardMaterial({ color:'#262e42' }), 0.54,1.275,-0.37,ward);
-scene.add(ward); addCollider(2.15, ROOM_MAX_Z - 0.42, 2.25, 0.72);
-const rack = new THREE.Group(); rack.position.set(-0.65, 0, ROOM_MAX_Z - 0.30);
-addBox(1.95,2.15,0.46,new THREE.MeshStandardMaterial({ color:'#141a26' }),0,1.075,0,rack);
-for (let s=0;s<4;s++){ addBox(1.82,0.05,0.44,frameMat,0,0.25+s*0.52,-0.02,rack); }
-scene.add(rack); addCollider(-0.65, ROOM_MAX_Z - 0.30, 1.95, 0.46);
-// GTA V Michael's House Big Blue Exercise / Yoga Ball (physics, kickable, grabbable)
+// Small Corner Wardrobe (replaces both old closets, placed in front-left corner)
+const smallWard = new THREE.Group();
+smallWard.position.set(ROOM_MIN_X + 0.56, 0, ROOM_MAX_Z - 0.36);
+const swBodyMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#241c18'), roughness: 0.78, metalness: 0.04 });
+const swDoorMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#2e241f'), roughness: 0.72, metalness: 0.05 });
+const swTrimMat = new THREE.MeshStandardMaterial({ color: '#171210', roughness: 0.82, metalness: 0.06 });
+const swHandleMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.78, roughness: 0.28 });
+// Recessed toe-kick plinth
+addBox(0.98, 0.08, 0.56, swTrimMat, 0, 0.04, 0.02, smallWard);
+// Main cabinet carcass
+addBox(1.04, 1.76, 0.60, swBodyMat, 0, 0.96, 0.01, smallWard);
+// Crown molding top cap
+addBox(1.10, 0.08, 0.65, swTrimMat, 0, 1.88, -0.01, smallWard);
+// Double doors facing -Z into the room with framed inset panels & brass handles
+[-0.255, 0.255].forEach((dx, idx) => {
+  addBox(0.49, 1.66, 0.036, swDoorMat, dx, 0.96, -0.305, smallWard);
+  addBox(0.36, 1.42, 0.014, swTrimMat, dx, 0.96, -0.324, smallWard, false, true);
+  const hx = idx === 0 ? dx + 0.19 : dx - 0.19;
+  addBox(0.018, 0.16, 0.032, swHandleMat, hx, 0.98, -0.338, smallWard, false, false);
+});
+scene.add(smallWard);
+addCollider(ROOM_MIN_X + 0.56, ROOM_MAX_Z - 0.36, 1.06, 0.64);
+
+// GTA V Michael's House Big Blue Exercise / Yoga Ball (moved beside bed, physics, kickable, grabbable)
 const YOGA_R = 0.44;
 function makeYogaBallTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
@@ -4110,7 +4123,7 @@ yogaBallMesh.castShadow = true;
 yogaBallMesh.receiveShadow = true;
 yogaBallG.add(yogaBallMesh);
 const yogaBall = {
-  x: -4.20, y: YOGA_R, z: 1.75,
+  x: -3.25, y: YOGA_R, z: -2.35,
   vx: 0, vy: 0, vz: 0,
   grabbed: false,
   radius: YOGA_R,
@@ -4253,6 +4266,536 @@ function updateYogaBallPhysics(dt) {
     yogaBallG.quaternion.premultiply(_ybQuat);
   }
   yogaBallG.position.set(b.x, b.y, b.z);
+}
+
+// ---------------- BASKETBALL HOOP SETUP, ANIMATED NET & PHYSICS ----------------
+const HOOP_X = -0.35;
+const BB_W = 1.56, BB_H = 0.98, BB_Y = 2.52, BB_Z = ROOM_MAX_Z - 0.16;
+const RIM_Y = 2.18, RIM_R = 0.255, RIM_TUBE = 0.015;
+const RIM_Z = BB_Z - 0.055 - 0.075 - RIM_R;
+const BBALL_R = 0.135;
+
+const hoopG = new THREE.Group();
+const hoopSteelMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.72, roughness: 0.36 });
+const hoopAlumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.76, roughness: 0.28 });
+const hoopRimMat = new THREE.MeshStandardMaterial({ color: '#ea580c', metalness: 0.58, roughness: 0.34 });
+const hoopPadMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.78, metalness: 0.05 });
+
+// Wall mounting plate & heavy-duty diagonal steel support struts anchored to front wall
+addBox(0.56, 0.44, 0.03, hoopSteelMat, HOOP_X, BB_Y, ROOM_MAX_Z - 0.015, hoopG, true, true);
+[-0.18, 0.18].forEach(sx => {
+  addBox(0.036, 0.036, 0.15, hoopSteelMat, HOOP_X + sx, BB_Y + 0.14, ROOM_MAX_Z - 0.08, hoopG);
+  addBox(0.036, 0.036, 0.15, hoopSteelMat, HOOP_X + sx, BB_Y - 0.14, ROOM_MAX_Z - 0.08, hoopG);
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.25), hoopSteelMat);
+  strut.position.set(HOOP_X + sx, BB_Y - 0.02, ROOM_MAX_Z - 0.08);
+  strut.rotation.x = 0.72;
+  hoopG.add(strut);
+});
+
+// Clear tempered-acrylic backboard with shooter's square texture
+function makeBackboardTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(226, 232, 240, 0.18)';
+  g.fillRect(0, 0, 512, 320);
+  // Subtle diagonal glass specular reflection
+  const refG = g.createLinearGradient(0, 0, 320, 320);
+  refG.addColorStop(0, 'rgba(255,255,255,0.22)');
+  refG.addColorStop(0.35, 'rgba(255,255,255,0.03)');
+  refG.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+  refG.addColorStop(1, 'rgba(255,255,255,0.0)');
+  g.fillStyle = refG;
+  g.fillRect(0, 0, 512, 320);
+  // Outer white border
+  g.strokeStyle = 'rgba(248, 250, 252, 0.92)';
+  g.lineWidth = 10;
+  g.strokeRect(10, 10, 492, 300);
+  // Inner shooter's square (white with subtle orange/red accent)
+  g.strokeStyle = '#f8fafc';
+  g.lineWidth = 8;
+  g.strokeRect(182, 168, 148, 108);
+  g.strokeStyle = '#f97316';
+  g.lineWidth = 3;
+  g.strokeRect(188, 174, 136, 96);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const bbGlassMat = new THREE.MeshPhysicalMaterial({
+  map: makeBackboardTexture(),
+  transparent: true,
+  opacity: 0.92,
+  roughness: 0.12,
+  metalness: 0.08,
+  clearcoat: 0.85,
+  side: THREE.DoubleSide
+});
+const bbPanel = new THREE.Mesh(new THREE.BoxGeometry(BB_W, BB_H, 0.024), bbGlassMat);
+bbPanel.position.set(HOOP_X, BB_Y, BB_Z);
+bbPanel.receiveShadow = true;
+hoopG.add(bbPanel);
+
+// Aluminum perimeter frame + bottom padded edge guard
+addBox(BB_W + 0.05, 0.038, 0.042, hoopAlumMat, HOOP_X, BB_Y + BB_H / 2 + 0.01, BB_Z, hoopG);
+addBox(BB_W + 0.05, 0.038, 0.042, hoopAlumMat, HOOP_X, BB_Y - BB_H / 2 - 0.01, BB_Z, hoopG);
+[-1, 1].forEach(side => {
+  addBox(0.038, BB_H + 0.06, 0.042, hoopAlumMat, HOOP_X + side * (BB_W / 2 + 0.01), BB_Y, BB_Z, hoopG);
+});
+addBox(BB_W + 0.07, 0.055, 0.058, hoopPadMat, HOOP_X, BB_Y - BB_H / 2 - 0.012, BB_Z, hoopG);
+
+// Breakaway steel mounting bracket, twin coil springs & glossy orange rim
+addBox(0.18, 0.14, 0.022, hoopRimMat, HOOP_X, RIM_Y - 0.02, BB_Z - 0.022, hoopG);
+addBox(0.14, 0.024, 0.11, hoopRimMat, HOOP_X, RIM_Y, BB_Z - 0.072, hoopG);
+[-0.042, 0.042].forEach(sx => {
+  const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.065, 8), hoopAlumMat);
+  spring.position.set(HOOP_X + sx, RIM_Y - 0.042, BB_Z - 0.048);
+  spring.rotation.x = 0.25;
+  hoopG.add(spring);
+});
+const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, RIM_TUBE, 14, 36), hoopRimMat);
+rimMesh.rotation.x = Math.PI / 2;
+rimMesh.position.set(HOOP_X, RIM_Y, RIM_Z);
+rimMesh.castShadow = true;
+hoopG.add(rimMesh);
+
+// 12 welded rim net-hook loops
+const NET_COLS = 12, NET_ROWS = 4;
+for (let c = 0; c < NET_COLS; c++) {
+  const a = (c / NET_COLS) * Math.PI * 2;
+  const hk = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0024, 6, 10), hoopRimMat);
+  hk.position.set(HOOP_X + Math.cos(a) * RIM_R, RIM_Y - RIM_TUBE - 0.004, RIM_Z + Math.sin(a) * RIM_R);
+  hk.rotation.y = -a + Math.PI / 2;
+  hoopG.add(hk);
+}
+
+// Animated woven nylon diamond net (mass-spring node grid driving LineSegments every frame)
+const netNodes = [];
+const netRestHeights = [0, 0.125, 0.265, 0.405];
+const netRestRadii = [RIM_R - 0.005, RIM_R * 0.80, RIM_R * 0.64, RIM_R * 0.56];
+for (let r = 0; r < NET_ROWS; r++) {
+  const row = [];
+  const twist = (r % 2) * (Math.PI / NET_COLS);
+  for (let c = 0; c < NET_COLS; c++) {
+    const a = (c / NET_COLS) * Math.PI * 2 + twist;
+    const rx = HOOP_X + Math.cos(a) * netRestRadii[r];
+    const ry = RIM_Y - RIM_TUBE - netRestHeights[r];
+    const rz = RIM_Z + Math.sin(a) * netRestRadii[r];
+    row.push({ x: rx, y: ry, z: rz, rx, ry, rz, vx: 0, vy: 0, vz: 0 });
+  }
+  netNodes.push(row);
+}
+const netSegCount = (NET_ROWS - 1) * NET_COLS * 2 + NET_COLS; // diagonals + bottom scallops
+const netPositions = new Float32Array(netSegCount * 6);
+const netGeo = new THREE.BufferGeometry();
+netGeo.setAttribute('position', new THREE.BufferAttribute(netPositions, 3));
+const netMat = new THREE.LineBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.92 });
+const netLines = new THREE.LineSegments(netGeo, netMat);
+netLines.frustumCulled = false;
+hoopG.add(netLines);
+
+function updateNetLinesGeometry() {
+  let ptr = 0;
+  for (let r = 0; r < NET_ROWS - 1; r++) {
+    const rowA = netNodes[r];
+    const rowB = netNodes[r + 1];
+    for (let c = 0; c < NET_COLS; c++) {
+      const a = rowA[c];
+      const b1 = rowB[c];
+      const b2 = rowB[(c + (r % 2 === 0 ? NET_COLS - 1 : 1)) % NET_COLS];
+      netPositions[ptr++] = a.x; netPositions[ptr++] = a.y; netPositions[ptr++] = a.z;
+      netPositions[ptr++] = b1.x; netPositions[ptr++] = b1.y; netPositions[ptr++] = b1.z;
+      netPositions[ptr++] = a.x; netPositions[ptr++] = a.y; netPositions[ptr++] = a.z;
+      netPositions[ptr++] = b2.x; netPositions[ptr++] = b2.y; netPositions[ptr++] = b2.z;
+    }
+  }
+  const bottomRow = netNodes[NET_ROWS - 1];
+  for (let c = 0; c < NET_COLS; c++) {
+    const a = bottomRow[c];
+    const b = bottomRow[(c + 1) % NET_COLS];
+    netPositions[ptr++] = a.x; netPositions[ptr++] = a.y; netPositions[ptr++] = a.z;
+    netPositions[ptr++] = b.x; netPositions[ptr++] = b.y; netPositions[ptr++] = b.z;
+  }
+  netGeo.attributes.position.needsUpdate = true;
+}
+updateNetLinesGeometry();
+
+// Mini LED Scoreboard mounted above the backboard
+const hoopScore = { pts: 0, streak: 0, flashText: '', flashTimer: 0 };
+const bbScoreC = document.createElement('canvas'); bbScoreC.width = 256; bbScoreC.height = 96;
+const bbScoreCtx = bbScoreC.getContext('2d');
+const bbScoreTex = new THREE.CanvasTexture(bbScoreC); bbScoreTex.colorSpace = THREE.SRGBColorSpace;
+function drawHoopScoreboard() {
+  const g = bbScoreCtx;
+  g.fillStyle = '#090d16'; g.fillRect(0, 0, 256, 96);
+  g.strokeStyle = hoopScore.flashTimer > 0 ? '#f97316' : '#334155';
+  g.lineWidth = 4; g.strokeRect(2, 2, 252, 92);
+  g.textAlign = 'center';
+  if (hoopScore.flashTimer > 0) {
+    g.fillStyle = '#fb923c';
+    g.font = 'bold 34px "Courier New", monospace';
+    g.fillText(hoopScore.flashText, 128, 52);
+    g.fillStyle = '#fde68a';
+    g.font = 'bold 16px "Courier New", monospace';
+    g.fillText(`SCORE ${hoopScore.pts}  •  STREAK ${hoopScore.streak}`, 128, 80);
+  } else {
+    g.fillStyle = '#94a3b8';
+    g.font = 'bold 14px "Courier New", monospace';
+    g.fillText('PTS', 68, 26); g.fillText('STREAK', 188, 26);
+    g.fillStyle = '#fb923c';
+    g.font = 'bold 42px "Courier New", monospace';
+    g.fillText(String(hoopScore.pts).padStart(2, '0'), 68, 74);
+    g.fillStyle = '#38bdf8';
+    g.fillText(String(hoopScore.streak).padStart(2, '0'), 188, 74);
+  }
+  bbScoreTex.needsUpdate = true;
+}
+drawHoopScoreboard();
+addBox(0.76, 0.30, 0.055, hoopSteelMat, HOOP_X, 3.22, ROOM_MAX_Z - 0.04, hoopG);
+const scoreScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.24), new THREE.MeshBasicMaterial({ map: bbScoreTex }));
+scoreScreen.position.set(HOOP_X, 3.22, ROOM_MAX_Z - 0.072);
+scoreScreen.rotation.y = Math.PI;
+hoopG.add(scoreScreen);
+
+scene.add(hoopG);
+
+function triggerNetSwish(impactX, impactZ, vx, vy, vz) {
+  for (let r = 1; r < NET_ROWS; r++) {
+    const rowScale = r / (NET_ROWS - 1);
+    for (let c = 0; c < NET_COLS; c++) {
+      const n = netNodes[r][c];
+      const dx = n.x - impactX, dz = n.z - impactZ;
+      const d = Math.hypot(dx, dz) || 0.05;
+      const flare = (1.15 + Math.abs(vy) * 0.22) * rowScale;
+      n.vx += (dx / d) * flare + vx * 0.38 * rowScale;
+      n.vz += (dz / d) * flare + vz * 0.38 * rowScale;
+      n.vy += Math.min(-0.6, vy * 0.28) * rowScale;
+    }
+  }
+}
+
+function updateNetAnimation(dt, t) {
+  const subDt = Math.min(dt, 0.04);
+  const kSpring = 36.0;
+  const damping = Math.exp(-5.8 * subDt);
+  for (let r = 1; r < NET_ROWS; r++) {
+    const breezeAmp = 0.0022 * r;
+    for (let c = 0; c < NET_COLS; c++) {
+      const n = netNodes[r][c];
+      const tx = n.rx + Math.sin(t * 1.9 + c * 0.6 + r * 0.9) * breezeAmp;
+      const ty = n.ry;
+      const tz = n.rz + Math.cos(t * 1.6 + c * 0.5 + r * 0.7) * breezeAmp;
+      n.vx += (tx - n.x) * kSpring * subDt;
+      n.vy += (ty - n.y) * kSpring * subDt;
+      n.vz += (tz - n.z) * kSpring * subDt;
+      n.vx *= damping; n.vy *= damping; n.vz *= damping;
+      n.x += n.vx * subDt; n.y += n.vy * subDt; n.z += n.vz * subDt;
+    }
+  }
+  updateNetLinesGeometry();
+  if (hoopScore.flashTimer > 0) {
+    hoopScore.flashTimer = Math.max(0, hoopScore.flashTimer - dt);
+    if (hoopScore.flashTimer === 0) drawHoopScoreboard();
+  }
+}
+
+// Procedural pebbled orange leather basketball texture & bump map
+function makeBasketballTextures() {
+  const w = 512, h = 256;
+  const cc = document.createElement('canvas'); cc.width = w; cc.height = h;
+  const g = cc.getContext('2d');
+  const bc = document.createElement('canvas'); bc.width = w; bc.height = h;
+  const bg = bc.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#c2410c'); grad.addColorStop(0.5, '#ea580c'); grad.addColorStop(1, '#c2410c');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  bg.fillStyle = '#808080'; bg.fillRect(0, 0, w, h);
+  // Subtle leather pebbles
+  for (let i = 0; i < 2400; i++) {
+    const px = (i * 89 + (i % 13) * 19) % w;
+    const py = (i * 53 + (i % 7) * 23) % h;
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,210,165,0.14)' : 'rgba(124,45,18,0.16)';
+    g.beginPath(); g.arc(px, py, 1.35, 0, Math.PI * 2); g.fill();
+    bg.fillStyle = i % 2 === 0 ? '#a8a8a8' : '#585858';
+    bg.beginPath(); bg.arc(px, py, 1.35, 0, Math.PI * 2); bg.fill();
+  }
+  // Classic black seam ribs
+  const drawSeams = (ctx2d, col, lw) => {
+    ctx2d.strokeStyle = col; ctx2d.lineWidth = lw; ctx2d.lineCap = 'round';
+    ctx2d.beginPath(); ctx2d.moveTo(0, h / 2); ctx2d.lineTo(w, h / 2); ctx2d.stroke();
+    [128, 384].forEach(sx => { ctx2d.beginPath(); ctx2d.moveTo(sx, 0); ctx2d.lineTo(sx, h); ctx2d.stroke(); });
+    ctx2d.beginPath(); ctx2d.moveTo(0, 0); ctx2d.lineTo(0, h); ctx2d.stroke();
+    ctx2d.beginPath(); ctx2d.moveTo(w, 0); ctx2d.lineTo(w, h); ctx2d.stroke();
+    // Curved side panel seams
+    [0, 256].forEach(ox => {
+      ctx2d.beginPath(); ctx2d.ellipse(ox + 128, 0, 88, 92, 0, 0, Math.PI); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.ellipse(ox + 128, h, 88, 92, 0, Math.PI, Math.PI * 2); ctx2d.stroke();
+    });
+  };
+  drawSeams(g, '#181312', 5.5);
+  drawSeams(bg, '#2a2a2a', 6.5);
+  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bc);
+  return { map, bumpMap };
+}
+const bballTex = makeBasketballTextures();
+const bballMat = new THREE.MeshStandardMaterial({
+  map: bballTex.map,
+  bumpMap: bballTex.bumpMap,
+  bumpScale: 0.008,
+  roughness: 0.68,
+  metalness: 0.02
+});
+const bballG = new THREE.Group();
+const bballMesh = new THREE.Mesh(new THREE.SphereGeometry(BBALL_R, 28, 22), bballMat);
+bballMesh.castShadow = true; bballMesh.receiveShadow = true;
+bballG.add(bballMesh);
+
+const bball = {
+  x: HOOP_X, y: BBALL_R, z: 0.85,
+  vx: 0, vy: 0, vz: 0,
+  grabbed: false,
+  radius: BBALL_R,
+  lastSoundAt: 0,
+  prevY: BBALL_R,
+  scoredThisPass: false,
+  touchedRim: false,
+  prevPlayerX: null,
+  prevPlayerZ: null
+};
+bballG.position.set(bball.x, bball.y, bball.z);
+scene.add(bballG);
+tagObj(bballG, 'basketball', () => bball.grabbed ? 'E / LMB: Shoot • Q / RMB: Drop' : 'E / Click: Grab Basketball');
+
+function shootBasketball() {
+  if (!bball.grabbed) return;
+  bball.grabbed = false;
+  bball.touchedRim = false;
+  bball.scoredThisPass = false;
+  camera.getWorldDirection(_ybDir);
+  const shotSpeed = 6.9;
+  bball.vx = _ybDir.x * shotSpeed;
+  bball.vz = _ybDir.z * shotSpeed;
+  bball.vy = Math.max(2.6, _ybDir.y * shotSpeed + 3.45);
+  sfx.playBeep(240, 'sine', 0.07);
+}
+function dropBasketball() {
+  if (!bball.grabbed) return;
+  bball.grabbed = false;
+  bball.touchedRim = false;
+  bball.scoredThisPass = false;
+  camera.getWorldDirection(_ybDir);
+  bball.vx = _ybDir.x * 0.45;
+  bball.vz = _ybDir.z * 0.45;
+  bball.vy = -0.35;
+  sfx.playBeep(175, 'sine', 0.05);
+}
+
+function updateBasketballPhysics(dt, t) {
+  const b = bball;
+  const R = b.radius;
+  const now = performance.now();
+  const subDt = Math.min(dt, 0.04);
+
+  if (b.prevPlayerX === null) { b.prevPlayerX = player.x; b.prevPlayerZ = player.z; }
+  const pvx = subDt > 0.0001 ? (player.x - b.prevPlayerX) / subDt : 0;
+  const pvz = subDt > 0.0001 ? (player.z - b.prevPlayerZ) / subDt : 0;
+  b.prevPlayerX = player.x;
+  b.prevPlayerZ = player.z;
+
+  if (b.grabbed) {
+    camera.getWorldDirection(_ybDir);
+    const holdDist = 0.88;
+    const tx = Math.max(ROOM_MIN_X + R + 0.04, Math.min(ROOM_MAX_X - R - 0.04, camera.position.x + _ybDir.x * holdDist));
+    const ty = Math.max(R + 0.25, Math.min(WALL_H - R - 0.05, camera.position.y + _ybDir.y * holdDist - 0.16));
+    const tz = Math.max(ROOM_MIN_Z + R + 0.04, Math.min(ROOM_MAX_Z - R - 0.04, camera.position.z + _ybDir.z * holdDist));
+    const lerp = Math.min(1, subDt * 18);
+    b.x += (tx - b.x) * lerp;
+    b.y += (ty - b.y) * lerp;
+    b.z += (tz - b.z) * lerp;
+    b.vx = b.vy = b.vz = 0;
+    b.prevY = b.y;
+    bballG.position.set(b.x, b.y, b.z);
+    updateNetAnimation(dt, t);
+    return;
+  }
+
+  // Two physics sub-steps so fast shots never tunnel through the rim or backboard
+  const steps = 2;
+  const hdt = subDt / steps;
+  for (let s = 0; s < steps; s++) {
+    const oldX = b.x, oldZ = b.z;
+    b.prevY = b.y;
+    b.vy -= 12.6 * hdt;
+    const airDrag = Math.exp(-0.16 * hdt);
+    b.vx *= airDrag; b.vz *= airDrag;
+    b.x += b.vx * hdt; b.y += b.vy * hdt; b.z += b.vz * hdt;
+
+    // Backboard collision (front/back faces)
+    if (Math.abs(b.x - HOOP_X) <= BB_W / 2 + R * 0.6 &&
+        b.y >= BB_Y - BB_H / 2 - R * 0.6 && b.y <= BB_Y + BB_H / 2 + R * 0.6) {
+      const zMin = BB_Z - 0.015 - R;
+      const zMax = BB_Z + 0.015 + R;
+      if (b.z > zMin && b.z < BB_Z && b.vz > 0) {
+        b.z = zMin; b.vz = -Math.abs(b.vz) * 0.64;
+        b.vx *= 0.88;
+        if (now - b.lastSoundAt > 95 && typeof sfx !== 'undefined' && sfx.playBeep) {
+          b.lastSoundAt = now; sfx.playBeep(118, 'triangle', 0.06);
+        }
+      } else if (b.z < zMax && b.z >= BB_Z && b.vz < 0) {
+        b.z = zMax; b.vz = Math.abs(b.vz) * 0.64;
+      }
+    }
+
+    // Rim torus collision (closest point on rim circle)
+    const rx = b.x - HOOP_X, rz = b.z - RIM_Z;
+    const rDist = Math.hypot(rx, rz);
+    const closestX = rDist > 0.0001 ? HOOP_X + (rx / rDist) * RIM_R : HOOP_X + RIM_R;
+    const closestZ = rDist > 0.0001 ? RIM_Z + (rz / rDist) * RIM_R : RIM_Z;
+    const cx = b.x - closestX, cy = b.y - RIM_Y, cz = b.z - closestZ;
+    const cDist = Math.hypot(cx, cy, cz);
+    const hitR = R + RIM_TUBE;
+    if (cDist < hitR && cDist > 0.0001) {
+      const nx = cx / cDist, ny = cy / cDist, nz = cz / cDist;
+      b.x += nx * (hitR - cDist);
+      b.y += ny * (hitR - cDist);
+      b.z += nz * (hitR - cDist);
+      const vn = b.vx * nx + b.vy * ny + b.vz * nz;
+      if (vn < 0) {
+        b.vx -= 1.62 * vn * nx;
+        b.vy -= 1.62 * vn * ny;
+        b.vz -= 1.62 * vn * nz;
+        b.touchedRim = true;
+        if (now - b.lastSoundAt > 85 && typeof sfx !== 'undefined' && sfx.playBeep) {
+          b.lastSoundAt = now; sfx.playBeep(310, 'triangle', 0.055);
+        }
+      }
+    }
+
+    // Scoring & net swish detection (crossing downward through rim plane inside hoop)
+    if (b.y > RIM_Y + 0.14) b.scoredThisPass = false;
+    if (!b.scoredThisPass && b.vy < 0 && b.prevY >= RIM_Y && b.y < RIM_Y) {
+      if (Math.hypot(b.x - HOOP_X, b.z - RIM_Z) < RIM_R - R * 0.28) {
+        b.scoredThisPass = true;
+        const ptsAdd = b.touchedRim ? 2 : 3;
+        hoopScore.pts += ptsAdd;
+        hoopScore.streak += 1;
+        hoopScore.flashText = b.touchedRim ? 'BUCKET!' : 'SWISH!';
+        hoopScore.flashTimer = 1.9;
+        drawHoopScoreboard();
+        triggerNetSwish(b.x, b.z, b.vx, b.vy, b.vz);
+        b.vx *= 0.45; b.vz *= 0.45; b.vy *= 0.72;
+        if (typeof sfx !== 'undefined' && sfx.playBeep) {
+          sfx.playBeep(523, 'sine', 0.09);
+          setTimeout(() => sfx.playBeep(659, 'sine', 0.11), 80);
+        }
+        toast(
+          b.touchedRim
+            ? `🏀 BUCKET! (+${ptsAdd}) • Total ${hoopScore.pts}`
+            : `🔥 SWISH! (+${ptsAdd}) • Streak x${hoopScore.streak}`,
+          'bonus'
+        );
+      }
+    }
+    // Gentle net drag while falling through net cylinder
+    if (b.y < RIM_Y && b.y > RIM_Y - 0.40 && Math.hypot(b.x - HOOP_X, b.z - RIM_Z) < RIM_R * 0.92) {
+      b.vx *= Math.exp(-3.4 * hdt);
+      b.vz *= Math.exp(-3.4 * hdt);
+      if (Math.hypot(b.vx, b.vy, b.vz) > 0.8) {
+        triggerNetSwish(b.x, b.z, b.vx * 0.18, b.vy * 0.18, b.vz * 0.18);
+      }
+    }
+
+    // Floor bounce & rolling friction
+    if (b.y < R) {
+      const impact = Math.abs(b.vy);
+      b.y = R;
+      if (impact > 0.55) {
+        b.vy = impact * 0.78;
+        if (now - b.lastSoundAt > 95 && typeof sfx !== 'undefined' && sfx.playBeep) {
+          b.lastSoundAt = now; sfx.playBeep(Math.min(200, 95 + impact * 13), 'sine', 0.055);
+        }
+      } else {
+        b.vy = 0;
+        if (b.touchedRim || b.scoredThisPass) b.touchedRim = false;
+      }
+      const groundDrag = Math.exp(-0.92 * hdt);
+      b.vx *= groundDrag; b.vz *= groundDrag;
+    }
+    if (b.y > WALL_H - R) { b.y = WALL_H - R; b.vy = -Math.abs(b.vy) * 0.60; }
+
+    // Room wall bounces
+    const wallRest = 0.68;
+    if (b.x < ROOM_MIN_X + R) { b.x = ROOM_MIN_X + R; b.vx = Math.abs(b.vx) * wallRest; }
+    if (b.x > ROOM_MAX_X - R) { b.x = ROOM_MAX_X - R; b.vx = -Math.abs(b.vx) * wallRest; }
+    if (b.z < ROOM_MIN_Z + R) { b.z = ROOM_MIN_Z + R; b.vz = Math.abs(b.vz) * wallRest; }
+    if (b.z > ROOM_MAX_Z - R) { b.z = ROOM_MAX_Z - R; b.vz = -Math.abs(b.vz) * wallRest; }
+
+    // Furniture collider bounces
+    for (const col of colliders) {
+      const nx = Math.max(col.minX, Math.min(col.maxX, b.x));
+      const nz = Math.max(col.minZ, Math.min(col.maxZ, b.z));
+      const dx = b.x - nx, dz = b.z - nz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < R * R && b.y - R < 1.15) {
+        const d = Math.sqrt(d2) || 0.0001;
+        const ux = d > 0.0002 ? dx / d : 0;
+        const uz = d > 0.0002 ? dz / d : 1;
+        b.x += ux * (R - d); b.z += uz * (R - d);
+        const vn = b.vx * ux + b.vz * uz;
+        if (vn < 0) { b.vx -= 1.62 * vn * ux; b.vz -= 1.62 * vn * uz; }
+      }
+    }
+
+    // Basketball vs Yoga Ball bounce
+    if (!yogaBall.grabbed) {
+      const dx = b.x - yogaBall.x, dy = b.y - yogaBall.y, dz = b.z - yogaBall.z;
+      const d = Math.hypot(dx, dy, dz);
+      const minD = R + yogaBall.radius;
+      if (d < minD && d > 0.001) {
+        const nx = dx / d, ny = dy / d, nz = dz / d;
+        const overlap = minD - d;
+        b.x += nx * overlap * 0.78; b.y += ny * overlap * 0.78; b.z += nz * overlap * 0.78;
+        yogaBall.x -= nx * overlap * 0.22; yogaBall.z -= nz * overlap * 0.22;
+        const rvx = b.vx - yogaBall.vx, rvy = b.vy - yogaBall.vy, rvz = b.vz - yogaBall.vz;
+        const vn = rvx * nx + rvy * ny + rvz * nz;
+        if (vn < 0) {
+          b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny; b.vz -= 1.5 * vn * nz;
+          yogaBall.vx += 0.38 * vn * nx; yogaBall.vz += 0.38 * vn * nz;
+        }
+      }
+    }
+
+    // Player bump / dribble kick
+    if (!game.seated && b.y < 1.25) {
+      const dx = b.x - player.x, dz = b.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = player.radius + R + 0.03;
+      if (dist < minDist) {
+        const ux = dist > 0.001 ? dx / dist : Math.sin(player.yaw);
+        const uz = dist > 0.001 ? dz / dist : Math.cos(player.yaw);
+        b.x += ux * (minDist - dist + 0.015);
+        b.z += uz * (minDist - dist + 0.015);
+        const pSpeed = Math.hypot(pvx, pvz);
+        const kick = Math.max(1.8, Math.min(5.8, pSpeed * 1.3 + 1.4));
+        b.vx = ux * kick + pvx * 0.35;
+        b.vz = uz * kick + pvz * 0.35;
+        b.vy = Math.max(b.vy, 1.35 + Math.min(1.6, pSpeed * 0.3));
+      }
+    }
+
+    // True rolling spin quaternion
+    const movedX = b.x - oldX, movedZ = b.z - oldZ;
+    const movedDist = Math.hypot(movedX, movedZ);
+    if (movedDist > 0.0001) {
+      _ybAxis.set(movedZ, 0, -movedX).normalize();
+      _ybQuat.setFromAxisAngle(_ybAxis, movedDist / R);
+      bballG.quaternion.premultiply(_ybQuat);
+    }
+  }
+  if (Math.abs(b.vx) < 0.015) b.vx = 0;
+  if (Math.abs(b.vz) < 0.015) b.vz = 0;
+  bballG.position.set(b.x, b.y, b.z);
+  updateNetAnimation(dt, t);
 }
 
 const thermoC = document.createElement('canvas'); thermoC.width = 160; thermoC.height = 96;
@@ -6215,6 +6758,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'lego' && ref) return !game.seated && isNearRoomPoint(ref.x, ref.z, 2.2);
   if (kind === 'box' && ref && ref.mesh) return !game.seated && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.3);
   if (kind === 'yogaBall') return !!yogaBall.grabbed || (!game.seated && isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7));
+  if (kind === 'basketball') return !!bball.grabbed || (!game.seated && isNearRoomPoint(bball.x, bball.z, 2.5));
   if (kind === 'cat') {
     if (!window.cat) return false;
     const isPlug = cat.state === 'PLAYING_MULTIPLUG';
@@ -6230,7 +6774,18 @@ function isHitInInteractRange(hit) {
 
 function triggerInteract(kind, ref) {
   wakeAudio();
-  if (kind === 'yogaBall') {
+  if (kind === 'basketball') {
+    if (bball.grabbed) {
+      shootBasketball();
+    } else {
+      if (game.seated || !isNearRoomPoint(bball.x, bball.z, 2.5)) { toast('Walk closer to pick up the basketball!', 'warn'); return; }
+      if (yogaBall.grabbed) yogaBall.grabbed = false;
+      bball.grabbed = true;
+      bball.vx = bball.vy = bball.vz = 0;
+      sfx.playBeep(225, 'sine', 0.06);
+      toast('Holding basketball — E/LMB: Shoot • Q/RMB: Drop', 'neutral');
+    }
+  } else if (kind === 'yogaBall') {
     if (yogaBall.grabbed) {
       yogaBall.grabbed = false;
       camera.getWorldDirection(_ybDir);
@@ -6241,6 +6796,7 @@ function triggerInteract(kind, ref) {
       toast('Threw the yoga ball!', 'neutral');
     } else {
       if (game.seated || !isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7)) { toast('Walk closer to grab the yoga ball!', 'warn'); return; }
+      if (bball.grabbed) bball.grabbed = false;
       yogaBall.grabbed = true;
       yogaBall.vx = yogaBall.vy = yogaBall.vz = 0;
       sfx.playBeep(210, 'sine', 0.06);
@@ -6790,6 +7346,10 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
 });
 window.addEventListener('pointerup', e => {
+  if (e.button === 2) {
+    if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
+    return;
+  }
   if (e.button !== 0) return;
   isDragging = false;
   updateCursorNdc(e);
@@ -6802,10 +7362,16 @@ window.addEventListener('pointerup', e => {
     return;
   }
   if (e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
+    if (bball.grabbed && isLocked) {
+      shootBasketball();
+      return;
+    }
     raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
     const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
+    } else if (bball.grabbed) {
+      shootBasketball();
     } else if (!isLocked && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
       lockPointer();
     }
@@ -6978,7 +7544,8 @@ if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
     if (game.started && !game.paused && !game.over) {
-      if (yogaBall.grabbed) triggerInteract('yogaBall');
+      if (bball.grabbed) triggerInteract('basketball');
+      else if (yogaBall.grabbed) triggerInteract('yogaBall');
       else if (lookKind) triggerInteract(lookKind, lookRef);
     }
   });
@@ -7057,8 +7624,12 @@ window.addEventListener('keydown', e => {
     return;
   }
   keys[e.code] = true;
+  if ((e.code === 'KeyQ' || e.code === 'KeyG') && game.started && !game.paused && !e.repeat) {
+    if (bball.grabbed) { dropBasketball(); return; }
+  }
   if (e.code==='KeyE' && game.started && !game.paused) {
-    if (yogaBall.grabbed) triggerInteract('yogaBall');
+    if (bball.grabbed) triggerInteract('basketball');
+    else if (yogaBall.grabbed) triggerInteract('yogaBall');
     else if (lookKind) triggerInteract(lookKind, lookRef);
     else if (game.seated) setSeated(false, true);
   } else if (e.code==='KeyP' && game.cat.state==='ON_KEYBOARD' && !game.paused) {
@@ -7813,6 +8384,7 @@ function animate() {
   // Characters, Phone, GF Avatar, Yoga Ball & Drone meshes
   updateActorVisuals3d(t, dt);
   updateYogaBallPhysics(dt);
+  updateBasketballPhysics(dt, t);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
