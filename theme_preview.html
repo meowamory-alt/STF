@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Room &amp; Desk Theme Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #04060c;
+      color: #e2e8f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+    }
+    .toolbar {
+      width: min(1100px, 100%);
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .toolbar-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #38bdf8;
+      margin-right: 6px;
+    }
+    .preset-btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: bold 11.5px inherit;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: #38bdf8; }
+    .preset-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .pickers {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .pickers label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .pickers input[type="color"] {
+      width: 24px;
+      height: 20px;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .copy-btn {
+      background: #0f766e;
+      border: 1px solid #14b8a6;
+      color: #f0fdfa;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: bold 11px inherit;
+      cursor: pointer;
+    }
+    .copy-btn:hover { filter: brightness(1.15); }
+    .stage {
+      width: min(1100px, 100%);
+      aspect-ratio: 16 / 9;
+      background: #06080e;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .code-readout {
+      width: min(1100px, 100%);
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="toolbar-title">🎨 ROOM THEME SANDBOX</span>
+    <button class="preset-btn active" data-theme="midnight">Midnight Vibes</button>
+    <button class="preset-btn" data-theme="retro">Retro Vibes</button>
+    <button class="preset-btn" data-theme="spring">Spring Vibes</button>
+    <button class="preset-btn" data-theme="emerald">Cyber Emerald</button>
+    <button class="preset-btn" data-theme="espresso">Cozy Espresso</button>
+    <button class="preset-btn" data-theme="original">Original</button>
+    <div class="pickers">
+      <label>Wall <input type="color" id="pkWall"></label>
+      <label>Floor <input type="color" id="pkFloor"></label>
+      <label>Baseboard <input type="color" id="pkTrim"></label>
+      <label>Rug <input type="color" id="pkRug"></label>
+      <label>Accent <input type="color" id="pkAccent"></label>
+      <label>Desk <input type="color" id="pkDesk"></label>
+      <label>Bed <input type="color" id="pkBed"></label>
+      <label><input type="checkbox" id="chkWallTexture" checked> Wall Texture</label>
+      <button class="copy-btn" id="copyThemeBtn">Copy Palette</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="previewCanvas" width="1280" height="720"></canvas>
+  </div>
+  <div class="code-readout" id="paletteReadout"></div>
+
+  <script>
+    const THEMES = {
+      midnight: {
+        name: 'Midnight Vibes',
+        wall: '#0e1424',
+        wallTexture: 'acoustic',
+        floor: '#141926',
+        plankAlpha: 0.28,
+        trim: '#1c2438',
+        trimTop: '#0b0f1a',
+        rug: '#0b1120',
+        accent: '#22d3ee',
+        accent2: '#a855f7',
+        desk: '#162036',
+        bed: '#1e1b4b',
+        bedBlanket: '#4338ca',
+        curtain: '#1e293b',
+        chair: '#1d4ed8'
+      },
+      retro: {
+        name: 'Retro Vibes',
+        wall: '#1a1026',
+        wallTexture: 'retro',
+        floor: '#161224',
+        plankAlpha: 0.25,
+        trim: '#2d1b4e',
+        trimTop: '#0e0819',
+        rug: '#1d0f33',
+        accent: '#f43f5e',
+        accent2: '#fbbf24',
+        desk: '#22183b',
+        bed: '#4c1d95',
+        bedBlanket: '#be185d',
+        curtain: '#311042',
+        chair: '#e11d48'
+      },
+      spring: {
+        name: 'Spring Vibes',
+        wall: '#182924',
+        wallTexture: 'slats',
+        floor: '#232d26',
+        plankAlpha: 0.22,
+        trim: '#2d3d32',
+        trimTop: '#101c16',
+        rug: '#1a2e25',
+        accent: '#4ade80',
+        accent2: '#f9a8d4',
+        desk: '#1f332c',
+        bed: '#166534',
+        bedBlanket: '#15803d',
+        curtain: '#274739',
+        chair: '#16a34a'
+      },
+      emerald: {
+        name: 'Cyber Emerald',
+        wall: '#121518',
+        wallTexture: 'hex',
+        floor: '#161a1e',
+        plankAlpha: 0.24,
+        trim: '#1c2228',
+        trimTop: '#0b0d10',
+        rug: '#0d1412',
+        accent: '#10b981',
+        accent2: '#38bdf8',
+        desk: '#171c22',
+        bed: '#1e293b',
+        bedBlanket: '#047857',
+        curtain: '#1f2937',
+        chair: '#059669'
+      },
+      espresso: {
+        name: 'Cozy Espresso',
+        wall: '#1a171b',
+        wallTexture: 'slats',
+        floor: '#1f1714',
+        plankAlpha: 0.26,
+        trim: '#2d201a',
+        trimTop: '#120e10',
+        rug: '#18141c',
+        accent: '#f59e0b',
+        accent2: '#14b8a6',
+        desk: '#231f26',
+        bed: '#3f2e3e',
+        bedBlanket: '#9a3412',
+        curtain: '#292226',
+        chair: '#b45309'
+      },
+      original: {
+        name: 'Original',
+        wall: '#181e2b',
+        wallTexture: 'none',
+        floor: '#2c1e19',
+        plankAlpha: 0.22,
+        trim: '#2d1b14',
+        trimTop: '#0f131a',
+        rug: '#141d2b',
+        accent: '#0284c7',
+        accent2: '#ec4899',
+        desk: '#1e293b',
+        bed: '#312e81',
+        bedBlanket: '#4f46e5',
+        curtain: '#1e293b',
+        chair: '#2563eb'
+      }
+    };
+
+    let activeKey = 'midnight';
+    let cur = { ...THEMES.midnight };
+    let showTexture = true;
+
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const pkWall = document.getElementById('pkWall');
+    const pkFloor = document.getElementById('pkFloor');
+    const pkTrim = document.getElementById('pkTrim');
+    const pkRug = document.getElementById('pkRug');
+    const pkAccent = document.getElementById('pkAccent');
+    const pkDesk = document.getElementById('pkDesk');
+    const pkBed = document.getElementById('pkBed');
+    const chkWallTexture = document.getElementById('chkWallTexture');
+    const readout = document.getElementById('paletteReadout');
+
+    function syncPickers() {
+      pkWall.value = cur.wall;
+      pkFloor.value = cur.floor;
+      pkTrim.value = cur.trim;
+      pkRug.value = cur.rug;
+      pkAccent.value = cur.accent;
+      pkDesk.value = cur.desk;
+      pkBed.value = cur.bedBlanket;
+      readout.textContent = `Wall: ${cur.wall} | Floor: ${cur.floor} | Baseboard: ${cur.trim} | Rug: ${cur.rug} | Accent: ${cur.accent} | Desk: ${cur.desk} | Bed: ${cur.bedBlanket}`;
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeKey = btn.dataset.theme;
+        cur = { ...THEMES[activeKey] };
+        syncPickers();
+      });
+    });
+
+    [
+      [pkWall, 'wall'],
+      [pkFloor, 'floor'],
+      [pkTrim, 'trim'],
+      [pkRug, 'rug'],
+      [pkAccent, 'accent'],
+      [pkDesk, 'desk'],
+      [pkBed, 'bedBlanket']
+    ].forEach(([el, key]) => {
+      el.addEventListener('input', () => {
+        cur[key] = el.value;
+        syncPickers();
+      });
+    });
+
+    chkWallTexture.addEventListener('change', () => {
+      showTexture = chkWallTexture.checked;
+    });
+
+    document.getElementById('copyThemeBtn').addEventListener('click', () => {
+      const txt = JSON.stringify(cur, null, 2);
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      const btn = document.getElementById('copyThemeBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Palette'; }, 1200);
+    });
+
+    syncPickers();
+
+    // Room & table geometry (mirrors main.js)
+    const ROOM = { x: 24, y: 24, w: 1232, h: 650, wallHeight: 280 };
+    const floorY = ROOM.y + ROOM.wallHeight;
+    const roomRight = ROOM.x + ROOM.w;
+    const roomBottom = ROOM.y + ROOM.h;
+
+    const bed = { x: ROOM.x + 18, y: floorY + 18, w: 165, h: 245 };
+    const catCouch = { x: bed.x + 22, y: bed.y + bed.h + 18, w: 50, h: 34 };
+    const win = { x: bed.x + bed.w + 110, y: ROOM.y + 84, w: 215, h: 126 };
+    const tempGauge = { x: bed.x + bed.w + 20, y: win.y + 38, w: 60, h: 38 };
+    const desk = { x: 640, y: floorY - 96, w: 430, h: 152 };
+    const monChat = { x: desk.x + 20, y: desk.y - 42, w: 108, h: 88 };
+    const monMain = { x: desk.x + 142, y: desk.y - 42, w: 154, h: 88 };
+    const ac = { x: desk.x + desk.w - 125, y: ROOM.y + 12, w: 112, h: 34 };
+    const pcCase = { x: desk.x + desk.w - 50, y: desk.y + 18, w: 42, h: 90 };
+    const mousepad = { x: desk.x + 128, y: desk.y + desk.h * 0.54, w: 224, h: desk.h * 0.38 };
+    const door = { x: roomRight - 44, y: floorY, w: 40, h: 135 };
+    const doorMat = { x: 245, y: roomBottom - 30, w: 88, h: 26 };
+    const chair = { x: monMain.x + monMain.w / 2, y: desk.y + desk.h + 28, r: 30 };
+
+    function drawWallTexture() {
+      if (!showTexture || cur.wallTexture === 'none') return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ROOM.x, ROOM.y, ROOM.w, ROOM.wallHeight - 10);
+      ctx.clip();
+
+      if (cur.wallTexture === 'acoustic') {
+        // Subtle acoustic foam squares behind upper wall & desk area
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        const size = 28;
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 10; col++) {
+            const px = desk.x + 28 + col * (size + 4);
+            const py = ROOM.y + 18 + row * (size + 4);
+            if (px + size > desk.x + desk.w - 12) continue;
+            ctx.fillRect(px, py, size, size);
+            ctx.strokeRect(px, py, size, size);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.beginPath();
+            if ((row + col) % 2 === 0) {
+              ctx.moveTo(px + 4, py + 7); ctx.lineTo(px + size - 4, py + 7);
+              ctx.moveTo(px + 4, py + 14); ctx.lineTo(px + size - 4, py + 14);
+              ctx.moveTo(px + 4, py + 21); ctx.lineTo(px + size - 4, py + 21);
+            } else {
+              ctx.moveTo(px + 7, py + 4); ctx.lineTo(px + 7, py + size - 4);
+              ctx.moveTo(px + 14, py + 4); ctx.lineTo(px + 14, py + size - 4);
+              ctx.moveTo(px + 21, py + 4); ctx.lineTo(px + 21, py + size - 4);
+            }
+            ctx.stroke();
+          }
+        }
+      } else if (cur.wallTexture === 'slats') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        for (let sx = desk.x + 16; sx < desk.x + desk.w - 10; sx += 14) {
+          ctx.fillRect(sx, ROOM.y + 10, 7, ROOM.wallHeight - 24);
+        }
+      } else if (cur.wallTexture === 'retro') {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.14)';
+        ctx.lineWidth = 1;
+        for (let gx = ROOM.x; gx < roomRight; gx += 32) {
+          ctx.beginPath(); ctx.moveTo(gx, ROOM.y); ctx.lineTo(gx, ROOM.y + ROOM.wallHeight - 10); ctx.stroke();
+        }
+        for (let gy = ROOM.y + 28; gy < ROOM.y + ROOM.wallHeight - 10; gy += 28) {
+          ctx.beginPath(); ctx.moveTo(ROOM.x, gy); ctx.lineTo(roomRight, gy); ctx.stroke();
+        }
+      } else if (cur.wallTexture === 'hex') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1.2;
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 10; col++) {
+            const cx = desk.x + 40 + col * 36 + (row % 2) * 18;
+            const cy = ROOM.y + 34 + row * 30;
+            ctx.beginPath();
+            for (let a = 0; a < 6; a++) {
+              const ang = (a * Math.PI) / 3;
+              const hx = cx + Math.cos(ang) * 14;
+              const hy = cy + Math.sin(ang) * 14;
+              if (a === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function render(now) {
+      ctx.clearRect(0, 0, 1280, 720);
+      ctx.fillStyle = '#05070c';
+      ctx.fillRect(0, 0, 1280, 720);
+
+      // Room walls & ceiling LED strip
+      ctx.fillStyle = cur.wall;
+      ctx.fillRect(ROOM.x, ROOM.y, ROOM.w, ROOM.wallHeight);
+      drawWallTexture();
+
+      const ledHue = (now * 0.05) % 360;
+      const ledGrad = ctx.createLinearGradient(ROOM.x, ROOM.y, ROOM.x + ROOM.w, ROOM.y);
+      ledGrad.addColorStop(0, cur.accent);
+      ledGrad.addColorStop(0.5, cur.accent2);
+      ledGrad.addColorStop(1, `hsl(${ledHue}, 85%, 62%)`);
+      ctx.fillStyle = ledGrad;
+      ctx.fillRect(ROOM.x, ROOM.y, ROOM.w, 4);
+
+      // Baseboard
+      ctx.fillStyle = cur.trimTop;
+      ctx.fillRect(ROOM.x, floorY - 12, ROOM.w, 12);
+      ctx.fillStyle = cur.trim;
+      ctx.fillRect(ROOM.x, floorY - 8, ROOM.w, 6);
+
+      // Floor & planks
+      ctx.fillStyle = cur.floor;
+      ctx.fillRect(ROOM.x, floorY, ROOM.w, ROOM.h - ROOM.wallHeight);
+      ctx.strokeStyle = `rgba(0, 0, 0, ${cur.plankAlpha})`;
+      ctx.lineWidth = 1;
+      for (let y = floorY + 36; y < roomBottom; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(ROOM.x, y);
+        ctx.lineTo(roomRight, y);
+        ctx.stroke();
+      }
+
+      // Rug under desk & chair
+      const rugX = desk.x - 26, rugY = floorY + 20, rugW = desk.w + 52, rugH = 185;
+      ctx.fillStyle = cur.rug;
+      ctx.fillRect(rugX, rugY, rugW, rugH);
+      ctx.strokeStyle = cur.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rugX + 4, rugY + 4, rugW - 8, rugH - 8);
+
+      // Doormat
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(doorMat.x, doorMat.y, doorMat.w, doorMat.h);
+      ctx.strokeStyle = '#b45309';
+      ctx.strokeRect(doorMat.x + 2, doorMat.y + 2, doorMat.w - 4, doorMat.h - 4);
+
+      // Bed + Cat Couch
+      ctx.fillStyle = cur.trim;
+      ctx.fillRect(bed.x, bed.y, bed.w, bed.h);
+      ctx.fillStyle = cur.bed;
+      ctx.fillRect(bed.x + 4, bed.y + 12, bed.w - 8, bed.h - 16);
+      ctx.fillStyle = cur.bedBlanket;
+      ctx.fillRect(bed.x + 4, bed.y + 72, bed.w - 8, bed.h - 76);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(bed.x + 16, bed.y + 18, 52, 32);
+      ctx.fillRect(bed.x + bed.w - 68, bed.y + 18, 52, 32);
+
+      ctx.fillStyle = cur.desk;
+      ctx.strokeStyle = cur.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(catCouch.x + catCouch.w / 2, catCouch.y + catCouch.h / 2, catCouch.w / 2, catCouch.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thermostat
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = cur.accent;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(tempGauge.x, tempGauge.y, tempGauge.w, tempGauge.h);
+      ctx.strokeRect(tempGauge.x, tempGauge.y, tempGauge.w, tempGauge.h);
+      ctx.fillStyle = cur.accent;
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('25.0°', tempGauge.x + 10, tempGauge.y + 23);
+
+      // Window
+      ctx.fillStyle = '#060c1a';
+      ctx.fillRect(win.x, win.y, win.w, win.h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(win.x + 18, win.y + 52, 26, win.h - 52);
+      ctx.fillRect(win.x + 56, win.y + 34, 34, win.h - 34);
+      ctx.fillRect(win.x + 118, win.y + 44, 36, win.h - 44);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(win.x, win.y, win.w, win.h);
+      ctx.beginPath();
+      ctx.moveTo(win.x + win.w / 2, win.y);
+      ctx.lineTo(win.x + win.w / 2, win.y + win.h);
+      ctx.stroke();
+      // Curtains
+      ctx.fillStyle = cur.curtain;
+      ctx.fillRect(win.x - 10, win.y - 4, 28, win.h + 10);
+      ctx.fillRect(win.x + win.w - 18, win.y - 4, 28, win.h + 10);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(win.x - 14, win.y - 6, win.w + 28, 4);
+
+      // AC Unit
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(ac.x, ac.y, ac.w, ac.h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(ac.x + 6, ac.y + ac.h - 8, ac.w - 12, 5);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('25°', ac.x + ac.w - 30, ac.y + 18);
+
+      // Door on right
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(door.x, door.y, door.w, door.h);
+
+      // Desk
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(desk.x + 8, desk.y + 20, desk.w, desk.h);
+      ctx.fillStyle = cur.desk;
+      ctx.fillRect(desk.x, desk.y, desk.w, desk.h);
+      const deskRgb = ctx.createLinearGradient(desk.x, desk.y, desk.x + desk.w, desk.y);
+      deskRgb.addColorStop(0, cur.accent);
+      deskRgb.addColorStop(0.5, cur.accent2);
+      deskRgb.addColorStop(1, cur.accent);
+      ctx.fillStyle = deskRgb;
+      ctx.fillRect(desk.x, desk.y + desk.h - 4, desk.w, 4);
+
+      // Monitor RGB Backlight sample behind main monitor
+      ctx.save();
+      ctx.shadowColor = cur.accent;
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = cur.accent;
+      ctx.globalAlpha = 0.42;
+      ctx.fillRect(monMain.x + 2, monMain.y + 2, monMain.w - 4, monMain.h - 4);
+      ctx.restore();
+
+      // Monitors
+      for (const m of [monChat, monMain]) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(m.x + m.w / 2 - 10, m.y + m.h, 20, 12);
+        ctx.fillRect(m.x + m.w / 2 - 22, m.y + m.h + 10, 44, 5);
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(m.x - 3, m.y - 3, m.w + 6, m.h + 6);
+        ctx.fillStyle = m === monMain ? '#064e3b' : '#0b1220';
+        ctx.fillRect(m.x, m.y, m.w, m.h);
+      }
+
+      // Mousepad, keyboard, mouse, PC case
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = cur.accent;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(mousepad.x, mousepad.y, mousepad.w, mousepad.h);
+      ctx.strokeRect(mousepad.x, mousepad.y, mousepad.w, mousepad.h);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(mousepad.x + 12, mousepad.y + 10, 74, 34);
+      ctx.fillRect(mousepad.x + 104, mousepad.y + 16, 15, 24);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(pcCase.x, pcCase.y, pcCase.w, pcCase.h);
+      ctx.strokeStyle = '#334155';
+      ctx.strokeRect(pcCase.x, pcCase.y, pcCase.w, pcCase.h);
+
+      // Chair
+      ctx.fillStyle = cur.chair;
+      ctx.beginPath();
+      ctx.arc(chair.x, chair.y, chair.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

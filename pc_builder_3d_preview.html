@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Toxic Speedrunner — 3D PC Builder Preview</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(11, 17, 32, 0.88);
+    --border: rgba(56, 189, 248, 0.25);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #a855f7;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    user-select: none;
+  }
+  #viewport { position: fixed; inset: 0; cursor: grab; }
+  #viewport:active { cursor: grabbing; }
+
+  #hud-top {
+    position: fixed; top: 14px; left: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 10; pointer-events: none;
+  }
+  .title-badge {
+    pointer-events: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    padding: 10px 14px; border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  }
+  .title-badge h1 { margin: 0; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .title-badge p { margin: 3px 0 0; font-size: 11px; color: var(--muted); }
+  .cam-bar {
+    pointer-events: auto; display: flex; flex-wrap: wrap; gap: 5px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); padding: 6px; border-radius: 10px;
+  }
+  .cam-bar button, .chip-row button, .preset-row button {
+    background: #111827; color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: border-color .15s, background .15s, color .15s;
+  }
+  .cam-bar button:hover, .chip-row button:hover, .preset-row button:hover { border-color: var(--accent); color: #fff; }
+  .active { background: rgba(56, 189, 248, 0.2) !important; border-color: var(--accent) !important; color: #e0f2fe !important; }
+  .active-purple { background: rgba(168, 85, 247, 0.25) !important; border-color: var(--accent2) !important; color: #f3e8ff !important; }
+
+  #sidebar {
+    position: fixed; top: 14px; right: 14px; bottom: 14px; width: 300px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 10;
+  }
+  .sb-scroll { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .sb-scroll::-webkit-scrollbar { width: 6px; }
+  .sb-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 3px; }
+  .section { border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 10px; }
+  .section:first-child { border-top: none; padding-top: 0; }
+  .section h2 {
+    margin: 0 0 8px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.09em; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .preset-row, .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .preset-row button { flex: 1; }
+  label.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; font-size: 11px; color: #cbd5e1; }
+  label.field select {
+    background: #0b1120; color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none;
+  }
+  label.field select:focus { border-color: var(--accent); }
+  .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .toggle-btn {
+    background: #111827; color: var(--muted);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 6px; padding: 6px 8px; font-size: 11px; font-weight: 600;
+    cursor: pointer; text-align: center;
+  }
+  .toggle-btn.on { background: rgba(52, 211, 153, 0.16); border-color: var(--ok); color: #d1fae5; }
+  .fan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .fan-bay {
+    background: #0b1120; border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 6px; padding: 5px 4px; font-size: 10px; color: var(--muted);
+    cursor: pointer; text-align: center; font-weight: 600;
+  }
+  .fan-bay.std { border-color: #64748b; color: #e2e8f0; background: rgba(100, 116, 139, 0.2); }
+  .fan-bay.rgb { border-color: #22d3ee; color: #cffafe; background: rgba(34, 211, 238, 0.18); }
+  .fan-bay:disabled { opacity: 0.4; cursor: not-allowed; }
+  .hint {
+    position: fixed; left: 14px; bottom: 14px; font-size: 11px; color: var(--muted);
+    background: rgba(7, 11, 20, 0.72); border: 1px solid rgba(148,163,184,0.18);
+    padding: 6px 10px; border-radius: 8px; pointer-events: none;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="viewport"></div>
+
+<div id="hud-top">
+  <div class="title-badge">
+    <h1>3D PC Builder Preview</h1>
+    <p>Shared asset with 3d_game.html &bull; Dual-chamber showcase case</p>
+  </div>
+  <div class="cam-bar" id="camBar">
+    <button data-cam="showcase" class="active">3/4 View</button>
+    <button data-cam="front">Front Glass</button>
+    <button data-cam="side">Side Glass</button>
+    <button data-cam="top">Top</button>
+    <button data-cam="rear">Rear</button>
+  </div>
+</div>
+
+<div id="sidebar">
+  <div class="sb-scroll">
+    <div class="section">
+      <h2>Build Presets</h2>
+      <div class="preset-row">
+        <button id="presetStarter">Starter</button>
+        <button id="presetMid">Mid-Range</button>
+        <button id="presetMax">Max RGB</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Room Lighting</h2>
+      <div class="chip-row" id="lightPresets">
+        <button data-light="studio" class="active">Studio</button>
+        <button data-light="midnight">Midnight</button>
+        <button data-light="cyber">Cyberpunk</button>
+        <button data-light="warm">Warm Desk</button>
+        <button data-light="day">Daylight</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>RGB Lighting Mode</h2>
+      <div class="chip-row" id="rgbPresets">
+        <button data-rgb="wave" class="active-purple">Rainbow</button>
+        <button data-rgb="cyan">Cyan</button>
+        <button data-rgb="purple">Purple</button>
+        <button data-rgb="red">Red</button>
+        <button data-rgb="white">White</button>
+        <button data-rgb="off">Off</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Case Toggles</h2>
+      <div class="toggle-grid">
+        <button class="toggle-btn on" id="togglePower">Power: ON</button>
+        <button class="toggle-btn on" id="toggleGlass">Glass: ON</button>
+        <button class="toggle-btn" id="toggleSpin">Auto-Orbit: OFF</button>
+      </div>
+      <label class="field" style="margin-top:8px;">Case RGB Strip Upgrade
+        <select id="selStrip">
+          <option value="none">None</option>
+          <option value="dual">Dual Strip (Top + Bottom)</option>
+          <option value="perimeter">4-Side Perimeter Halo</option>
+          <option value="ambient">Full Halo + Underglow</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="section">
+      <h2>Core Parts</h2>
+      <label class="field">Motherboard
+        <select id="selMobo">
+          <option value="mobo_budget">Budget Green</option>
+          <option value="mobo_b650">B650 Gaming ATX</option>
+          <option value="mobo_flagship">Flagship RGB ATX</option>
+        </select>
+      </label>
+      <label class="field">CPU Cooler
+        <select id="selCooler">
+          <option value="cooler_stock">Stock Fan</option>
+          <option value="cooler_air_1">Single Tower Air</option>
+          <option value="cooler_air_2_rgb">Dual Tower Air (RGB)</option>
+          <option value="cooler_aio_1">120mm AIO</option>
+          <option value="cooler_aio_2_rgb">240mm AIO (RGB)</option>
+          <option value="cooler_aio_3_rgb">360mm AIO LCD (RGB)</option>
+        </select>
+      </label>
+      <label class="field">RAM
+        <select id="selRam">
+          <option value="ram_1x8">1x8GB Green</option>
+          <option value="ram_2x16">2x16GB Stealth</option>
+          <option value="ram_4x16_rgb">4x16GB RGB</option>
+        </select>
+      </label>
+      <label class="field">GPU
+        <select id="selGpu">
+          <option value="gpu_none">Integrated (None)</option>
+          <option value="gpu_single">Single-Fan GPU</option>
+          <option value="gpu_dual">Dual-Fan GPU</option>
+          <option value="gpu_flagship">Flagship Triple-Fan RGB</option>
+        </select>
+      </label>
+      <label class="field">Storage
+        <select id="selStorage">
+          <option value="stor_sata">SATA SSD</option>
+          <option value="stor_nvme">NVMe M.2</option>
+          <option value="stor_nvme_rgb">2TB Gen5 RGB NVMe</option>
+        </select>
+      </label>
+      <label class="field">PSU (Cable Style)
+        <select id="selPsu">
+          <option value="psu_450">450W (Mustard Cable)</option>
+          <option value="psu_750">750W (Stealth Cable)</option>
+          <option value="psu_1000">1000W (Ice Blue Cable)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="section">
+      <h2>Case Fans <span style="font-size:10px;text-transform:none;font-weight:400;">click to cycle</span></h2>
+      <div class="fan-grid" id="fanGrid"></div>
+      <div class="preset-row" style="margin-top:6px;">
+        <button id="fillRgbFans">Fill All RGB</button>
+        <button id="clearFans">Clear Fans</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="hint">Drag to orbit &bull; Scroll to zoom &bull; Double-click to reset view</div>
+
+<script src="./src/js/pc_model_3d.js"></script>
+<script type="module">
+import * as THREE from 'three';
+const { createShowcasePC, ALL_FAN_BAYS, getBlockedTopBays } = window.PC_MODEL_3D;
+
+const viewport = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+viewport.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#090e1a');
+scene.fog = new THREE.Fog('#090e1a', 7, 18);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 40);
+const orbit = {
+  theta: -0.92, phi: 1.28, radius: 3.15,
+  targetTheta: -0.92, targetPhi: 1.28, targetRadius: 3.15,
+  target: new THREE.Vector3(0, 0.02, 0),
+  dragging: false, lastX: 0, lastY: 0, autoOrbit: false
+};
+
+function updateCamera() {
+  orbit.theta += (orbit.targetTheta - orbit.theta) * 0.14;
+  orbit.phi += (orbit.targetPhi - orbit.phi) * 0.14;
+  orbit.radius += (orbit.targetRadius - orbit.radius) * 0.14;
+  const sinP = Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.target.x + orbit.radius * sinP * Math.sin(orbit.theta),
+    orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+    orbit.target.z + orbit.radius * sinP * Math.cos(orbit.theta)
+  );
+  camera.lookAt(orbit.target);
+}
+
+viewport.addEventListener('pointerdown', (e) => { orbit.dragging = true; orbit.lastX = e.clientX; orbit.lastY = e.clientY; });
+window.addEventListener('pointerup', () => { orbit.dragging = false; });
+window.addEventListener('pointermove', (e) => {
+  if (!orbit.dragging) return;
+  orbit.targetTheta -= (e.clientX - orbit.lastX) * 0.008;
+  orbit.targetPhi = Math.max(0.22, Math.min(Math.PI * 0.49, orbit.targetPhi - (e.clientY - orbit.lastY) * 0.007));
+  orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+});
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  orbit.targetRadius = Math.max(1.25, Math.min(6.5, orbit.targetRadius + e.deltaY * 0.0022));
+}, { passive: false });
+viewport.addEventListener('dblclick', () => setCamPreset('showcase'));
+
+function setCamPreset(name) {
+  const presets = {
+    showcase: [-0.92, 1.28, 3.15],
+    front:    [0.0,   1.42, 3.05],
+    side:     [-1.57, 1.46, 2.85],
+    top:      [-0.78, 0.32, 3.15],
+    rear:     [Math.PI - 0.18, 1.38, 3.35]
+  };
+  const p = presets[name] || presets.showcase;
+  [orbit.targetTheta, orbit.targetPhi, orbit.targetRadius] = p;
+  document.querySelectorAll('#camBar button').forEach(b => b.classList.toggle('active', b.dataset.cam === name));
+}
+document.querySelectorAll('#camBar button').forEach(btn => btn.addEventListener('click', () => setCamPreset(btn.dataset.cam)));
+
+// Studio floor & lights
+const floorMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.28 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.73; floor.receiveShadow = true; scene.add(floor);
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.18, 1.22, 64), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = -0.728; scene.add(ring);
+
+const hemiLight = new THREE.HemisphereLight('#cbd5e1', '#0f172a', 0.85); scene.add(hemiLight);
+const keyLight = new THREE.DirectionalLight('#f8fafc', 1.9); keyLight.position.set(3.2, 4.4, 3.6); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
+const fillLight = new THREE.PointLight('#e2e8f0', 4.5, 10, 1.5); fillLight.position.set(-2.2, 0.9, 1.6); scene.add(fillLight);
+const rimLightA = new THREE.PointLight('#38bdf8', 5.5, 10, 1.5); rimLightA.position.set(-2.6, 1.6, 2.2); scene.add(rimLightA);
+const rimLightB = new THREE.PointLight('#a855f7', 3.5, 10, 1.5); rimLightB.position.set(2.4, 1.2, -2.2); scene.add(rimLightB);
+
+const LIGHT_PRESETS = {
+  studio:   { bg:'#090e1a', exposure:1.15, hemi:['#cbd5e1','#0f172a',0.85], key:['#f8fafc',1.9],  fill:['#e2e8f0',4.5], a:['#38bdf8',5.5],  b:['#a855f7',3.5], floor:'#0f172a', ring:'#38bdf8' },
+  midnight: { bg:'#02040a', exposure:0.95, hemi:['#1e293b','#020617',0.22], key:['#64748b',0.35], fill:['#1e293b',1.2], a:['#0ea5e9',2.2],  b:['#4f46e5',1.8], floor:'#060913', ring:'#22d3ee' },
+  cyber:    { bg:'#0a0414', exposure:1.18, hemi:['#38bdf8','#3b0764',0.55], key:['#e0f2fe',0.9],  fill:['#38bdf8',3.0], a:['#06b6d4',10.0], b:['#ec4899',10.5],floor:'#110822', ring:'#ec4899' },
+  warm:     { bg:'#14100c', exposure:1.12, hemi:['#fde68a','#1c1917',0.65], key:['#fed7aa',1.9],  fill:['#fde68a',3.2], a:['#f59e0b',7.5],  b:['#38bdf8',2.2], floor:'#1c1612', ring:'#f59e0b' },
+  day:      { bg:'#dbe4f0', exposure:1.05, hemi:['#ffffff','#64748b',1.25], key:['#ffffff',2.4],  fill:['#f8fafc',4.8], a:['#e0f2fe',3.0],  b:['#f1f5f9',2.5], floor:'#cbd5e1', ring:'#0284c7' }
+};
+function applyLightingPreset(name) {
+  const p = LIGHT_PRESETS[name] || LIGHT_PRESETS.studio;
+  scene.background.set(p.bg); scene.fog.color.set(p.bg); renderer.toneMappingExposure = p.exposure;
+  hemiLight.color.set(p.hemi[0]); hemiLight.groundColor.set(p.hemi[1]); hemiLight.intensity = p.hemi[2];
+  keyLight.color.set(p.key[0]); keyLight.intensity = p.key[1];
+  fillLight.color.set(p.fill[0]); fillLight.intensity = p.fill[1];
+  rimLightA.color.set(p.a[0]); rimLightA.intensity = p.a[1];
+  rimLightB.color.set(p.b[0]); rimLightB.intensity = p.b[1];
+  floorMat.color.set(p.floor); ring.material.color.set(p.ring);
+  document.querySelectorAll('#lightPresets button').forEach(b => b.classList.toggle('active', b.dataset.light === name));
+}
+document.querySelectorAll('#lightPresets button').forEach(btn => btn.addEventListener('click', () => applyLightingPreset(btn.dataset.light)));
+
+// Shared PC asset
+const pc = createShowcasePC(THREE);
+scene.add(pc.group);
+
+const state = {
+  pcOn: true,
+  glassOn: true,
+  rgbMode: 'wave',
+  build: {
+    mobo: 'mobo_flagship',
+    cooler: 'cooler_aio_3_rgb',
+    ram: 'ram_4x16_rgb',
+    gpu: 'gpu_flagship',
+    storage: 'stor_nvme_rgb',
+    psu: 'psu_1000',
+    stripTier: 'ambient'
+  },
+  fans: {
+    f0: 'rgb', f1: 'rgb', f2: 'rgb',
+    r0: 'rgb',
+    b0: 'rgb', b1: 'rgb', b2: 'rgb',
+    t0: 'rgb', t1: 'rgb', t2: 'rgb'
+  }
+};
+
+function rebuildPC() {
+  pc.rebuild(state.build, state.fans);
+  pc.setGlassVisible(state.glassOn);
+  renderFanGrid();
+  syncUI();
+}
+
+const fanGrid = document.getElementById('fanGrid');
+function renderFanGrid() {
+  const blocked = getBlockedTopBays(state.build.cooler);
+  fanGrid.innerHTML = '';
+  for (const id of ALL_FAN_BAYS) {
+    const b = document.createElement('button');
+    const isBlocked = blocked.has(id);
+    const val = state.fans[id];
+    b.className = 'fan-bay' + (!isBlocked && val === 'rgb' ? ' rgb' : (!isBlocked && val === 'std' ? ' std' : ''));
+    b.disabled = isBlocked;
+    b.textContent = isBlocked ? `${id.toUpperCase()} (AIO)` : `${id.toUpperCase()}: ${val === 'rgb' ? 'RGB' : val === 'std' ? 'FAN' : '—'}`;
+    b.addEventListener('click', () => { state.fans[id] = !val ? 'std' : val === 'std' ? 'rgb' : null; rebuildPC(); });
+    fanGrid.appendChild(b);
+  }
+}
+
+const selMap = [['selMobo','mobo'],['selCooler','cooler'],['selRam','ram'],['selGpu','gpu'],['selStorage','storage'],['selPsu','psu']];
+selMap.forEach(([id, key]) => document.getElementById(id).addEventListener('change', (e) => { state.build[key] = e.target.value; rebuildPC(); }));
+
+function syncUI() {
+  selMap.forEach(([id, key]) => { document.getElementById(id).value = state.build[key]; });
+  document.getElementById('selStrip').value = state.build.stripTier || 'none';
+  const setToggle = (id, on, label) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('on', on);
+    el.textContent = `${label}: ${on ? 'ON' : 'OFF'}`;
+  };
+  setToggle('togglePower', state.pcOn, 'Power');
+  setToggle('toggleGlass', state.glassOn, 'Glass');
+  setToggle('toggleSpin', orbit.autoOrbit, 'Auto-Orbit');
+}
+
+document.getElementById('selStrip').addEventListener('change', (e) => { state.build.stripTier = e.target.value; rebuildPC(); });
+document.getElementById('togglePower').addEventListener('click', () => { state.pcOn = !state.pcOn; syncUI(); });
+document.getElementById('toggleGlass').addEventListener('click', () => { state.glassOn = !state.glassOn; pc.setGlassVisible(state.glassOn); syncUI(); });
+document.getElementById('toggleSpin').addEventListener('click', () => { orbit.autoOrbit = !orbit.autoOrbit; syncUI(); });
+document.getElementById('fillRgbFans').addEventListener('click', () => { ALL_FAN_BAYS.forEach(id => { state.fans[id] = 'rgb'; }); rebuildPC(); });
+document.getElementById('clearFans').addEventListener('click', () => { ALL_FAN_BAYS.forEach(id => { state.fans[id] = null; }); rebuildPC(); });
+
+document.getElementById('presetStarter').addEventListener('click', () => {
+  Object.assign(state.build, { mobo:'mobo_budget', cooler:'cooler_stock', ram:'ram_1x8', gpu:'gpu_none', storage:'stor_sata', psu:'psu_450', stripTier:'none' });
+  ALL_FAN_BAYS.forEach(id => { state.fans[id] = id === 'r0' ? 'std' : null; });
+  rebuildPC();
+});
+document.getElementById('presetMid').addEventListener('click', () => {
+  Object.assign(state.build, { mobo:'mobo_b650', cooler:'cooler_aio_2_rgb', ram:'ram_2x16', gpu:'gpu_dual', storage:'stor_nvme', psu:'psu_750', stripTier:'dual' });
+  ALL_FAN_BAYS.forEach(id => { state.fans[id] = ['f0','f1','f2','r0'].includes(id) ? 'rgb' : null; });
+  rebuildPC();
+});
+document.getElementById('presetMax').addEventListener('click', () => {
+  Object.assign(state.build, { mobo:'mobo_flagship', cooler:'cooler_aio_3_rgb', ram:'ram_4x16_rgb', gpu:'gpu_flagship', storage:'stor_nvme_rgb', psu:'psu_1000', stripTier:'ambient' });
+  ALL_FAN_BAYS.forEach(id => { state.fans[id] = 'rgb'; });
+  rebuildPC();
+});
+document.querySelectorAll('#rgbPresets button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.rgbMode = btn.dataset.rgb;
+    document.querySelectorAll('#rgbPresets button').forEach(b => b.classList.toggle('active-purple', b === btn));
+  });
+});
+
+const clock = new THREE.Clock();
+rebuildPC();
+applyLightingPreset('studio');
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const t = clock.elapsedTime;
+  if (orbit.autoOrbit && !orbit.dragging) orbit.targetTheta += dt * 0.35;
+  updateCamera();
+  pc.updateAnimation(dt, t, state.pcOn, state.rgbMode);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
