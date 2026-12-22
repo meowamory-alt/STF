@@ -5722,7 +5722,7 @@ window.addEventListener('mousemove', e => {
     }
   }
   if (isLocked) { player.yaw -= e.movementX*0.0022; player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch-e.movementY*0.0022)); }
-  else if (isDragging && !didPetThisDrag && !game.paused && !isStoreOrInvOpen() && !altCursorReleased) {
+  else if (isDragging && !didPetThisDrag && !game.paused && !altCursorReleased) {
     player.yaw -= (e.clientX - lastDrag.x)*0.0042;
     player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch-(e.clientY-lastDrag.y)*0.0042));
     lastDrag = { x:e.clientX, y:e.clientY };
@@ -5813,7 +5813,7 @@ renderer.domElement.addEventListener('touchmove', e => {
       }
     }
   }
-  if (!didTouchPet && !isStoreOrInvOpen()) {
+  if (!didTouchPet) {
     const dx = touch.clientX - lookTouchLast.x;
     const dy = touch.clientY - lookTouchLast.y;
     player.yaw -= dx * 0.0055;
