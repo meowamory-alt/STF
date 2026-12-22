@@ -78019,7 +78019,8 @@ tagObj(spareControllerG, 'spareController', () => {
 });
 // External 4-port USB Hub on desk (wired from rear motherboard I/O of pcGroup)
 const usbHubG = new THREE.Group();
-usbHubG.position.set(1.92, DESK_Y, -2.98);
+usbHubG.position.set(1.94, DESK_Y, -3.06);
+usbHubG.rotation.y = -0.45;
 const hubBodyMat = new THREE.MeshStandardMaterial({ color:'#141b29', roughness:0.38, metalness:0.48 });
 const hubTrimMat = new THREE.MeshStandardMaterial({ color:'#090d16', roughness:0.55, metalness:0.25 });
 const hubLedMat = new THREE.MeshBasicMaterial({ color:'#38bdf8' });
@@ -78039,15 +78040,19 @@ hubLblMesh.rotation.x = -Math.PI / 2;
 hubLblMesh.position.set(0, 0.0555, 0.005);
 usbHubG.add(hubLblMesh);
 
-// Rear USB uplink connector at pcGroup rear I/O + braided cable routing around PC to hub
+scene.add(usbHubG);
+usbHubG.updateMatrixWorld(true);
+
+// Rear USB uplink connector at pcGroup rear I/O + braided cable routing around PC to hub rear
 const pcRearUsbWorld = pcGroup.localToWorld(new THREE.Vector3(0.08, -0.18, -0.59));
+const hubUplinkWorld = usbHubG.localToWorld(new THREE.Vector3(0.24, 0.022, -0.072));
 addBox(0.044, 0.036, 0.052, hubTrimMat, pcRearUsbWorld.x, pcRearUsbWorld.y, pcRearUsbWorld.z - 0.015, scene, false, false);
 addCable([
   [pcRearUsbWorld.x, pcRearUsbWorld.y, pcRearUsbWorld.z - 0.03],
   [pcRearUsbWorld.x, DESK_Y + 0.08, -3.66],
-  [2.16, DESK_Y + 0.018, -3.56],
-  [2.16, DESK_Y + 0.018, -3.02],
-  [2.23, DESK_Y + 0.022, -2.98]
+  [2.20, DESK_Y + 0.018, -3.60],
+  [2.20, DESK_Y + 0.018, -3.26],
+  [hubUplinkWorld.x, hubUplinkWorld.y, hubUplinkWorld.z]
 ], '#1e293b', 0.013);
 
 const wiredUsbPorts = [];
@@ -78067,7 +78072,6 @@ for (let port = 0; port < 4; port++) {
     return dev ? `E / Click: USB ${port + 1} (${dev})` : `E / Click: USB ${port + 1} (Empty)`;
   }, port);
 }
-scene.add(usbHubG);
 usbHubG.updateMatrixWorld(true);
 const controllerWire = new THREE.Line(
   new THREE.BufferGeometry(),
@@ -79749,12 +79753,12 @@ function updatePeripheralVisuals(time) {
     let kbCurve;
     if (kbPort !== null && wiredUsbPorts[kbPort]) {
       const to = wiredUsbPorts[kbPort].getWorldPosition(new THREE.Vector3());
+      const approach = wiredUsbPorts[kbPort].localToWorld(new THREE.Vector3(0, -0.006, 0.065));
       kbCurve = new THREE.CatmullRomCurve3([
         kbStart,
-        new THREE.Vector3(0.36, DESK_Y + 0.015, -2.88),
-        new THREE.Vector3(2.08, DESK_Y + 0.015, -2.88),
-        new THREE.Vector3(2.08, DESK_Y + 0.015, -2.06),
-        new THREE.Vector3(to.x, DESK_Y + 0.018, -2.05),
+        new THREE.Vector3(0.36, DESK_Y + 0.018, -2.87),
+        new THREE.Vector3(1.52, DESK_Y + 0.015, -2.88),
+        approach,
         to
       ]);
       kbWire.material.color.set('#1e293b');
@@ -79773,16 +79777,16 @@ function updatePeripheralVisuals(time) {
   const mousePort = peripherals.cords && peripherals.cords.mouse ? peripherals.cords.mouse.port : 1;
   if (mousePort !== lastMouseWirePort) {
     lastMouseWirePort = mousePort;
-    const mStart = new THREE.Vector3(1.36, DESK_Y + 0.028, -2.58);
+    const mStart = new THREE.Vector3(1.36, DESK_Y + 0.025, -2.57);
     let mCurve;
     if (mousePort !== null && wiredUsbPorts[mousePort]) {
       const to = wiredUsbPorts[mousePort].getWorldPosition(new THREE.Vector3());
+      const approach = wiredUsbPorts[mousePort].localToWorld(new THREE.Vector3(0, -0.006, 0.055));
       mCurve = new THREE.CatmullRomCurve3([
         mStart,
-        new THREE.Vector3(1.36, DESK_Y + 0.015, -2.84),
-        new THREE.Vector3(2.11, DESK_Y + 0.015, -2.84),
-        new THREE.Vector3(2.11, DESK_Y + 0.015, -2.08),
-        new THREE.Vector3(to.x, DESK_Y + 0.018, -2.07),
+        new THREE.Vector3(1.36, DESK_Y + 0.019, -2.86),
+        new THREE.Vector3(1.66, DESK_Y + 0.015, -2.88),
+        approach,
         to
       ]);
       mouseWire.material.color.set('#1e293b');
