@@ -17,13 +17,11 @@ Follow this guide whenever adding, tuning, or debugging any light source, wall/f
    - Do **not** paste flat `AdditiveBlending` gradient planes/halos onto clean walls, ceiling cove strips, lamps, sconces, desk edges, or keyboard/mouse pads — they look fake and clutter walls reserved for store-bought decor.
    - Keep room walls clean so future store items (cove LED strips, neon signs, salt lamps, RGB wall panels, posters) can be mounted cleanly and paired with real `PointLight` slots from the remaining budget.
    - The only kept indirect bias plane is `backlightPlane` (subtle `0.28–0.42` opacity), visible **only** when the player actually buys/equips `monitor_rgb_backlight`.
-4. **Real Rough PBR Surfaces (No Flat Plastic Colors):**
-   - Never use flat solid-color `MeshStandardMaterial` with low roughness on walls, ceilings, wood floors, desks, or fabrics — it creates a plastic look ("reflecty without reflecting anything").
-   - Always use procedural textured maps + matching bump maps and realistic matte roughness:
-     - Painted drywall (`wallMat`, `ceilMat`): `makePlasterTexture` + `makePlasterBump`, `roughness: 0.96–0.98`, `metalness: 0.0`.
-     - Wood floor (`floorMat`): `makeWoodFloorTexture` + `makeWoodFloorBump`, `roughness: 0.84`, `metalness: 0.0`.
-     - Desk surface (`deskMat`): `makeDeskWoodTexture`, `roughness: 0.78`, `metalness: 0.04`.
-     - Fabrics (`bedBlanketMat`, `bedHemMat`, `curtainMat`, `rugMat`): `makeFabricTexture` / woven `makeRugTexture`, `roughness: 0.96–0.98`, `metalness: 0.0`.
+4. **Real Rough Surfaces (No Glossy / Glassy Sheen):**
+   - Walls, ceiling, and trim (`wallMat`, `ceilMat`, `trimMat`): **no textures or bump maps** — keep flat theme color with **maximum roughness** (`roughness: 1.0`, `metalness: 0.0`, `envMapIntensity: 0.0`) so they react softly to light with zero glassy sheen.
+   - Wood floor (`floorMat`): `makeWoodFloorTexture` + `makeWoodFloorBump`, `roughness: 0.84`, `metalness: 0.0`.
+   - Desk surface (`deskMat`): `makeDeskWoodTexture`, `roughness: 0.78`, `metalness: 0.04`.
+   - Fabrics (`bedBlanketMat`, `bedHemMat`, `curtainMat`, `rugMat`): `makeFabricTexture` / woven `makeRugTexture`, `roughness: 0.96–0.98`, `metalness: 0.0`.
    - Always `.dispose()` old `CanvasTexture`s inside `applyTheme(id)` before replacing them.
 5. **Natural ACES Filmic Balance:**
    - Renderer uses `THREE.ACESFilmicToneMapping` at `toneMappingExposure = 1.12`.

@@ -76989,39 +76989,6 @@ function makeWoodFloorBump() {
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t;
 }
-function makePlasterTexture(baseHex, repX = 4, repY = 2) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 256, 256);
-  // Subtle organic painted drywall mottling & micro-stipple (matte, not flat plastic)
-  for (let i = 0; i < 42; i++) {
-    const px = (i * 73) % 256, py = (i * 137) % 256, rad = 28 + (i % 5) * 14;
-    const gr = g.createRadialGradient(px, py, 2, px, py, rad);
-    gr.addColorStop(0, i % 2 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.fillRect(px - rad, py - rad, rad * 2, rad * 2);
-  }
-  for (let i = 0; i < 3200; i++) {
-    const x = (i * 97 + (i * i) % 13) % 256, y = (i * 53 + (i * 7) % 29) % 256;
-    g.fillStyle = i % 2 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.045)';
-    g.fillRect(x, y, 2, 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-function makePlasterBump(repX = 4, repY = 2) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 4800; i++) {
-    const x = (i * 89 + (i * 17) % 23) % 256, y = (i * 61 + (i * 31) % 19) % 256;
-    const v = 104 + (i * 29) % 52;
-    g.fillStyle = `rgb(${v},${v},${v})`;
-    g.fillRect(x, y, 2, 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY);
-  return t;
-}
 function makeDeskWoodTexture(baseHex) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 256, 128);
@@ -77118,13 +77085,11 @@ moonLight.castShadow = false;
 moonLight.position.set(-1.65, 2.8, -6.5); moonLight.target.position.set(-1.1, 0, -1.2); scene.add(moonLight); scene.add(moonLight.target);
 const lightningLight = LIGHT_RIG.addPoint('weather', '#e0f2fe', 0, 26, 1.0, -1.65, 2.5, -5.0);
 
-const wallBumpTex = makePlasterBump(4, 2);
-const ceilBumpTex = makePlasterBump(4, 3);
 const floorBumpTex = makeWoodFloorBump();
 
-const wallMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#101728', 4, 2), bumpMap: wallBumpTex, bumpScale: 0.014, roughness: 0.96, metalness: 0.0 });
-const ceilMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#0c1220', 4, 3), bumpMap: ceilBumpTex, bumpScale: 0.012, roughness: 0.98, metalness: 0.0 });
-const trimMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#1f2940', 3, 1), roughness: 0.88, metalness: 0.0 });
+const wallMat = new THREE.MeshStandardMaterial({ color: '#101728', roughness: 1.0, metalness: 0.0, envMapIntensity: 0.0 });
+const ceilMat = new THREE.MeshStandardMaterial({ color: '#0c1220', roughness: 1.0, metalness: 0.0, envMapIntensity: 0.0 });
+const trimMat = new THREE.MeshStandardMaterial({ color: '#1f2940', roughness: 1.0, metalness: 0.0, envMapIntensity: 0.0 });
 const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), bumpMap: floorBumpTex, bumpScale: 0.018, roughness: 0.84, metalness: 0.0 });
 const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.98, metalness: 0.0 });
 const deskMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#162036'), roughness: 0.78, metalness: 0.04 });
@@ -78849,9 +78814,9 @@ function syncThemeButtons(id = getActiveRoomTheme().id) {
 function applyTheme(id) {
   const th = setRoomTheme(id);
   game.theme = th.id;
-  if (wallMat.map) wallMat.map.dispose(); wallMat.map = makePlasterTexture(th.wall, 4, 2); wallMat.needsUpdate = true;
-  if (ceilMat.map) ceilMat.map.dispose(); ceilMat.map = makePlasterTexture(th.trimTop, 4, 3); ceilMat.needsUpdate = true;
-  if (trimMat.map) trimMat.map.dispose(); trimMat.map = makePlasterTexture(th.trim, 3, 1); trimMat.needsUpdate = true;
+  wallMat.color.set(th.wall);
+  ceilMat.color.set(th.trimTop);
+  trimMat.color.set(th.trim);
   if (floorMat.map) floorMat.map.dispose(); floorMat.map = makeWoodFloorTexture(th.floor); floorMat.needsUpdate = true;
   if (rugMat.map) rugMat.map.dispose(); rugMat.map = makeRugTexture(th.rug, th.accent, th.accent2); rugMat.needsUpdate = true;
   if (deskMat.map) deskMat.map.dispose(); deskMat.map = makeDeskWoodTexture(th.desk); deskMat.needsUpdate = true;
