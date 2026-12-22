@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Toxic Speedrunner</title>
+  <style>
+/* {{STYLES}} */
+</style>
+</head>
+<body>
+
+<div id="studio-splash" aria-hidden="true">
+  <img src="src/img/sparetime_foundry_logo.jpg" alt="SpareTime Foundry">
+</div>
+
+<div id="game-container" class="pre-start" inert>
+  <canvas id="gameCanvas" tabindex="-1"></canvas>
+  <div id="ui-stage">
+  <!-- TOP-LEFT LIL SISTER WIDGET -->
+  <div id="sister-widget">
+    <button class="sister-icon-btn" id="sisterIconBtn" title="Lil Sister Commands">
+      <span class="sister-avatar" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24">
+          <circle cx="8" cy="12" r="4.5" fill="#78350f"/>
+          <circle cx="24" cy="12" r="4.5" fill="#78350f"/>
+          <circle cx="16" cy="17" r="9.5" fill="#ec4899"/>
+          <circle cx="16" cy="14" r="7.5" fill="#fed7aa"/>
+          <circle cx="13.2" cy="13.8" r="1.3" fill="#0f172a"/>
+          <circle cx="18.8" cy="13.8" r="1.3" fill="#0f172a"/>
+          <path d="M13.5 17 Q16 19 18.5 17" fill="none" stroke="#9f1239" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="sister-btn-text">SIS</span>
+      <span class="sister-status-dot" id="sisterStatusDot"></span>
+      <span class="sister-alert-badge hidden" id="sisterAlertBadge">!</span>
+    </button>
+    <div id="sisterMenuPanel" class="sister-popover hidden">
+      <div class="sister-popover-hdr">
+        <span>👧 LIL SISTER</span>
+        <span class="sister-state-pill" id="sisterStatePill">OUTSIDE</span>
+      </div>
+      <div class="sister-cmd-list" id="sisterCmdList">
+        <button class="sister-cmd-btn" id="sisterCmdOpenWin">
+          <span>🪟 Open Window</span>
+          <span class="sister-cmd-sub" id="sisterCmdOpenWinSub">Drone waiting</span>
+        </button>
+        <button class="sister-cmd-btn" id="sisterCmdCleanToys">
+          <span>🧹 Clean your toys</span>
+          <span class="sister-cmd-sub" id="sisterCmdCleanToysSub">Costs 1 🍫 Chocolate Bar</span>
+        </button>
+        <button class="sister-cmd-btn" id="sisterCmdGiveChoco">
+          <span>🍫 Give Chocolate</span>
+          <span class="sister-cmd-sub" id="sisterCmdGiveChocoSub">Happy mood &amp; silence (Costs 1 🍫)</span>
+        </button>
+        <button class="sister-cmd-btn hidden" id="sisterCmdGivePhone">
+          <span>📱 Give Phone</span>
+          <span class="sister-cmd-sub" id="sisterCmdGivePhoneSub">Let Sis play games (Watch out for GF!)</span>
+        </button>
+      </div>
+    </div>
+    <div id="sisterPromptCard" class="sister-prompt hidden">
+      <div class="sister-prompt-text" id="sisterPromptText">Did you buy chocolate candy for me? 🍫</div>
+      <div class="sister-prompt-actions">
+        <button class="sister-ans-btn yes" id="sisterYesBtn">Yes</button>
+        <button class="sister-ans-btn no" id="sisterNoBtn">No</button>
+      </div>
+    </div>
+    <div id="sisterDrawingCard" class="sister-drawing hidden">
+      <div class="sister-draw-hdr">
+        <span>🎨 LIL SIS'S DRAWING</span>
+        <span class="sister-draw-timer-txt" id="sisterDrawTimerTxt">10.0s</span>
+      </div>
+      <div class="sister-draw-preview" id="sisterDrawArt"></div>
+      <div class="sister-draw-caption" id="sisterDrawCaption">"Look what I drew!"</div>
+      <div class="sister-draw-track"><div class="sister-draw-bar" id="sisterDrawTimerBar"></div></div>
+      <div class="sister-draw-choices">
+        <button class="sister-draw-btn" id="sisterDrawBtnA"></button>
+        <button class="sister-draw-btn" id="sisterDrawBtnB"></button>
+        <button class="sister-draw-btn ignore" id="sisterDrawIgnoreBtn">Ignore (Busy!)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-controls">
+    <button class="btn-badge" id="storeToggleBtn">🛒 STORE (B)</button>
+    <button class="btn-badge" id="invToggleBtn">🎒 INV (I)</button>
+    <button class="btn-badge" id="musicMuteBtn" title="Toggle Music (M)">🎵 ON</button>
+    <button class="btn-badge" id="fsToggleBtn">⛶ FS (F)</button>
+    <button class="btn-badge" id="menuToggleBtn">📋 MENU (ESC)</button>
+  </div>
+
+  <!-- VIRTUAL STREAM CHAT MONITOR OVERLAY -->
+  <div id="virtual-chat-dock">
+    <div class="chat-header">
+      <div class="live-indicator">
+        <div class="live-dot"></div>
+        <span>STREAM CHAT</span>
+      </div>
+      <div class="viewer-count" id="liveViewerCount">👁 100</div>
+    </div>
+    <div class="chat-body" id="virtualChatFeed">
+      <!-- Real-time chat messages populated here -->
+    </div>
+    <!-- LIFETIME DONATION TOTAL (UNDER VIRTUAL CHAT). Spendable wallet balance is on the top HUD bar. -->
+    <div class="chat-donation-footer" id="chatDonationFooter">
+      <div class="chat-money-row">
+        <div class="chat-money-stat">
+          <span>🎁</span>
+          <span>TOTAL DONATIONS:</span>
+          <span class="chat-money-val" id="dockDonationsTotal">$0.00</span>
+        </div>
+      </div>
+      <div class="chat-donation-subrow">
+        <span class="chat-sub-count" id="dockDonationsCount">(0 supporters)</span>
+      </div>
+      <div class="chat-donation-ticker" id="dockDonationTicker">
+        <span style="color:#f59e0b;font-weight:bold;">LATEST:</span>
+        <span id="dockDonationRecent" style="color:#cbd5e1;">Waiting for stream supporters...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAMLABS TIER 1 DONATION ALERT POPUP -->
+  <div id="donation-alert" class="hidden">
+    <div class="donation-header">
+      <div class="donation-badge">
+        <span>💰 DONATION</span>
+        <span class="donation-amount" id="donationAmount">$1.00</span>
+        <span class="donation-donor" id="donationDonor">User</span>
+      </div>
+    </div>
+    <div class="donation-msg-bubble" id="donationMessage">"Donation prompt text"</div>
+    <div class="donation-choices">
+      <button class="donation-btn" id="donationBtnA"></button>
+      <button class="donation-btn" id="donationBtnB"></button>
+      <button class="donation-btn" id="donationBtnC"></button>
+    </div>
+    <div class="donation-timer-track">
+      <div class="donation-timer-bar reading-tts" id="donationTimerBar"></div>
+    </div>
+    <div class="donation-footer">
+      <span class="donation-status-hint" id="donationStatusHint">🔊 READING TTS...</span>
+      <button class="donation-ignore-btn" id="donationIgnoreBtn">Ignore (0 change)</button>
+    </div>
+  </div>
+
+  <!-- FLOATING FEEDBACK TOAST -->
+  <div id="action-toast"></div>
+
+  <!-- STREAM STORE PANEL -->
+  <div id="store-panel" class="hidden">
+    <div class="store-header">
+      <div class="store-category-nav">
+        <button class="store-nav-btn" id="storePrevBtn" title="Previous store">‹</button>
+        <div class="store-title" id="storeTitle">🛒 FOOD STORE</div>
+        <button class="store-nav-btn" id="storeNextBtn" title="Next store">›</button>
+      </div>
+      <div class="store-wallet">BAL: <span id="storeWalletVal">$0.00</span></div>
+      <button class="store-close-btn" id="storeCloseBtn">✕</button>
+    </div>
+    <div class="store-drone-bar" id="storeDroneStatus">🛸 Drone Ready (10s delivery)</div>
+    <div id="storeSubTabs" class="store-subtabs hidden"></div>
+    <div class="store-grid" id="storeGrid"></div>
+    <div id="storeCartBar" class="store-cart-bar">
+      <div id="storeCartItems" class="store-cart-items">🛒 Cart empty (max 5 items: 2 food, 2 drinks)</div>
+      <div class="store-cart-footer">
+        <span id="storeCartSummary">0/5 items • Total: $0.00</span>
+        <button id="storePlaceOrderBtn" class="store-order-btn" disabled>PLACE ORDER</button>
+      </div>
+    </div>
+    <div class="store-note">⚠ Drone delivers at the RIGHT WINDOW in 10s. Keep window open or it leaves with NO REFUNDS!</div>
+  </div>
+
+  <!-- INVENTORY MODAL / DRAWER (OPEN TO EAT/DRINK) -->
+  <div id="inventory-panel" class="hidden">
+    <div class="inv-header">
+      <div class="inv-nav-group">
+        <button id="invPrevBtn" class="inv-nav-btn" title="Previous Category">&lt;</button>
+        <span id="invTitle">🎒 CONSUMABLES</span>
+        <button id="invNextBtn" class="inv-nav-btn" title="Next Category">&gt;</button>
+      </div>
+      <button id="invCloseBtn" title="Close Inventory">×</button>
+    </div>
+    <div id="inventoryGrid"></div>
+  </div>
+
+  <!-- UNLIMITED MODE 5-MIN SPLITS MODAL -->
+  <div id="unlimited-splits-panel" class="hidden">
+    <div class="splits-header">
+      <span>⏱ UNLIMITED 5-MIN SPLITS</span>
+      <button id="splitsCloseBtn" title="Close">×</button>
+    </div>
+    <div id="unlimitedSplitsList" class="splits-list"></div>
+  </div>
+
+  <!-- BOTTOM-LEFT QUICK SLOTS + CIRCULAR BELLY & HYDRATION GAUGES -->
+  <div id="bottom-left-hud">
+    <div id="quick-slots">
+      <div class="quick-slot" id="quickSlotFood" data-cat="food" title="Quick Bite (Click to eat, hover for < >)">
+        <button class="qs-arrow qs-prev" id="qsFoodPrev" title="Previous Food">&lt;</button>
+        <div class="qs-body" id="qsFoodBody"><span class="qs-empty">🍔</span></div>
+        <span class="qs-count hidden" id="qsFoodCount">x0</span>
+        <button class="qs-arrow qs-next" id="qsFoodNext" title="Next Food">&gt;</button>
+      </div>
+      <div class="quick-slot" id="quickSlotDrink" data-cat="drink" title="Quick Drink (Click to drink, hover for < >)">
+        <button class="qs-arrow qs-prev" id="qsDrinkPrev" title="Previous Drink">&lt;</button>
+        <div class="qs-body" id="qsDrinkBody"><span class="qs-empty">💧</span></div>
+        <span class="qs-count hidden" id="qsDrinkCount">x0</span>
+        <button class="qs-arrow qs-next" id="qsDrinkNext" title="Next Drink">&gt;</button>
+      </div>
+    </div>
+    <div id="vital-gauges">
+      <div class="vital-ring" title="Belly (Hunger)">
+        <svg viewBox="0 0 44 44" width="44" height="44">
+          <circle class="vital-bg" cx="22" cy="22" r="18"/>
+          <circle class="vital-fill belly" id="bellyRingFill" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="0"/>
+        </svg>
+        <span class="vital-icon">🍔</span>
+        <span class="vital-pct" id="bellyPctTxt">100%</span>
+      </div>
+      <div class="vital-ring" title="Hydration">
+        <svg viewBox="0 0 44 44" width="44" height="44">
+          <circle class="vital-bg" cx="22" cy="22" r="18"/>
+          <circle class="vital-fill hydration" id="hydrationRingFill" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="0"/>
+        </svg>
+        <span class="vital-icon">💧</span>
+        <span class="vital-pct" id="hydrationPctTxt">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIRLFRIEND TEXT PANEL (DOCKS UNDER THE VIRTUAL CHAT BOX) -->
+  <div id="gf-panel" class="hidden">
+    <div class="gf-header">
+      <div class="gf-contact">
+        <span class="gf-avatar">🌸</span>
+        <div class="gf-name-col">
+          <span id="gfSender">Girlfriend ❤️</span>
+          <span class="gf-status" id="gfStatus">online</span>
+        </div>
+      </div>
+      <div class="gf-timer-track"><div class="gf-timer-bar" id="gfTimerBar"></div></div>
+    </div>
+    <div class="gf-chat-box" id="gfChatBox">
+      <div class="gf-bubble gf-incoming" id="gfMessage"></div>
+      <div class="gf-bubble gf-outgoing hidden" id="gfReplyMsg">
+        <span class="gf-reply-text" id="gfReplyText"></span>
+        <span class="gf-ticks">✓✓</span>
+      </div>
+      <div class="gf-typing-indicator hidden" id="gfTypingIndicator">
+        <span class="gf-typing-label">GF is typing</span>
+        <span class="gf-dot"></span><span class="gf-dot"></span><span class="gf-dot"></span>
+      </div>
+      <div class="gf-bubble gf-incoming gf-reaction hidden" id="gfReactionMsg"></div>
+    </div>
+    <div class="gf-choices" id="gfChoices">
+      <button class="gf-btn" id="gfBtnA"></button>
+      <button class="gf-btn" id="gfBtnB"></button>
+      <button class="gf-btn" id="gfBtnC"></button>
+    </div>
+    <div class="gf-call-row hidden" id="gfCallRow">
+      <button class="gf-pickup" id="gfPickUpBtn">Pick up</button>
+      <button class="gf-decline" id="gfDeclineBtn">Decline</button>
+    </div>
+  </div>
+
+    <!-- GAME OVER RUN STATS PANEL (DOCKS ON RIGHT SIDE OF SCREEN) -->
+  <div id="gameover-stats-panel" class="hidden">
+    <div class="go-header">
+      <div class="go-badge" id="goBadgeText">&#128128; RUN TERMINATED</div>
+      <div class="go-reason" id="goReasonText">Mental Sanity Broke</div>
+    </div>
+    
+    <div class="go-pb-banner" id="goPbBanner">
+      &#128081; NEW PERSONAL BEST!
+    </div>
+
+    <div class="go-stats-grid">
+      <div class="go-stat-card">
+        <span class="go-stat-label">&#9201; TOTAL TIME</span>
+        <span class="go-stat-val" id="goTimeVal">00:00.0</span>
+      </div>
+      <div class="go-stat-card">
+        <span class="go-stat-label">&#127919; TOTAL SCORE</span>
+        <span class="go-stat-val highlight-gold" id="goScoreVal">0</span>
+      </div>
+      <div class="go-stat-card">
+        <span class="go-stat-label">&#128176; TOTAL DONATIONS</span>
+        <span class="go-stat-val highlight-green" id="goDonationsVal">$0.00</span>
+      </div>
+    </div>
+
+    <div class="go-pb-box">
+      <div class="go-pb-header">
+        <span id="goPbTitle">&#127942; PERSONAL BEST SCORE</span>
+        <span class="go-pb-score" id="goPbScoreVal">0 pts</span>
+      </div>
+      <div class="go-pb-sub" id="goPbSubText">Previous PB: 0 pts</div>
+    </div>
+
+    <button class="go-restart-btn" id="goRestartBtn">
+      <span>&#128260; RESTART RUN</span>
+      <kbd>R</kbd>
+    </button>
+  </div>
+  </div>
+</div>
+
+<dialog id="start-menu" aria-labelledby="menuTitle">
+  <div id="menu-main-view">
+    <p class="menu-eyebrow" id="menuStatus">READY TO GO LIVE?</p>
+    <h1 id="menuTitle">TOXIC<br><span>SPEEDRUNNER</span></h1>
+    <p class="menu-description" id="menuDescription">One run. A demanding chat. A very distracting cat.<br>Keep your setup running and your sanity intact.</p>
+    <div class="menu-actions">
+      <button class="menu-button primary" id="resumeRunBtn" hidden>Resume Run</button>
+      <div class="menu-mode-grid" id="menuModeGrid">
+        <button class="menu-button mode-btn primary" data-mode="5m" autofocus>
+          <span class="mode-title">&#9201; 5 Min Run</span>
+          <span class="mode-pb" id="pbLabel5m">Best: --</span>
+        </button>
+        <button class="menu-button mode-btn primary" data-mode="unlimited">
+          <span class="mode-title">&#8734; Unlimited Run</span>
+          <span class="mode-pb" id="pbLabelUnlimited">Best: --</span>
+        </button>
+      </div>
+      <button class="menu-button" id="tutorialBtn">Tutorial</button>
+      <div class="menu-save-row">
+        <button class="menu-button" id="exportSaveBtn">&#128228; Export Save</button>
+        <button class="menu-button" id="importSaveBtn">&#128229; Import Save</button>
+      </div>
+      <div id="saveTransferPanel" class="menu-save-panel" hidden>
+        <textarea id="saveCodeInput" rows="2" placeholder="Paste save code (TS1:...) or load a save file..."></textarea>
+        <div class="menu-save-actions">
+          <button class="menu-button" id="applySaveCodeBtn">Apply Code</button>
+          <button class="menu-button" id="loadSaveFileBtn">Choose File</button>
+          <button class="menu-button" id="downloadSaveFileBtn">Download .json</button>
+          <input type="file" id="importSaveFile" accept=".json,.txt" hidden>
+        </div>
+        <p id="saveTransferStatus" role="status"></p>
+      </div>
+      <button class="menu-button exit" id="exitGameBtn">Exit Game</button>
+    </div>
+    <div class="menu-volume">
+      <div class="menu-volume-label">
+        <label for="masterVolume">Master volume</label>
+        <output id="masterVolumeValue" for="masterVolume">100%</output>
+      </div>
+      <input id="masterVolume" type="range" min="0" max="100" step="1" value="100" aria-describedby="masterVolumeNote">
+      <p id="masterVolumeNote">Music plays at 50% of this volume.</p>
+      <button class="menu-button menu-music-btn" id="menuMusicMuteBtn" type="button">🎵 Music: ON</button>
+    </div>
+    <div class="menu-theme-box">
+      <div class="menu-theme-hdr">&#127912; Room Theme</div>
+      <div class="menu-theme-grid" id="roomThemeGrid">
+        <button class="theme-btn" type="button" data-theme="midnight"><span class="theme-dot" style="background:linear-gradient(135deg,#0e1424,#22d3ee)"></span>Midnight Vibes</button>
+        <button class="theme-btn" type="button" data-theme="retro"><span class="theme-dot" style="background:linear-gradient(135deg,#1a1026,#f43f5e)"></span>Retro Vibes</button>
+        <button class="theme-btn" type="button" data-theme="spring"><span class="theme-dot" style="background:linear-gradient(135deg,#182924,#4ade80)"></span>Spring Vibes</button>
+        <button class="theme-btn" type="button" data-theme="emerald"><span class="theme-dot" style="background:linear-gradient(135deg,#121518,#10b981)"></span>Cyber Emerald</button>
+        <button class="theme-btn" type="button" data-theme="espresso"><span class="theme-dot" style="background:linear-gradient(135deg,#1a171b,#f59e0b)"></span>Cozy Espresso</button>
+        <button class="theme-btn" type="button" data-theme="classic"><span class="theme-dot" style="background:linear-gradient(135deg,#181e2b,#2c1e19)"></span>Classic</button>
+      </div>
+    </div>
+    <p class="menu-footnote">Press <kbd>ESC</kbd> during a run to pause and open this menu.</p>
+    <p id="menuExitNotice" role="status" hidden>Your browser may block closing this tab. Close the tab or window to exit; your run remains paused.</p>
+  </div>
+  <div id="tutorial-view" hidden>
+    <p class="menu-eyebrow">BEFORE YOU GO LIVE</p>
+    <h2 id="tutorialTitle" tabindex="-1">How to survive the stream</h2>
+    <p class="menu-description">Go fast, get paid, don't lose your mind—or your power bill. The game stays paused while you read.</p>
+    <div class="tutorial-grid">
+      <section><h3>🕹️ Walk &amp; Click</h3><p>Move with <kbd>W A S D</kbd> or Arrows, get up close, and <kbd>CLICK</kbd> things—no lazy remote-clicking here (except USB ports from your chair!). Need to pause or fullscreen? Tap <kbd>ESC</kbd> or <kbd>F</kbd>.</p></section>
+
+      <section><h3>🛒 Cart &amp; 🛸 Drone</h3><p>Too hungry? Load up your cart (<kbd>B</kbd>) with snacks and gear, hit order, and open the right window when the drone buzzes&mdash;or kiss your snacks and cash goodbye!</p></section>
+
+      <section><h3>🎒 Inventory &amp; ⚙️ Gear</h3><p>Open Inventory (<kbd>I</kbd>) and flip <kbd>&lt;</kbd> <kbd>&gt;</kbd> between snacks and shiny PC upgrades like fans, RGB lights, and controllers. Bought too much or broke? Double-click to equip/remove, or sell it off!</p></section>
+
+      <section><h3>📡 Wireless &amp; Spare Pad</h3><p>Wireless pad running dry and beeping? Dock it beside your PC to charge, and plug the spare wired pad into any open USB port so the grind never stops!</p></section>
+
+      <section><h3>🍔 Belly &amp; 💧 Hydration</h3><p>Empty stomach growling on stream or brain drying up? Use the bottom-left quick slots to stay fed and hydrated&mdash;just maybe don't chug too many energy drinks in a row!</p></section>
+
+      <section><h3>👧 Lil Sister</h3><p>Very annoying and likes chocolate! What could possibly go wrong if you run out of chocolate bars when she's around?</p></section>
+
+      <section><h3>📱 Girlfriend Texts</h3><p>Hmm, ignoring your girlfriend too much? What can go wrong... Answer her texts (even the final one!) before her patience snaps into angry calls and a broken heart!</p></section>
+
+      <section><h3>🐱 Ginger the Cat</h3><p>A cute cat on your desk... surely it's just vibing, right? Swipe to pet it when on the keyboard, or click to shoo it off your hardware!</p></section>
+
+      <section><h3>💰 MaxiChat</h3><p>Nice, bland, or toxic replies? Even thinking of it can take a toll&mdash;pick fast before chat riots!</p></section>
+
+      <section><h3>🧠 Sanity</h3><p>More sanity, more speed! Above 80, sanity slowly depletes&mdash;can you keep those ✨ Golden &amp; ❄️ Icy trails glowing?</p></section>
+
+      <section><h3>⚡ Power Bill</h3><p>Your AC, PC, and room light all eat your cash&mdash;and blasting freezing AC with the window wide open practically prints money for the power company! Hit zero dollars and it's lights out.</p></section>
+
+      <section><h3>🌡️ AC &amp; 🌧️ Weather</h3><p>Crank the AC remote cold for bonus speed, or crack the window to save cash&mdash;just watch out for storms! Rain flooding the floor multiplug? Close the window or click that puddle fast!</p></section>
+    </div>
+    <button class="menu-button" id="tutorialBackBtn">Back to Menu</button>
+  </div>
+</dialog>
+
+<script>
+// {{SCRIPTS}}
+</script>
+</body>
+</html>
