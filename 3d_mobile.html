@@ -78134,34 +78134,25 @@ function updateNetLinesGeometry() {
 }
 updateNetLinesGeometry();
 
-// Mini LED Scoreboard mounted above the backboard (facing room center along +localZ)
-const hoopScore = { pts: 0, streak: 0, flashText: '', flashTimer: 0 };
+// Mini LED Scoreboard mounted above the backboard (shows only MADE & MISS throws)
+const hoopScore = { made: 0, missed: 0 };
 const bbScoreC = document.createElement('canvas'); bbScoreC.width = 256; bbScoreC.height = 96;
 const bbScoreCtx = bbScoreC.getContext('2d');
 const bbScoreTex = new THREE.CanvasTexture(bbScoreC); bbScoreTex.colorSpace = THREE.SRGBColorSpace;
 function drawHoopScoreboard() {
   const g = bbScoreCtx;
   g.fillStyle = '#090d16'; g.fillRect(0, 0, 256, 96);
-  g.strokeStyle = hoopScore.flashTimer > 0 ? '#f97316' : '#334155';
+  g.strokeStyle = '#334155';
   g.lineWidth = 4; g.strokeRect(2, 2, 252, 92);
   g.textAlign = 'center';
-  if (hoopScore.flashTimer > 0) {
-    g.fillStyle = '#fb923c';
-    g.font = 'bold 34px "Courier New", monospace';
-    g.fillText(hoopScore.flashText, 128, 52);
-    g.fillStyle = '#fde68a';
-    g.font = 'bold 16px "Courier New", monospace';
-    g.fillText(`SCORE ${hoopScore.pts}  •  STREAK ${hoopScore.streak}`, 128, 80);
-  } else {
-    g.fillStyle = '#94a3b8';
-    g.font = 'bold 14px "Courier New", monospace';
-    g.fillText('PTS', 68, 26); g.fillText('STREAK', 188, 26);
-    g.fillStyle = '#fb923c';
-    g.font = 'bold 42px "Courier New", monospace';
-    g.fillText(String(hoopScore.pts).padStart(2, '0'), 68, 74);
-    g.fillStyle = '#38bdf8';
-    g.fillText(String(hoopScore.streak).padStart(2, '0'), 188, 74);
-  }
+  g.fillStyle = '#94a3b8';
+  g.font = 'bold 14px "Courier New", monospace';
+  g.fillText('MADE', 68, 26); g.fillText('MISS', 188, 26);
+  g.fillStyle = '#4ade80';
+  g.font = 'bold 42px "Courier New", monospace';
+  g.fillText(String(hoopScore.made).padStart(2, '0'), 68, 74);
+  g.fillStyle = '#f87171';
+  g.fillText(String(hoopScore.missed).padStart(2, '0'), 188, 74);
   bbScoreTex.needsUpdate = true;
 }
 drawHoopScoreboard();
@@ -78179,20 +78170,22 @@ function triggerNetSwish(impactX, impactZ, vx, vy, vz) {
       const n = netNodes[r][c];
       const dx = n.x - impactX, dz = n.z - impactZ;
       const d = Math.hypot(dx, dz) || 0.05;
-      const flare = (1.15 + Math.abs(vy) * 0.22) * rowScale;
-      n.vx += (dx / d) * flare + vx * 0.38 * rowScale;
-      n.vz += (dz / d) * flare + vz * 0.38 * rowScale;
-      n.vy += Math.min(-0.6, vy * 0.28) * rowScale;
+      const flare = (0.38 + Math.min(1.4, Math.abs(vy) * 0.07)) * rowScale;
+      n.vx += (dx / d) * flare + Math.max(-0.8, Math.min(0.8, vx * 0.14)) * rowScale;
+      n.vz += (dz / d) * flare + Math.max(-0.8, Math.min(0.8, vz * 0.14)) * rowScale;
+      n.vy += Math.max(-0.42, Math.min(-0.14, vy * 0.08)) * rowScale;
     }
   }
 }
 
 function updateNetAnimation(dt, t) {
   const subDt = Math.min(dt, 0.04);
-  const kSpring = 36.0;
-  const damping = Math.exp(-5.8 * subDt);
+  const kSpring = 28.0;
+  const damping = Math.exp(-7.5 * subDt);
   for (let r = 1; r < NET_ROWS; r++) {
-    const breezeAmp = 0.0022 * r;
+    const breezeAmp = 0.0018 * r;
+    const maxHoriz = 0.095 * (r / (NET_ROWS - 1)) + 0.025;
+    const maxVert = 0.065;
     for (let c = 0; c < NET_COLS; c++) {
       const n = netNodes[r][c];
       const tx = n.rx + Math.sin(t * 1.9 + c * 0.6 + r * 0.9) * breezeAmp;
@@ -78203,13 +78196,21 @@ function updateNetAnimation(dt, t) {
       n.vz += (tz - n.z) * kSpring * subDt;
       n.vx *= damping; n.vy *= damping; n.vz *= damping;
       n.x += n.vx * subDt; n.y += n.vy * subDt; n.z += n.vz * subDt;
+      // Soft clamp so the woven net always stays gentle and never explodes
+      const ox = n.x - n.rx, oz = n.z - n.rz;
+      const od = Math.hypot(ox, oz);
+      if (od > maxHoriz) {
+        const s = maxHoriz / od;
+        n.x = n.rx + ox * s; n.z = n.rz + oz * s;
+        n.vx *= 0.5; n.vz *= 0.5;
+      }
+      if (Math.abs(n.y - n.ry) > maxVert) {
+        n.y = n.ry + Math.sign(n.y - n.ry) * maxVert;
+        n.vy *= 0.5;
+      }
     }
   }
   updateNetLinesGeometry();
-  if (hoopScore.flashTimer > 0) {
-    hoopScore.flashTimer = Math.max(0, hoopScore.flashTimer - dt);
-    if (hoopScore.flashTimer === 0) drawHoopScoreboard();
-  }
 }
 
 // Procedural pebbled orange leather basketball texture & bump map
@@ -78272,6 +78273,7 @@ const bball = {
   lastSoundAt: 0,
   prevY: BBALL_R,
   scoredThisPass: false,
+  shotActive: false,
   touchedRim: false,
   prevPlayerX: null,
   prevPlayerZ: null
@@ -78303,6 +78305,7 @@ function shootBasketball(power = 0.62) {
   syncChargeMeterUI();
   bball.touchedRim = false;
   bball.scoredThisPass = false;
+  bball.shotActive = true;
   camera.getWorldDirection(_ybDir);
   const shotSpeed = 3.2 + p * 6.8;
   bball.vx = _ybDir.x * shotSpeed;
@@ -78318,6 +78321,7 @@ function dropBasketball() {
   syncChargeMeterUI();
   bball.touchedRim = false;
   bball.scoredThisPass = false;
+  bball.shotActive = false;
   camera.getWorldDirection(_ybDir);
   bball.vx = _ybDir.x * 0.45;
   bball.vz = _ybDir.z * 0.45;
@@ -78436,11 +78440,8 @@ function updateBasketballPhysics(dt, t) {
     if (!b.scoredThisPass && b.vy < 0 && b.prevY >= RIM_Y && b.y < RIM_Y) {
       if (Math.hypot(lp.x, lp.z - RIM_Z) < RIM_R - R * 0.28) {
         b.scoredThisPass = true;
-        const ptsAdd = b.touchedRim ? 2 : 3;
-        hoopScore.pts += ptsAdd;
-        hoopScore.streak += 1;
-        hoopScore.flashText = b.touchedRim ? 'BUCKET!' : 'SWISH!';
-        hoopScore.flashTimer = 1.9;
+        b.shotActive = false;
+        hoopScore.made += 1;
         drawHoopScoreboard();
         triggerNetSwish(lp.x, lp.z, lv.x, b.vy, lv.z);
         lv.x *= 0.45; lv.z *= 0.45; b.vy *= 0.72;
@@ -78451,20 +78452,17 @@ function updateBasketballPhysics(dt, t) {
         }
         toast(
           b.touchedRim
-            ? `🏀 BUCKET! (+${ptsAdd}) • Total ${hoopScore.pts}`
-            : `🔥 SWISH! (+${ptsAdd}) • Streak x${hoopScore.streak}`,
+            ? `🏀 MADE! (${hoopScore.made} / ${hoopScore.made + hoopScore.missed})`
+            : `🔥 SWISH! (${hoopScore.made} / ${hoopScore.made + hoopScore.missed})`,
           'bonus'
         );
       }
     }
-    // Gentle net drag while falling through net cylinder
+    // Gentle net drag while falling through net cylinder (no repeated swish impulse spam)
     if (b.y < RIM_Y && b.y > RIM_Y - 0.40 && Math.hypot(lp.x, lp.z - RIM_Z) < RIM_R * 0.92) {
       lv.x *= Math.exp(-3.4 * hdt);
       lv.z *= Math.exp(-3.4 * hdt);
       dirtyLocal = true;
-      if (Math.hypot(lv.x, b.vy, lv.z) > 0.8) {
-        triggerNetSwish(lp.x, lp.z, lv.x * 0.18, b.vy * 0.18, lv.z * 0.18);
-      }
     }
 
     if (dirtyLocal) {
@@ -78473,10 +78471,15 @@ function updateBasketballPhysics(dt, t) {
       b.x = wp.x; b.z = wp.z; b.vx = wv.x; b.vz = wv.z;
     }
 
-    // Floor bounce & rolling friction
+    // Floor bounce & rolling friction (unscored thrown shot counts as a MISS)
     if (b.y < R) {
       const impact = Math.abs(b.vy);
       b.y = R;
+      if (b.shotActive) {
+        b.shotActive = false;
+        hoopScore.missed += 1;
+        drawHoopScoreboard();
+      }
       if (impact > 0.55) {
         b.vy = impact * 0.78;
         if (now - b.lastSoundAt > 95 && typeof sfx !== 'undefined' && sfx.playBeep) {
