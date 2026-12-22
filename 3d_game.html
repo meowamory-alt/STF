@@ -3634,16 +3634,41 @@ addBox(5.10,0.036,0.025,deskTrimMat,1.95,DESK_Y-0.045,-2.00,scene,false,false);
 [[-0.44,-3.65],[-0.44,-2.18],[4.34,-3.65],[4.34,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
 addCollider(1.95,-2.92,5.10,1.82);
 
-const acG = new THREE.Group(); acG.position.set(2.55,3.05,-3.80);
-addBox(1.85,0.42,0.34,new THREE.MeshStandardMaterial({ color:'#f1f5f9' }),0,0,0,acG);
+const acG = new THREE.Group(); acG.position.set(2.55, 3.05, -3.80);
+const acWhiteMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.35, metalness:0.06 });
+const acTrimMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.32, metalness:0.35 });
+const acDarkMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.65, metalness:0.2 });
+const acGlassMat = new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.15, metalness:0.1 });
+// Main body + beveled top/bottom profile
+addBox(1.86, 0.34, 0.30, acWhiteMat, 0, 0.03, 0, acG);
+addBox(1.84, 0.06, 0.24, acWhiteMat, 0, 0.22, -0.02, acG); // Top intake shoulder
+// Top intake grille slats
+for (let sx = -0.78; sx <= 0.78; sx += 0.13) {
+  addBox(0.08, 0.012, 0.14, acDarkMat, sx, 0.252, -0.02, acG, false, false);
+}
+// Front decorative brushed silver accent strip & seam
+addBox(1.862, 0.016, 0.012, acTrimMat, 0, -0.02, 0.152, acG, false, false);
+addBox(1.862, 0.006, 0.008, acDarkMat, 0, 0.10, 0.152, acG, false, false);
+// Side end-cap accents
+[-0.935, 0.935].forEach(ex => addBox(0.012, 0.32, 0.28, acTrimMat, ex, 0.03, 0, acG, false, false));
+// Lower recessed air outlet bay + internal vertical fins
+addBox(1.68, 0.075, 0.08, acDarkMat, 0, -0.155, 0.115, acG, false, false);
+for (let fx = -0.72; fx <= 0.72; fx += 0.16) {
+  addBox(0.012, 0.06, 0.05, acTrimMat, fx, -0.155, 0.125, acG, false, false);
+}
+// Motorized bottom deflector louver (tilts open when AC is ON)
+const acLouver = new THREE.Group();
+acLouver.position.set(0, -0.185, 0.145);
+addBox(1.66, 0.016, 0.09, acWhiteMat, 0, 0, 0.02, acLouver, false, false);
+acG.add(acLouver);
+// Digital display bezel + LED panel
+addBox(0.35, 0.13, 0.014, acGlassMat, 0.62, 0.03, 0.152, acG, false, false);
 const acLedC = document.createElement('canvas'); acLedC.width = 128; acLedC.height = 48;
 const acLedCtx = acLedC.getContext('2d');
 const acLedTex = new THREE.CanvasTexture(acLedC); acLedTex.colorSpace = THREE.SRGBColorSpace;
-const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.11), new THREE.MeshBasicMaterial({ map: acLedTex }));
-acLed.position.set(0.62,0.02,0.172); acG.add(acLed);
+const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.105), new THREE.MeshBasicMaterial({ map: acLedTex }));
+acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
-const acRibbons = [];
-for (let i=0;i<3;i++){ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.055,0.55),new THREE.MeshBasicMaterial({ color:'#7dd3fc', transparent:true, opacity:0.45, side:THREE.DoubleSide })); m.position.set(2.0+i*0.55,2.55,-3.55); m.rotation.x=0.25; scene.add(m); acRibbons.push(m); }
 
 const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.75, depthWrite:false, blending:THREE.AdditiveBlending });
 const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.75,1.85), backlightMat); backlightPlane.position.set(1.52,1.72,-3.98); backlightPlane.visible = false; scene.add(backlightPlane);
@@ -4529,17 +4554,50 @@ addCable([
 ], '#1e293b', 0.013);
 
 const wiredUsbPorts = [];
-const usbPortOuterMat = new THREE.MeshStandardMaterial({ color:'#020617', metalness:0.45, roughness:0.4 });
 const usbPortInnerMats = [];
+const portPlugMeshes = [];
+const usbPortOuterMat = new THREE.MeshStandardMaterial({ color:'#94a3b8', metalness:0.72, roughness:0.28 });
+const usbCavityMat = new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.9, metalness:0.05 });
+const usbTongueMat = new THREE.MeshStandardMaterial({ color:'#0284c7', roughness:0.45, metalness:0.1 });
+const usbPlugBodyMat = new THREE.MeshStandardMaterial({ color:'#111827', roughness:0.55, metalness:0.15 });
+const usbPlugMetalMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', metalness:0.82, roughness:0.22 });
+
+function makeUsbAPlug() {
+  const pg = new THREE.Group();
+  // Metal USB-A collar inserted into the port
+  addBox(0.058, 0.018, 0.022, usbPlugMetalMat, 0, 0, 0.008, pg, false, false);
+  // Molded dark plastic connector housing
+  addBox(0.068, 0.026, 0.044, usbPlugBodyMat, 0, 0, 0.038, pg, true, false);
+  // Subtle grip ridges on top of plug
+  addBox(0.048, 0.004, 0.022, usbCavityMat, 0, 0.014, 0.038, pg, false, false);
+  // Rear strain-relief boot where wire attaches
+  const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.018, 8), usbPlugBodyMat);
+  boot.rotation.x = Math.PI / 2;
+  boot.position.set(0, 0, 0.068);
+  pg.add(boot);
+  return pg;
+}
+
 for (let port = 0; port < 4; port++) {
   const usb = new THREE.Group();
-  usb.position.set(-0.2025 + port * 0.135, 0.024, 0.072);
-  const outer = addBox(0.105, 0.036, 0.032, usbPortOuterMat, 0, 0, 0, usb);
-  const innerMat = new THREE.MeshBasicMaterial({ color:port === 3 ? '#22c55e' : (port === 2 ? '#f59e0b' : '#64748b') });
-  addBox(0.074, 0.016, 0.012, innerMat, 0, 0, 0.014, usb, false, false);
+  usb.position.set(-0.2025 + port * 0.135, 0.022, 0.072);
+  // Metallic USB-A receptacle bezel
+  const outer = addBox(0.076, 0.028, 0.018, usbPortOuterMat, 0, 0, 0, usb);
+  // Deep dark recessed port interior
+  addBox(0.062, 0.019, 0.016, usbCavityMat, 0, 0, 0.003, usb, false, false);
+  // Internal USB 3.0 blue tongue (recessed inside cavity, not a light!)
+  addBox(0.054, 0.005, 0.010, usbTongueMat, 0, 0.004, 0.004, usb, false, false);
+  // Tiny 4mm pinhole status LED above the port
+  const ledMat = new THREE.MeshBasicMaterial({ color:'#334155' });
+  addBox(0.010, 0.005, 0.006, ledMat, 0, 0.022, -0.002, usb, false, false);
+  // Inserted USB-A male plug mesh (toggled visible when a device is plugged in)
+  const plugMesh = makeUsbAPlug();
+  plugMesh.visible = false;
+  usb.add(plugMesh);
   usbHubG.add(usb);
   wiredUsbPorts.push(usb);
-  usbPortInnerMats.push(innerMat);
+  usbPortInnerMats.push(ledMat);
+  portPlugMeshes.push(plugMesh);
   tagObj(outer, 'usbPort', () => {
     const dev = peripherals.getDeviceInPort(port);
     return dev ? `E / Click: USB ${port + 1} (${dev})` : `E / Click: USB ${port + 1} (Empty)`;
@@ -6225,8 +6283,8 @@ function updatePeripheralVisuals(time) {
     const kbStart = new THREE.Vector3(0.36, DESK_Y + 0.036, -2.63);
     let kbCurve;
     if (kbPort !== null && wiredUsbPorts[kbPort]) {
-      const to = wiredUsbPorts[kbPort].getWorldPosition(new THREE.Vector3());
-      const approach = wiredUsbPorts[kbPort].localToWorld(new THREE.Vector3(0, -0.006, 0.065));
+      const to = wiredUsbPorts[kbPort].localToWorld(new THREE.Vector3(0, 0, 0.074));
+      const approach = wiredUsbPorts[kbPort].localToWorld(new THREE.Vector3(0, -0.004, 0.125));
       kbCurve = new THREE.CatmullRomCurve3([
         kbStart,
         new THREE.Vector3(0.36, DESK_Y + 0.018, -2.87),
@@ -6253,8 +6311,8 @@ function updatePeripheralVisuals(time) {
     const mStart = new THREE.Vector3(1.36, DESK_Y + 0.025, -2.57);
     let mCurve;
     if (mousePort !== null && wiredUsbPorts[mousePort]) {
-      const to = wiredUsbPorts[mousePort].getWorldPosition(new THREE.Vector3());
-      const approach = wiredUsbPorts[mousePort].localToWorld(new THREE.Vector3(0, -0.006, 0.055));
+      const to = wiredUsbPorts[mousePort].localToWorld(new THREE.Vector3(0, 0, 0.074));
+      const approach = wiredUsbPorts[mousePort].localToWorld(new THREE.Vector3(0, -0.004, 0.115));
       mCurve = new THREE.CatmullRomCurve3([
         mStart,
         new THREE.Vector3(1.36, DESK_Y + 0.019, -2.86),
@@ -6313,8 +6371,8 @@ function updatePeripheralVisuals(time) {
   const spareCanBeUsed = !!(store && store.spareControllerAvailable &&
     (snapped || (wirelessEquipped && store.wirelessDocked)));
   spareControllerG.visible = game.started && !!(store && store.spareControllerAvailable) && !peripherals.spareControllerActive;
-  spareControllerG.position.set(2.04, DESK_Y + 0.075, -2.20);
-  spareControllerG.rotation.set(0, -0.12, 0);
+  spareControllerG.position.set(2.24, DESK_Y + 0.075, -2.16);
+  spareControllerG.rotation.set(0, 0.38, 0);
   const spCol = spareCanBeUsed ? '#f59e0b' : '#475569';
   const spEm = spareCanBeUsed ? '#92400e' : '#0f172a';
   spareControllerG.userData.accentMaterial.color.set(spCol);
@@ -6326,10 +6384,9 @@ function updatePeripheralVisuals(time) {
 
   for (let port = 0; port < wiredUsbPorts.length; port++) {
     const occupant = peripherals.getDeviceInPort(port);
-    const color = occupant === 'gamepad' || occupant === 'spareGamepad' ? '#22c55e'
-      : occupant ? '#38bdf8'
-      : port === 2 ? '#f59e0b' : port === 3 ? '#ef4444' : '#64748b';
+    const color = occupant ? '#22c55e' : '#334155';
     usbPortInnerMats[port].color.set(color);
+    if (portPlugMeshes[port]) portPlugMeshes[port].visible = !!occupant;
   }
 
   wirelessDockG.visible = wirelessEquipped;
@@ -6346,7 +6403,7 @@ function updatePeripheralVisuals(time) {
     !(wirelessActive && !peripherals.spareControllerActive);
   if (hasWiredConnection && activeControllerG.visible) {
     const from = activeControllerG.getWorldPosition(new THREE.Vector3());
-    const to = wiredUsbPorts[activePort].getWorldPosition(new THREE.Vector3());
+    const to = wiredUsbPorts[activePort].localToWorld(new THREE.Vector3(0, 0, 0.074));
     const control = from.clone().lerp(to, 0.5);
     control.y -= 0.16;
     const curve = new THREE.QuadraticBezierCurve3(from, control, to);
@@ -6620,7 +6677,10 @@ function animate() {
   plugLed.material.color.set(allPlugged ? '#22c55e' : '#ef4444');
   surgeDotMat.color.set(allPlugged ? '#22c55e' : '#ef4444');
   syncMultiplugCords();
-  acRibbons.forEach((rb,i)=>{ rb.visible=game.acOn; if(game.acOn){ const f=(t*0.9+i*0.33)%0.65; rb.position.y=2.66-f; rb.material.opacity=0.45*(1-f/0.65); }});
+  if (typeof acLouver !== 'undefined') {
+    const targetTilt = game.acOn ? 0.55 : -0.15;
+    acLouver.rotation.x += (targetTilt - acLouver.rotation.x) * Math.min(1, dt * 6);
+  }
   const swCol = game.lightOn ? '#0284c7' : '#ef4444';
   swToggles.forEach(sw => { sw.material.color.set(swCol); sw.material.emissive.set(swCol); });
   updateAcDisplays();
