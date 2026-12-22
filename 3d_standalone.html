@@ -78078,8 +78078,78 @@ scene.add(controllerWire);
 
 // ---------------- 3D CHARACTERS: CAT, SISTER, GF, DRONE ----------------
 // Orange Cat (smooth round/oval 2D-faithful silhouette, cute eyes, no legs except tinkering front paws at multiplug)
+function makeCatBodyTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f97316';
+  g.fillRect(0, 0, 512, 256);
+  // Subtle fur grain
+  for (let i = 0; i < 650; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,237,213,0.08)' : 'rgba(154,52,18,0.08)';
+    g.fillRect((i * 73) % 512, (i * 41) % 256, 8, 2);
+  }
+  // Soft cream underbelly band (bottom of sphere UV)
+  const bellyG = g.createLinearGradient(0, 185, 0, 256);
+  bellyG.addColorStop(0, 'rgba(254,215,170,0)');
+  bellyG.addColorStop(0.55, 'rgba(254,215,170,0.85)');
+  bellyG.addColorStop(1, '#fed7aa');
+  g.fillStyle = bellyG;
+  g.fillRect(0, 185, 512, 71);
+  // Organic tapered tabby stripes across the back/sides (u = around body, v = top-to-bottom)
+  g.fillStyle = 'rgba(194, 65, 12, 0.72)';
+  [120, 195, 270, 345].forEach((ux, idx) => {
+    g.beginPath();
+    g.ellipse(ux, 108, 16 + (idx % 2) * 4, 62, 0.12, 0, Math.PI * 2);
+    g.fill();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCatHeadTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f97316';
+  g.fillRect(0, 0, 256, 256);
+  // Tabby forehead "M" / crown markings (centered near front-top of sphere UV)
+  g.strokeStyle = 'rgba(194, 65, 12, 0.75)';
+  g.lineWidth = 7;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // On SphereGeometry, +Z face is around u=0.25 (x=64) or u=0.75 depending on rotation; paint symmetric crown stripes
+  [64, 192].forEach(cx => {
+    g.beginPath();
+    g.moveTo(cx - 18, 76);
+    g.lineTo(cx - 10, 56);
+    g.lineTo(cx, 72);
+    g.lineTo(cx + 10, 56);
+    g.lineTo(cx + 18, 76);
+    g.stroke();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCatTailTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f97316';
+  g.fillRect(0, 0, 256, 64);
+  g.fillStyle = '#c2410c';
+  for (let x = 22; x < 230; x += 36) {
+    g.fillRect(x, 0, 14, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const catG = new THREE.Group();
-const catFur = new THREE.MeshStandardMaterial({ color:'#f97316', roughness:0.78 });
+const catFur = new THREE.MeshStandardMaterial({ map: makeCatBodyTexture(), roughness:0.78 });
+const catHeadFur = new THREE.MeshStandardMaterial({ map: makeCatHeadTexture(), roughness:0.78 });
+const catTailFur = new THREE.MeshStandardMaterial({ map: makeCatTailTexture(), roughness:0.80 });
 const catStripeMat = new THREE.MeshStandardMaterial({ color:'#ea580c', roughness:0.82 });
 const catDarkMat = new THREE.MeshStandardMaterial({ color:'#c2410c', roughness:0.85 });
 const catBelly = new THREE.MeshStandardMaterial({ color:'#fed7aa', roughness:0.88 });
@@ -78087,7 +78157,7 @@ const catPinkMat = new THREE.MeshStandardMaterial({ color:'#fbcfe8', roughness:0
 const catNoseMat = new THREE.MeshStandardMaterial({ color:'#f472b6', roughness:0.45 });
 const catWhiskerMat = new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true, opacity:0.82 });
 
-// 1. Smooth oval loaf body (no legs!)
+// 1. Smooth oval loaf body (no legs, tabby texture instead of 3D rings)
 const catBodyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), catFur);
 catBodyMesh.scale.set(0.175, 0.125, 0.245);
 catBodyMesh.position.set(0, 0.125, 0);
@@ -78099,16 +78169,7 @@ catBellyMesh.scale.set(0.118, 0.045, 0.185);
 catBellyMesh.position.set(0, 0.042, 0.02);
 catG.add(catBellyMesh);
 
-// 3 smooth rounded tabby stripes across back
-[-0.085, 0.0, 0.085].forEach(sz => {
-  const st = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.015, 10, 24, Math.PI * 0.92), catStripeMat);
-  st.position.set(0, 0.128, sz);
-  st.rotation.set(0.18, 0, 0.04);
-  st.scale.set(1.16, 0.85, 1.0);
-  catG.add(st);
-});
-
-// 2. Smooth curved wiggling tail with darker tabby tip
+// 2. Smooth curved wiggling tail with tabby texture & darker tip
 const catTail = new THREE.Group();
 catTail.position.set(0, 0.115, -0.215);
 const tailCurve = new THREE.CatmullRomCurve3([
@@ -78117,7 +78178,7 @@ const tailCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0, 0.155, -0.19),
   new THREE.Vector3(0, 0.235, -0.155)
 ]);
-const tailTube = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.026, 12, false), catStripeMat);
+const tailTube = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.026, 12, false), catTailFur);
 tailTube.castShadow = true;
 catTail.add(tailTube);
 const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 12), catDarkMat);
@@ -78126,7 +78187,7 @@ catTail.add(tailTip);
 catG.add(catTail);
 
 // 3. Round fluffy head + cute muzzle, pink nose, whiskers & pointed-rounded ears
-const catHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.145, 32, 24), catFur);
+const catHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.145, 32, 24), catHeadFur);
 catHeadMesh.scale.set(1.06, 0.96, 0.98);
 catHeadMesh.position.set(0, 0.228, 0.205);
 catHeadMesh.castShadow = true; catHeadMesh.receiveShadow = true;
@@ -78168,7 +78229,7 @@ catNoseMesh.scale.set(1.15, 0.88, 0.85);
 catNoseMesh.position.set(0, 0.208, 0.348);
 catG.add(catNoseMesh);
 
-// 4. Cute 2D-faithful eyes (CanvasTexture on curved circular patches hugging the round head)
+// 4. Cute 2D-faithful eyes (CanvasTexture on curved circular patches sitting cleanly ON the head surface)
 const catEyeC = document.createElement('canvas'); catEyeC.width = 256; catEyeC.height = 256;
 const catEyeCtx = catEyeC.getContext('2d');
 const catEyeTex = new THREE.CanvasTexture(catEyeC); catEyeTex.colorSpace = THREE.SRGBColorSpace;
@@ -78180,7 +78241,6 @@ function updateCatEyes3d(mode) {
   ctx.clearRect(0, 0, 256, 256);
 
   if (mode === 'sleep') {
-    // Transparent base over lit fur + cute 2D sleeping crescent eye ^ + soft blush dot
     ctx.strokeStyle = '#7c2d12';
     ctx.lineWidth = 22;
     ctx.lineCap = 'round';
@@ -78192,7 +78252,6 @@ function updateCatEyes3d(mode) {
     ctx.ellipse(128, 198, 36, 16, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (mode === 'panic') {
-    // 2D terrified wide white shock eye with crisp dark outline + pinpoint pupil
     ctx.fillStyle = '#0f172a';
     ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff';
@@ -78202,7 +78261,6 @@ function updateCatEyes3d(mode) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(118, 118, 6, 0, Math.PI * 2); ctx.fill();
   } else {
-    // Cute 2D golden-lime eye with soft dark lash rim, rounded vertical cat pupil, and glossy catchlights
     ctx.fillStyle = '#7c2d12';
     ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
 
@@ -78214,13 +78272,11 @@ function updateCatEyes3d(mode) {
     ctx.fillStyle = irisG;
     ctx.beginPath(); ctx.arc(128, 128, 112, 0, Math.PI * 2); ctx.fill();
 
-    // Cute rounded-oval vertical cat pupil
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.ellipse(128, 130, 32, 74, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Big glossy white catchlight + small secondary sparkle for super cute expression
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(98, 86, 26, 22, -0.35, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(154, 164, 11, 0, Math.PI * 2); ctx.fill();
@@ -78229,19 +78285,25 @@ function updateCatEyes3d(mode) {
 }
 updateCatEyes3d('awake');
 
-const catEyeGeo = new THREE.CircleGeometry(0.042, 32);
-// Curve the eye disc backward slightly at its perimeter so it hugs the round head seamlessly
+const catEyeGeo = new THREE.CircleGeometry(0.041, 32);
 const eyePosAttr = catEyeGeo.attributes.position;
 for (let i = 0; i < eyePosAttr.count; i++) {
   const ex = eyePosAttr.getX(i), ey = eyePosAttr.getY(i);
-  eyePosAttr.setZ(i, -(ex * ex + ey * ey) * 2.8);
+  eyePosAttr.setZ(i, -(ex * ex + ey * ey) * 1.4);
 }
 catEyeGeo.computeVertexNormals();
-const catEyeMat = new THREE.MeshBasicMaterial({ map: catEyeTex, transparent: true });
+const catEyeMat = new THREE.MeshBasicMaterial({
+  map: catEyeTex,
+  transparent: true,
+  alphaTest: 0.05,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -2
+});
 [-1, 1].forEach(side => {
   const eyeMesh = new THREE.Mesh(catEyeGeo, catEyeMat);
-  eyeMesh.position.set(side * 0.059, 0.242, 0.335);
-  eyeMesh.rotation.set(-0.10, side * 0.40, 0);
+  eyeMesh.position.set(side * 0.058, 0.242, 0.342);
+  eyeMesh.rotation.set(-0.08, side * 0.38, 0);
   catG.add(eyeMesh);
 });
 
