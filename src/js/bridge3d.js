@@ -135,7 +135,7 @@
 
     // Align 2D POS anchors to the actual 3D room layout so cat, sister, and GF navigate accurately in 3D
     setRectPos('window', -3.00, -4.96, -0.30, -4.00);
-    setRectPos('bed', -5.54, -3.93, -4.38, -1.71);
+    setRectPos('bed', -5.50, -3.90, -3.92, -1.10);
     setRectPos('desk', -0.60, -3.83, 4.50, -2.01);
     setRectPos('monitorMain', 0.73, -3.45, 2.31, -3.10);
     setRectPos('monitorChat', -0.82, -3.35, 0.38, -3.00);
@@ -147,7 +147,7 @@
     setRectPos('surgeOutlet', -1.02, -3.56, -0.74, -3.00);
     setRectPos('door', 5.05, 0.71, 5.58, 1.99);
     setRectPos('catCouch', -4.75, 0.32, -3.95, 1.12);
-    setPointPos('catPillow', -4.96, -3.52);
+    setPointPos('catPillow', -4.71, -3.46);
     setPointPos('catWindow', -1.24, -4.46);
     setPointPos('catStareDesk', -0.18, -2.36);
     setPointPos('chair', 1.48, -1.22);

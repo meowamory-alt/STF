@@ -3851,42 +3851,42 @@ function buildCurtain(w, h, x, z) {
 const leftCurtain = buildCurtain(0.68, 2.08, -2.76, -3.91);
 const rightCurtain = buildCurtain(0.72, 2.08, -0.52, -3.91);
 
-// Detailed Single Bed (tucked against left wall x=-5.60 & back wall z=-4.00)
+// Detailed Sizeable Single Bed (1.54m x 2.74m, tucked near left wall x=-5.60 & back wall z=-4.00)
 const bedG = new THREE.Group();
-bedG.position.set(-4.96, 0, -2.82);
-const BED_W = 1.12, BED_L = 2.18;
+bedG.position.set(-4.71, 0, -2.50);
+const BED_W = 1.54, BED_L = 2.74;
 // 4 tapered wooden corner legs
-[[-0.50, -1.03], [0.50, -1.03], [-0.50, 1.03], [0.50, 1.03]].forEach(([lx, lz]) => {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.032, 0.16, 10), bedFrameMat);
+[[-0.71, -1.30], [0.71, -1.30], [-0.71, 1.30], [0.71, 1.30]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.036, 0.16, 10), bedFrameMat);
   leg.position.set(lx, 0.08, lz); leg.castShadow = true; leg.receiveShadow = true;
   bedG.add(leg);
 });
 // Recessed frame rails & dark slatted base
-addBox(BED_W, 0.16, 0.06, bedFrameMat, 0, 0.24, -1.05, bedG);
-addBox(BED_W, 0.16, 0.06, bedFrameMat, 0, 0.24,  1.05, bedG);
-addBox(0.06, 0.16, BED_L - 0.08, bedFrameMat, -0.53, 0.24, 0, bedG);
-addBox(0.06, 0.16, BED_L - 0.08, bedFrameMat,  0.53, 0.24, 0, bedG);
-addBox(BED_W - 0.08, 0.06, BED_L - 0.08, new THREE.MeshStandardMaterial({ color:'#141824', roughness:0.95 }), 0, 0.21, 0, bedG, false, true);
+addBox(BED_W, 0.17, 0.065, bedFrameMat, 0, 0.245, -1.32, bedG);
+addBox(BED_W, 0.17, 0.065, bedFrameMat, 0, 0.245,  1.32, bedG);
+addBox(0.065, 0.17, BED_L - 0.10, bedFrameMat, -0.74, 0.245, 0, bedG);
+addBox(0.065, 0.17, BED_L - 0.10, bedFrameMat,  0.74, 0.245, 0, bedG);
+addBox(BED_W - 0.10, 0.06, BED_L - 0.10, new THREE.MeshStandardMaterial({ color:'#141824', roughness:0.95 }), 0, 0.215, 0, bedG, false, true);
 
 // Detailed Headboard (-Z) with corner posts, top/bottom rails & vertical slats
-[-0.55, 0.55].forEach(px => {
-  addBox(0.08, 1.06, 0.08, bedFrameMat, px, 0.53, -1.07, bedG);
-  addBox(0.095, 0.032, 0.095, bedFrameMat, px, 1.07, -1.07, bedG, false, true);
+[-0.75, 0.75].forEach(px => {
+  addBox(0.09, 1.12, 0.09, bedFrameMat, px, 0.56, -1.34, bedG);
+  addBox(0.108, 0.036, 0.108, bedFrameMat, px, 1.13, -1.34, bedG, false, true);
 });
-addBox(BED_W + 0.02, 0.075, 0.07, bedFrameMat, 0, 0.99, -1.07, bedG);
-addBox(BED_W + 0.02, 0.055, 0.06, bedFrameMat, 0, 0.42, -1.07, bedG);
-for (let sx = -0.38; sx <= 0.39; sx += 0.19) {
-  addBox(0.05, 0.52, 0.035, bedFrameMat, sx, 0.70, -1.07, bedG, false, true);
+addBox(BED_W + 0.02, 0.08, 0.075, bedFrameMat, 0, 1.04, -1.34, bedG);
+addBox(BED_W + 0.02, 0.06, 0.065, bedFrameMat, 0, 0.43, -1.34, bedG);
+for (let sx = -0.56; sx <= 0.57; sx += 0.224) {
+  addBox(0.055, 0.56, 0.038, bedFrameMat, sx, 0.735, -1.34, bedG, false, true);
 }
 
 // Low Footboard (+Z) with corner posts & trim rail
-[-0.55, 0.55].forEach(px => {
-  addBox(0.075, 0.48, 0.075, bedFrameMat, px, 0.24, 1.07, bedG);
-  addBox(0.09, 0.028, 0.09, bedFrameMat, px, 0.49, 1.07, bedG, false, true);
+[-0.75, 0.75].forEach(px => {
+  addBox(0.082, 0.50, 0.082, bedFrameMat, px, 0.25, 1.34, bedG);
+  addBox(0.098, 0.030, 0.098, bedFrameMat, px, 0.51, 1.34, bedG, false, true);
 });
-addBox(BED_W + 0.02, 0.055, 0.06, bedFrameMat, 0, 0.44, 1.07, bedG);
+addBox(BED_W + 0.02, 0.058, 0.065, bedFrameMat, 0, 0.46, 1.34, bedG);
 
-// Rounded/beveled fitted mattress sheet (top surface ~y=0.44)
+// Rounded/beveled fitted mattress sheet (top surface ~y=0.45)
 function makeRoundedSlab(w, d, r, h, bev, mat) {
   const hw = w * 0.5 - bev, hd = d * 0.5 - bev;
   const sh = new THREE.Shape();
@@ -3901,27 +3901,27 @@ function makeRoundedSlab(w, d, r, h, bev, mat) {
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
-const sheetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#dce2ea', 3, 5), roughness: 0.96, metalness: 0.0 });
-const mattress = makeRoundedSlab(1.04, 2.02, 0.06, 0.20, 0.028, sheetMat);
-mattress.position.set(0, 0.27, 0);
+const sheetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#dce2ea', 4, 6), roughness: 0.96, metalness: 0.0 });
+const mattress = makeRoundedSlab(1.44, 2.58, 0.07, 0.21, 0.03, sheetMat);
+mattress.position.set(0, 0.275, 0);
 bedG.add(mattress);
 
 // Cozy draped duvet / blanket + folded cuff hem
-const duvet = makeRoundedSlab(1.10, 1.48, 0.07, 0.21, 0.036, bedBlanketMat);
-duvet.position.set(0, 0.285, 0.29);
+const duvet = makeRoundedSlab(1.52, 1.88, 0.08, 0.22, 0.038, bedBlanketMat);
+duvet.position.set(0, 0.29, 0.36);
 bedG.add(duvet);
 // Soft side overhang drapes along mattress edges
-[-0.54, 0.54].forEach(ox => {
-  const drape = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 1.38), bedBlanketMat);
-  drape.position.set(ox, 0.34, 0.29); drape.castShadow = true; drape.receiveShadow = true;
+[-0.75, 0.75].forEach(ox => {
+  const drape = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.15, 1.76), bedBlanketMat);
+  drape.position.set(ox, 0.35, 0.36); drape.castShadow = true; drape.receiveShadow = true;
   bedG.add(drape);
 });
-const cuff = makeRoundedSlab(1.11, 0.24, 0.045, 0.07, 0.022, bedHemMat);
-cuff.position.set(0, 0.445, -0.36);
+const cuff = makeRoundedSlab(1.53, 0.28, 0.05, 0.075, 0.024, bedHemMat);
+cuff.position.set(0, 0.455, -0.46);
 bedG.add(cuff);
-const cuffCrease = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.06, 12), bedHemMat);
+const cuffCrease = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.46, 12), bedHemMat);
 cuffCrease.rotation.z = Math.PI / 2;
-cuffCrease.position.set(0, 0.465, -0.45);
+cuffCrease.position.set(0, 0.478, -0.57);
 bedG.add(cuffCrease);
 
 // Detailed sculpted single pillow (plump center loft, pinched rectangular corners, piped edge seam)
@@ -3932,31 +3932,31 @@ const pPos = pilGeo.attributes.position;
 for (let i = 0; i < pPos.count; i++) {
   const x = pPos.getX(i), y = pPos.getY(i), z = pPos.getZ(i);
   const edgeSq = 1.0 + 0.22 * (1.0 - Math.min(1, Math.abs(y)));
-  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.36;
-  const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.24;
-  const r2 = Math.min(1, (nx / 0.36) * (nx / 0.36) * 0.55 + (nz / 0.24) * (nz / 0.24) * 0.55);
+  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.46;
+  const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.28;
+  const r2 = Math.min(1, (nx / 0.46) * (nx / 0.46) * 0.55 + (nz / 0.28) * (nz / 0.28) * 0.55);
   const loft = Math.pow(Math.max(0.02, 1.0 - r2 * 0.68), 0.72);
-  const ny = y * 0.072 * (0.45 + loft * 0.95);
+  const ny = y * 0.078 * (0.45 + loft * 0.95);
   pPos.setXYZ(i, nx, ny, nz);
 }
 pilGeo.computeVertexNormals();
 const pillowG = new THREE.Group();
-pillowG.position.set(0, 0.49, -0.74);
+pillowG.position.set(0, 0.505, -0.96);
 pillowG.rotation.x = 0.09; // Gently propped against headboard
 const pillowMesh = new THREE.Mesh(pilGeo, pillowMat);
 pillowMesh.castShadow = true; pillowMesh.receiveShadow = true;
 pillowG.add(pillowMesh);
 // Subtle outer seam piping around the pillow perimeter
 const pipPts = [
-  new THREE.Vector3(-0.34, 0, -0.22), new THREE.Vector3(0.34, 0, -0.22),
-  new THREE.Vector3(0.34, 0,  0.22), new THREE.Vector3(-0.34, 0,  0.22)
+  new THREE.Vector3(-0.44, 0, -0.26), new THREE.Vector3(0.44, 0, -0.26),
+  new THREE.Vector3(0.44, 0,  0.26), new THREE.Vector3(-0.44, 0,  0.26)
 ];
 const pipCurve = new THREE.CatmullRomCurve3(pipPts, true, 'catmullrom', 0.22);
-pillowG.add(new THREE.Mesh(new THREE.TubeGeometry(pipCurve, 32, 0.006, 6, true), pillowPipeMat));
+pillowG.add(new THREE.Mesh(new THREE.TubeGeometry(pipCurve, 32, 0.0065, 6, true), pillowPipeMat));
 bedG.add(pillowG);
 
 scene.add(bedG);
-addCollider(-4.96, -2.82, 1.18, 2.24);
+addCollider(-4.71, -2.50, 1.60, 2.80);
 
 const nsG = new THREE.Group(); nsG.position.set(-2.90,0,-3.48);
 addBox(0.56,0.56,0.48,new THREE.MeshStandardMaterial({ color:'#272030' }),0,0.28,0,nsG);
@@ -7438,14 +7438,14 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.11;
   if (state === 'SLEEPING') {
     if (spotIdx === 2) return 1.11;
-    if (spotIdx === 1) return 0.55;
+    if (spotIdx === 1) return 0.57;
     return 0.09;
   }
   if (wx >= 2.52 && wx <= 4.38 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
   if (wx >= -0.62 && wx <= 4.52 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
-  if (wx >= -5.56 && wx <= -4.34 && wz >= -3.96 && wz <= -1.68) return wz <= -3.20 ? 0.55 : 0.46;
+  if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
   if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
   return 0.0;
 }
