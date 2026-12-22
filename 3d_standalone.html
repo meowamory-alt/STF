@@ -75123,7 +75123,7 @@ window.storeManager = storeManager;
     NAV.couchLaneY = worldToRoom(-4.35, 0.72).y;
 
     // Align 2D POS anchors to the actual 3D room layout so cat, sister, and GF navigate accurately in 3D
-    setRectPos('window', -3.00, -4.12, -0.30, -3.65);
+    setRectPos('window', -3.00, -4.96, -0.30, -3.68);
     setRectPos('bed', -5.38, -3.69, -3.32, -0.41);
     setRectPos('desk', -0.60, -3.83, 4.50, -2.01);
     setRectPos('monitorMain', 0.73, -3.45, 2.31, -3.10);
@@ -75137,7 +75137,7 @@ window.storeManager = storeManager;
     setRectPos('door', 5.05, 0.71, 5.58, 1.99);
     setRectPos('catCouch', -4.75, 0.32, -3.95, 1.12);
     setPointPos('catPillow', -4.35, -3.21);
-    setPointPos('catWindow', -1.05, -3.76);
+    setPointPos('catWindow', -1.24, -4.32);
     setPointPos('catStareDesk', -0.18, -2.36);
     setPointPos('chair', 1.48, -1.22);
     if (global.POS && POS.chair) POS.chair.r = 38;
@@ -77194,7 +77194,7 @@ const wmL = new THREE.MeshBasicMaterial({ color:'#fde047' }), wmC = new THREE.Me
 });
 
 const RAIN_N = 160; const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(RAIN_N*6);
-for (let i=0;i<RAIN_N;i++){ const rx=-3.1+Math.random()*2.9, ry=Math.random()*3+0.6, rz=-4.35-Math.random()*1.4; rainPos[i*6]=rx;rainPos[i*6+1]=ry;rainPos[i*6+2]=rz;rainPos[i*6+3]=rx-0.06;rainPos[i*6+4]=ry-0.28;rainPos[i*6+5]=rz; }
+for (let i=0;i<RAIN_N;i++){ const rx=-3.35+Math.random()*3.40, ry=Math.random()*3+0.6, rz=-5.12-Math.random()*1.35; rainPos[i*6]=rx;rainPos[i*6+1]=ry;rainPos[i*6+2]=rz;rainPos[i*6+3]=rx-0.06;rainPos[i*6+4]=ry-0.28;rainPos[i*6+5]=rz; }
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color:'#93c5fd', transparent:true, opacity:0.75 }));
 rainLines.visible = false; scene.add(rainLines);
@@ -77207,20 +77207,230 @@ puddle.rotation.x = -Math.PI/2; puddle.position.set(-1.15, 0.015, -3.35); puddle
 scene.add(puddle);
 tagObj(puddle, 'puddle', () => 'E / Click: Wipe Rain Puddle!');
 
-// Window & Curtains
+// Bay Window & Curtains
 const winGroup = new THREE.Group();
-const winFm = new THREE.MeshStandardMaterial({ color:'#334155', roughness:0.6, metalness:0.35 });
-addBox(2.74,0.09,0.30,winFm,-1.65,2.71,-4.10,winGroup);
-addBox(2.96,0.10,0.78,winFm,-1.65,1.04,-3.96,winGroup);
-addBox(2.90,0.05,0.08,winFm,-1.65,0.97,-3.61,winGroup);
-addBox(0.09,1.72,0.30,winFm,-2.96,1.875,-4.10,winGroup);
-addBox(0.09,1.72,0.30,winFm,-0.34,1.875,-4.10,winGroup);
-addBox(0.06,1.64,0.16,winFm,-1.65,1.875,-4.10,winGroup);
-const gpMat = new THREE.MeshPhysicalMaterial({ color:'#93c5fd', transparent:true, opacity:0.16, roughness:0.05 });
-const lPane = new THREE.Mesh(new THREE.PlaneGeometry(1.24,1.58), gpMat); lPane.position.set(-2.30,1.875,-4.12); winGroup.add(lPane);
-const rPane = new THREE.Mesh(new THREE.PlaneGeometry(1.24,1.58), gpMat); rPane.position.set(-1.00,1.875,-4.06); winGroup.add(rPane);
+const winFm = new THREE.MeshStandardMaterial({ color:'#334155', roughness:0.65, metalness:0.28 });
+const bayWoodTex = makeDeskWoodTexture('#4a3728');
+bayWoodTex.repeat.set(0.42, 0.55);
+const baySillMat = new THREE.MeshStandardMaterial({ map: bayWoodTex, roughness: 0.84, metalness: 0.0 });
+const gpMat = new THREE.MeshPhysicalMaterial({ color:'#93c5fd', transparent:true, opacity:0.15, roughness:0.06, side:THREE.DoubleSide });
+
+function makeBaySlab(pts, thickness, yBottom, mat, cast = false, recv = true) {
+  // Shape coords (x, -z) rotated -PI/2 around X map cleanly to world (x, yBottom..yBottom+thickness, z)
+  const sh = new THREE.Shape();
+  pts.forEach(([x, z], i) => { if (i === 0) sh.moveTo(x, -z); else sh.lineTo(x, -z); });
+  sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: thickness, bevelEnabled: false });
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = yBottom;
+  m.castShadow = cast;
+  m.receiveShadow = recv;
+  return m;
+}
+
+const BAY_Y0 = 1.09, BAY_Y1 = 2.70, BAY_H = BAY_Y1 - BAY_Y0, BAY_YC = (BAY_Y0 + BAY_Y1) * 0.5;
+const BAY_P0 = { x: -2.95, z: -4.22 };
+const BAY_P1 = { x: -2.55, z: -4.94 };
+const BAY_P2 = { x: -0.75, z: -4.94 };
+const BAY_P3 = { x: -0.35, z: -4.22 };
+
+// Exterior watertight bay hull (base apron + ceiling soffit cap using matte untextured wallMat)
+const bayHullPts = [[-3.05, -4.00], [-0.25, -4.00], [-0.25, -4.22], [-0.69, -5.06], [-2.61, -5.06], [-3.05, -4.22]];
+winGroup.add(makeBaySlab(bayHullPts, 0.19, 0.84, wallMat, false, true));
+winGroup.add(makeBaySlab(bayHullPts, 0.16, BAY_Y1, wallMat, false, true));
+
+// Deep wooden bay seat/ledge (flush top at y=1.09, overhangs gently inside to z=-3.68 above nightstand/desk)
+const baySillPts = [[-3.04, -3.68], [-0.26, -3.68], [-0.26, -4.22], [-0.71, -5.02], [-2.59, -5.02], [-3.04, -4.22]];
+winGroup.add(makeBaySlab(baySillPts, 0.06, 1.03, baySillMat, false, true));
+addBox(2.78, 0.045, 0.04, baySillMat, -1.65, 1.06, -3.67, winGroup, false, true);
+
+// Wall reveal jambs & lintel/interior casing
+addBox(0.10, BAY_H + 0.04, 0.24, winFm, -2.95, BAY_YC, -4.12, winGroup, false, true);
+addBox(0.10, BAY_H + 0.04, 0.24, winFm, -0.35, BAY_YC, -4.12, winGroup, false, true);
+addBox(2.74, 0.07, 0.26, winFm, -1.65, BAY_Y1 + 0.015, -4.11, winGroup, false, true);
+
+// Corner structural mullions at outer bay vertices
+[[BAY_P1.x, BAY_P1.z], [BAY_P2.x, BAY_P2.z]].forEach(([px, pz]) => {
+  const post = addBox(0.11, BAY_H + 0.04, 0.11, winFm, px, BAY_YC, pz, winGroup, false, true);
+  post.rotation.y = Math.PI * 0.25;
+});
+addBox(0.05, BAY_H, 0.12, winFm, -1.65, BAY_YC, -4.94, winGroup, false, true);
+
+// Angled side panels (left & right panoramic bay glass)
+function addBaySidePanel(a, b) {
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  const pg = new THREE.Group();
+  pg.position.set((a.x + b.x) * 0.5, BAY_YC, (a.z + b.z) * 0.5);
+  pg.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+  addBox(len, 0.08, 0.11, winFm, 0,  BAY_H * 0.5 - 0.04, 0, pg, false, true);
+  addBox(len, 0.07, 0.11, winFm, 0, -BAY_H * 0.5 + 0.035, 0, pg, false, true);
+  addBox(len - 0.04, 0.032, 0.045, winFm, 0, 0.34, 0, pg, false, true);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.04, BAY_H - 0.10), gpMat);
+  pg.add(pane);
+  winGroup.add(pg);
+}
+addBaySidePanel(BAY_P0, BAY_P1);
+addBaySidePanel(BAY_P2, BAY_P3);
+
+// Center flat panel frame + sliding panes (rPane slides left to open for drone)
+addBox(1.82, 0.08, 0.14, winFm, -1.65, BAY_Y1 - 0.04, -4.94, winGroup, false, true);
+addBox(1.82, 0.07, 0.14, winFm, -1.65, BAY_Y0 + 0.035, -4.94, winGroup, false, true);
+addBox(0.88, 0.032, 0.045, winFm, -2.09, BAY_YC + 0.34, -4.96, winGroup, false, true);
+const lPane = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.49), gpMat);
+lPane.position.set(-2.09, BAY_YC, -4.96);
+winGroup.add(lPane);
+const rPane = new THREE.Group();
+rPane.position.set(-1.21, BAY_YC, -4.90);
+rPane.add(new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.49), gpMat));
+addBox(0.90, 0.032, 0.04, winFm, 0,  0.74, 0, rPane, false, false);
+addBox(0.90, 0.032, 0.04, winFm, 0, -0.74, 0, rPane, false, false);
+addBox(0.032, 1.50, 0.04, winFm, -0.44, 0, 0, rPane, false, false);
+addBox(0.032, 1.50, 0.04, winFm,  0.44, 0, 0, rPane, false, false);
+addBox(0.88, 0.026, 0.035, winFm, 0, 0.34, 0, rPane, false, false);
+addBox(0.022, 0.11, 0.035, winFm, 0.39, -0.05, 0.03, rPane, false, false);
+winGroup.add(rPane);
+
 scene.add(winGroup);
 tagObj(winGroup, 'window', () => game.drone.state === 'AT_WINDOW' ? 'E / Click: Open Window for Drone!' : `E / Click: ${game.winOpen?'Close':'Open'} Window`);
+
+// Bay Window Cozy Cushion + Potted Plants & Ceramic Vases (keep right-center open for Mochi)
+const bayDecorG = new THREE.Group();
+const cushionSh = new THREE.Shape();
+const cw = 0.42, cd = 0.30, cr = 0.08;
+cushionSh.moveTo(-cw + cr, -cd);
+cushionSh.lineTo(cw - cr, -cd); cushionSh.quadraticCurveTo(cw, -cd, cw, -cd + cr);
+cushionSh.lineTo(cw, cd - cr);  cushionSh.quadraticCurveTo(cw, cd, cw - cr, cd);
+cushionSh.lineTo(-cw + cr, cd); cushionSh.quadraticCurveTo(-cw, cd, -cw, cd - cr);
+cushionSh.lineTo(-cw, -cd + cr); cushionSh.quadraticCurveTo(-cw, -cd, -cw + cr, -cd);
+const cushionGeo = new THREE.ExtrudeGeometry(cushionSh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.008, bevelSegments: 2 });
+const bayCushionMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#33405c', 3, 2), roughness: 0.97, metalness: 0.0 });
+const bayCushion = new THREE.Mesh(cushionGeo, bayCushionMat);
+bayCushion.rotation.x = -Math.PI / 2;
+bayCushion.position.set(-1.24, BAY_Y0 + 0.005, -4.32);
+bayCushion.receiveShadow = true;
+bayDecorG.add(bayCushion);
+
+const potTerracottaMat = new THREE.MeshStandardMaterial({ color:'#a85a3e', roughness:0.88, metalness:0.0 });
+const potCreamMat = new THREE.MeshStandardMaterial({ color:'#e2dcd0', roughness:0.74, metalness:0.0 });
+const potSageMat = new THREE.MeshStandardMaterial({ color:'#6b7f70', roughness:0.84, metalness:0.0 });
+const potStoneMat = new THREE.MeshStandardMaterial({ color:'#6f6965', roughness:0.88, metalness:0.0 });
+const potSlateMat = new THREE.MeshStandardMaterial({ color:'#556275', roughness:0.78, metalness:0.0 });
+const soilMat = new THREE.MeshStandardMaterial({ color:'#2b2019', roughness:0.98, metalness:0.0 });
+const leafMatA = new THREE.MeshStandardMaterial({ color:'#2f5e41', roughness:0.82, metalness:0.0, side:THREE.DoubleSide });
+const leafMatB = new THREE.MeshStandardMaterial({ color:'#487b56', roughness:0.80, metalness:0.0, side:THREE.DoubleSide });
+const leafSageMat = new THREE.MeshStandardMaterial({ color:'#7c9e82', roughness:0.82, metalness:0.0, side:THREE.DoubleSide });
+const stemMat = new THREE.MeshStandardMaterial({ color:'#4f6348', roughness:0.90, metalness:0.0 });
+const driedMat = new THREE.MeshStandardMaterial({ color:'#d4c6b0', roughness:0.96, metalness:0.0 });
+
+// 1. Medium terracotta potted leafy plant (left angled wing)
+const p1G = new THREE.Group(); p1G.position.set(-2.46, BAY_Y0, -4.52);
+const p1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.080, 0.16, 16), potTerracottaMat); p1Body.position.y = 0.08; p1G.add(p1Body);
+const p1Rim = new THREE.Mesh(new THREE.CylinderGeometry(0.116, 0.112, 0.028, 16), potTerracottaMat); p1Rim.position.y = 0.156; p1G.add(p1Rim);
+const p1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.102, 16), soilMat); p1Soil.rotation.x = -Math.PI / 2; p1Soil.position.y = 0.162; p1G.add(p1Soil);
+for (let i = 0; i < 10; i++) {
+  const ang = (i / 10) * Math.PI * 2 + (i % 2) * 0.2;
+  const h = 0.15 + (i % 3) * 0.065;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, h, 5), stemMat);
+  stem.position.set(Math.cos(ang) * 0.032, 0.16 + h * 0.42, Math.sin(ang) * 0.032);
+  stem.rotation.z = -Math.cos(ang) * (0.36 + (i % 2) * 0.18);
+  stem.rotation.x = Math.sin(ang) * (0.36 + (i % 2) * 0.18);
+  p1G.add(stem);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.056, 8, 6), i % 2 ? leafMatA : leafMatB);
+  leaf.scale.set(0.68, 0.14, 1.38);
+  leaf.position.set(Math.cos(ang) * (0.075 + (i % 3) * 0.028), 0.175 + h * 0.78, Math.sin(ang) * (0.075 + (i % 3) * 0.028));
+  leaf.rotation.y = -ang + Math.PI * 0.5;
+  leaf.rotation.x = 0.48 + (i % 2) * 0.2;
+  p1G.add(leaf);
+}
+bayDecorG.add(p1G);
+
+// 2. Tall matte cream ceramic vase + eucalyptus sprigs (back-left)
+const v1Pts = [
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.044, 0.0), new THREE.Vector2(0.072, 0.065),
+  new THREE.Vector2(0.074, 0.125), new THREE.Vector2(0.042, 0.195), new THREE.Vector2(0.027, 0.238),
+  new THREE.Vector2(0.036, 0.268), new THREE.Vector2(0.030, 0.268), new THREE.Vector2(0.022, 0.235)
+];
+const v1G = new THREE.Group(); v1G.position.set(-2.12, BAY_Y0, -4.64);
+v1G.add(new THREE.Mesh(new THREE.LatheGeometry(v1Pts, 18), potCreamMat));
+[[0, 0, -0.05, 0.25, 0.03], [0.06, -0.03, 0.08, 0.21, -0.04], [-0.07, 0.02, -0.02, 0.19, 0.06]].forEach(([tx, tz, mx, mh, mz], si) => {
+  const c = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.21, 0),
+    new THREE.Vector3(mx * 0.5, 0.27 + mh * 0.4, mz * 0.5),
+    new THREE.Vector3(tx, 0.26 + mh, tz)
+  ]);
+  v1G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 10, 0.0045, 5, false), stemMat));
+  for (let k = 1; k <= 4; k++) {
+    const pt = c.getPoint(k * 0.22);
+    [-1, 1].forEach(side => {
+      const lf = new THREE.Mesh(new THREE.CircleGeometry(0.025 + (k % 2) * 0.006, 8), leafSageMat);
+      lf.position.set(pt.x + side * 0.022, pt.y + 0.008, pt.z + (si % 2 ? 0.012 : -0.01));
+      lf.rotation.set(-0.5, side * 0.65, side * 0.35);
+      v1G.add(lf);
+    });
+  }
+});
+bayDecorG.add(v1G);
+
+// 3. Cute mini sage succulent planter (front-left)
+const s1G = new THREE.Group(); s1G.position.set(-2.66, BAY_Y0, -4.08);
+const s1Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.092, 14), potSageMat); s1Pot.position.y = 0.046; s1G.add(s1Pot);
+const s1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.066, 14), soilMat); s1Soil.rotation.x = -Math.PI / 2; s1Soil.position.y = 0.091; s1G.add(s1Soil);
+for (let tier = 0; tier < 2; tier++) {
+  const n = tier === 0 ? 7 : 5;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + tier * 0.45;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.030 - tier * 0.006, 7, 6), tier ? leafSageMat : leafMatB);
+    petal.scale.set(0.65, 0.34, 1.32);
+    petal.position.set(Math.cos(a) * (0.034 - tier * 0.016), 0.106 + tier * 0.020, Math.sin(a) * (0.034 - tier * 0.016));
+    petal.rotation.y = -a + Math.PI * 0.5;
+    petal.rotation.x = tier ? -0.35 : 0.15;
+    s1G.add(petal);
+  }
+}
+bayDecorG.add(s1G);
+
+// 4. Mini stoneware planter with soft leaves (inner-left)
+const p2G = new THREE.Group(); p2G.position.set(-2.18, BAY_Y0, -4.06);
+const p2Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.105, 14), potStoneMat); p2Pot.position.y = 0.0525; p2G.add(p2Pot);
+const p2Soil = new THREE.Mesh(new THREE.CircleGeometry(0.056, 14), soilMat); p2Soil.rotation.x = -Math.PI / 2; p2Soil.position.y = 0.103; p2G.add(p2Soil);
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2 + 0.3;
+  const c = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.10, 0),
+    new THREE.Vector3(Math.cos(a) * 0.055, 0.165, Math.sin(a) * 0.055),
+    new THREE.Vector3(Math.cos(a) * 0.095, i < 2 ? 0.08 : 0.14, Math.sin(a) * 0.095)
+  ]);
+  p2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 7, 0.0035, 4, false), stemMat));
+  const lf = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), i % 2 ? leafMatB : leafMatA);
+  lf.scale.set(0.82, 0.18, 1.15);
+  const end = c.getPoint(1);
+  lf.position.copy(end);
+  lf.rotation.y = -a;
+  p2G.add(lf);
+}
+bayDecorG.add(p2G);
+
+// 5. Small dusty-slate ceramic vase + dried pampas tufts (right wing, clear of cat cushion)
+const v2Pts = [
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.042, 0.0), new THREE.Vector2(0.068, 0.055),
+  new THREE.Vector2(0.062, 0.115), new THREE.Vector2(0.028, 0.162), new THREE.Vector2(0.032, 0.188),
+  new THREE.Vector2(0.025, 0.188), new THREE.Vector2(0.022, 0.158)
+];
+const v2G = new THREE.Group(); v2G.position.set(-0.62, BAY_Y0, -4.34);
+v2G.add(new THREE.Mesh(new THREE.LatheGeometry(v2Pts, 16), potSlateMat));
+[[-0.035, -0.02, 0.19], [0.032, 0.025, 0.15]].forEach(([tx, tz, th]) => {
+  const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(tx * 0.4, 0.24, tz * 0.4), new THREE.Vector3(tx, 0.20 + th, tz)]);
+  v2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, 0.0038, 4, false), stemMat));
+  const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), driedMat);
+  tuft.scale.set(0.75, 2.35, 0.75);
+  tuft.position.set(tx, 0.20 + th, tz);
+  tuft.rotation.z = -tx * 4;
+  v2G.add(tuft);
+});
+bayDecorG.add(v2G);
+
+scene.add(bayDecorG);
 
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.42); scene.add(rod);
 // Wall-mount curtain rod brackets reaching back to the wall (-4.00)
@@ -80561,7 +80771,7 @@ function animate() {
   game.fridgeProg += ((game.fridgeOpen ? 1 : 0) - game.fridgeProg) * Math.min(1, dt * 6);
   fPivot.rotation.y = game.fridgeProg * 1.45;
   game.winOpenProg += ((game.winOpen ? 1 : 0) - game.winOpenProg) * Math.min(1, dt * 4.5);
-  rPane.position.x = -1.00 - game.winOpenProg * 1.15;
+  rPane.position.x = -1.21 - game.winOpenProg * 0.84;
   animateCurtain(leftCurtain, t, game.weather.windAmt, false);
   animateCurtain(rightCurtain, t, game.weather.windAmt, true);
   const flipRate = (dt / 0.28) * (game.monFallen ? 1 : -1);
@@ -80706,12 +80916,12 @@ function syncStoreObjectsTo3d() {
     const kickW = bridge3d.roomToWorld(drone.x, drone.y);
     game.drone.x = kickW.x;
     game.drone.y = 2.02 + Math.max(-0.9, (windowPos.y + windowPos.h * 0.42 - drone.y) * 0.015);
-    game.drone.z = -4.62 - Math.min(3.5, Math.abs(drone.x - targetX) * 0.018);
+    game.drone.z = -5.36 - Math.min(3.5, Math.abs(drone.x - targetX) * 0.018);
     game.drone.spin = drone.spin || 0;
   } else {
     game.drone.x = -2.35 + progress * 1.33;
     game.drone.y = 2.55 - progress * 0.53;
-    game.drone.z = -7.2 + progress * 2.58;
+    game.drone.z = -7.8 + progress * 2.44;
     game.drone.spin = 0;
   }
   droneBox.visible = drone.state === 'INBOUND' || drone.state === 'AT_WINDOW';
@@ -80739,16 +80949,16 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
-  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.09;
+  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.11;
   if (state === 'SLEEPING') {
-    if (spotIdx === 2) return 1.09;
+    if (spotIdx === 2) return 1.11;
     if (spotIdx === 1) return 0.72;
     return 0.09;
   }
   if (wx >= 2.52 && wx <= 4.38 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
   if (wx >= -0.62 && wx <= 4.52 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
-  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.55) return 1.09;
+  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.62) return 1.11;
   if (wx >= -5.42 && wx <= -3.30 && wz >= -3.72 && wz <= -0.38) return 0.72;
   if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
   return 0.0;
@@ -80809,7 +81019,7 @@ function updateActorVisuals3d(t, dt) {
       chadKickY = Math.max(0, upCurve) * 1.28;
     }
 
-    const targetY = isChadKick ? (1.09 + chadKickY) : (baseY + arcLift + floatBob);
+    const targetY = isChadKick ? (1.11 + chadKickY) : (baseY + arcLift + floatBob);
     game.cat.y = targetY;
     const jitterX = cat.isPanic ? Math.sin(t * 48) * 0.025 : 0;
     const jitterZ = cat.isPanic ? Math.cos(t * 53) * 0.025 : 0;
