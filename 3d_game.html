@@ -2039,6 +2039,92 @@
       z-index: 26;
       box-shadow: 0 6px 20px rgba(2,132,199,0.4);
     }
+    #mobile-controls {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 27;
+    }
+    body.is-touch #mobile-controls { display: block; }
+    body.is-touch #fpp-lock-hint { display: none !important; }
+    #mobile-joystick {
+      position: absolute;
+      left: 34px;
+      bottom: 34px;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: rgba(10, 15, 28, 0.58);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45), inset 0 0 18px rgba(56, 189, 248, 0.14);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    #mobile-joystick-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.72);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+    #mobile-actions {
+      position: absolute;
+      right: 312px;
+      bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .mobile-action-row {
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .mobile-btn {
+      pointer-events: auto;
+      touch-action: manipulation;
+      user-select: none;
+      background: rgba(10, 15, 28, 0.76);
+      color: #e2e8f0;
+      border: 2px solid rgba(148, 163, 184, 0.55);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+    .mobile-btn:active, .mobile-btn.active {
+      background: rgba(2, 132, 199, 0.88);
+      border-color: #7dd3fc;
+      color: #fff;
+    }
+    #mobileInteractBtn {
+      min-width: 118px;
+      padding: 12px 18px;
+      font-size: 22px;
+      border-radius: 999px;
+      opacity: 0.55;
+    }
+    #mobileInteractBtn.ready {
+      opacity: 1;
+      background: rgba(2, 132, 199, 0.92);
+      border-color: #7dd3fc;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
     #dev-card {
       position: absolute;
       top: 14px;
@@ -2453,6 +2539,18 @@
       <kbd>R</kbd>
     </button>
   </div>
+  </div>
+  <div id="mobile-controls" aria-label="Touch Controls">
+    <div id="mobile-joystick" aria-label="Move Joystick">
+      <div id="mobile-joystick-knob"></div>
+    </div>
+    <div id="mobile-actions">
+      <button type="button" class="mobile-btn" id="mobileInteractBtn">TAP / E</button>
+      <div class="mobile-action-row">
+        <button type="button" class="mobile-btn" id="mobileCrouchBtn">CROUCH</button>
+        <button type="button" class="mobile-btn" id="mobileSitBtn">STAND</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -3128,9 +3226,34 @@ function getRigMetrics() {
 // THREE.JS SCENE SETUP
 // ========================================================
 const gameContainer = document.getElementById('game-container');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(gameContainer.clientWidth || window.innerWidth, gameContainer.clientHeight || window.innerHeight);
+let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+if (isTouchDevice) document.body.classList.add('is-touch');
+window.addEventListener('touchstart', () => {
+  if (!isTouchDevice) {
+    isTouchDevice = true;
+    document.body.classList.add('is-touch');
+  }
+}, { once: true, passive: true });
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !isTouchDevice, powerPreference: isTouchDevice ? 'default' : 'high-performance' });
+} catch (err1) {
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default' });
+  } catch (err2) {
+    const errDiv = document.createElement('div');
+    errDiv.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1120;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;font-size:18px;';
+    errDiv.textContent = 'WebGL failed to initialize on this device/browser. Please enable WebGL or try another browser.';
+    document.body.appendChild(errDiv);
+    throw err2;
+  }
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2));
+const initW = gameContainer.clientWidth || window.innerWidth || 1280;
+const initH = gameContainer.clientHeight || window.innerHeight || 720;
+renderer.setSize(initW, initH);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -3140,7 +3263,7 @@ document.getElementById('game3DCanvas').replaceWith(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#060913');
-const camera = new THREE.PerspectiveCamera(68, gameContainer.clientWidth / gameContainer.clientHeight, 0.08, 60);
+const camera = new THREE.PerspectiveCamera(68, initW / Math.max(1, initH), 0.08, 60);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
@@ -5133,6 +5256,7 @@ function isUrgentOverlayOpen() {
 function unlockPointer() { if (document.pointerLockElement) document.exitPointerLock(); }
 function isStoreOrInvOpen() { return !!(window.storeManager && (storeManager.isOpen || storeManager.inventoryOpen)); }
 function lockPointer() {
+  if (isTouchDevice) return;
   if (!game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen() && renderer.domElement.requestPointerLock) {
     altCursorReleased = false;
     try {
@@ -5452,6 +5576,183 @@ window.addEventListener('pointerup', e => {
     }
   }
 });
+
+// ---------------- MOBILE TOUCH CONTROLS ----------------
+const mobileMove = { x: 0, y: 0, sprint: false };
+let mobileCrouch = false;
+let lookTouchId = null;
+let lookTouchStart = { x: 0, y: 0, t: 0 };
+let lookTouchLast = { x: 0, y: 0 };
+let didTouchPet = false;
+let warnedTouchPetTooFar = false;
+
+function updateTouchCursorNdc(touch) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    cursorNdc.x = ((touch.clientX - rect.left) / rect.width) * 2 - 1;
+    cursorNdc.y = -((touch.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+}
+
+renderer.domElement.addEventListener('touchstart', e => {
+  if (!game.started || game.paused || game.over) return;
+  if (lookTouchId !== null) return;
+  const touch = e.changedTouches[0];
+  if (!touch) return;
+  lookTouchId = touch.identifier;
+  lookTouchStart = { x: touch.clientX, y: touch.clientY, t: performance.now() };
+  lookTouchLast = { x: touch.clientX, y: touch.clientY };
+  didTouchPet = false;
+  warnedTouchPetTooFar = false;
+  updateTouchCursorNdc(touch);
+}, { passive: true });
+
+renderer.domElement.addEventListener('touchmove', e => {
+  if (lookTouchId === null || !game.started || game.paused || game.over) return;
+  let touch = null;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === lookTouchId) { touch = e.changedTouches[i]; break; }
+  }
+  if (!touch) return;
+  e.preventDefault();
+  updateTouchCursorNdc(touch);
+  if (window.cat && cat.state === 'ON_KEYBOARD') {
+    const moved = Math.hypot(touch.clientX - lookTouchLast.x, touch.clientY - lookTouchLast.y);
+    if (moved > 1.5) {
+      raycaster.setFromCamera(cursorNdc, camera);
+      const catHits = raycaster.intersectObject(catG, true);
+      if (catHits.length && catHits[0].distance <= 4.8) {
+        if (isNearRoomPoint(game.cat.x, game.cat.z, 2.95)) {
+          didTouchPet = true;
+          lookTouchLast = { x: touch.clientX, y: touch.clientY };
+          cat.petOnKeyboard();
+          return;
+        } else if (!warnedTouchPetTooFar) {
+          warnedTouchPetTooFar = true;
+          didTouchPet = true;
+          toast('Walk closer to pet Mochi!', 'warn');
+        }
+      }
+    }
+  }
+  if (!didTouchPet && !isStoreOrInvOpen()) {
+    const dx = touch.clientX - lookTouchLast.x;
+    const dy = touch.clientY - lookTouchLast.y;
+    player.yaw -= dx * 0.0055;
+    player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0055));
+  }
+  lookTouchLast = { x: touch.clientX, y: touch.clientY };
+}, { passive: false });
+
+function endLookTouch(e) {
+  if (lookTouchId === null) return;
+  let touch = null;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === lookTouchId) { touch = e.changedTouches[i]; break; }
+  }
+  if (!touch) return;
+  lookTouchId = null;
+  if (didTouchPet) { didTouchPet = false; return; }
+  const dist = Math.hypot(touch.clientX - lookTouchStart.x, touch.clientY - lookTouchStart.y);
+  const elapsed = performance.now() - lookTouchStart.t;
+  if (!game.paused && !game.over && dist <= 14 && elapsed <= 320) {
+    updateTouchCursorNdc(touch);
+    raycaster.setFromCamera(cursorNdc, camera);
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+    if (hits.length) {
+      triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
+    }
+  }
+}
+renderer.domElement.addEventListener('touchend', endLookTouch, { passive: true });
+renderer.domElement.addEventListener('touchcancel', endLookTouch, { passive: true });
+
+const joyEl = document.getElementById('mobile-joystick');
+const joyKnobEl = document.getElementById('mobile-joystick-knob');
+let joyTouchId = null;
+function updateJoystickFromTouch(touch) {
+  const rect = joyEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.36;
+  let dx = touch.clientX - cx;
+  let dy = touch.clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR && dist > 0) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  const scaleX = joyEl.clientWidth / Math.max(1, rect.width);
+  const scaleY = joyEl.clientHeight / Math.max(1, rect.height);
+  joyKnobEl.style.transform = `translate(${(dx * scaleX).toFixed(1)}px, ${(dy * scaleY).toFixed(1)}px)`;
+  const norm = Math.min(1, dist / Math.max(1, maxR));
+  mobileMove.x = norm > 0.14 ? (dx / maxR) : 0;
+  mobileMove.y = norm > 0.14 ? (-dy / maxR) : 0;
+  mobileMove.sprint = norm > 0.82;
+}
+function resetJoystick() {
+  joyTouchId = null;
+  mobileMove.x = 0;
+  mobileMove.y = 0;
+  mobileMove.sprint = false;
+  if (joyKnobEl) joyKnobEl.style.transform = 'translate(0px, 0px)';
+}
+if (joyEl) {
+  joyEl.addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (joyTouchId === null && e.changedTouches[0]) {
+      joyTouchId = e.changedTouches[0].identifier;
+      updateJoystickFromTouch(e.changedTouches[0]);
+    }
+  }, { passive: false });
+  joyEl.addEventListener('touchmove', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        updateJoystickFromTouch(e.changedTouches[i]);
+        break;
+      }
+    }
+  }, { passive: false });
+  joyEl.addEventListener('touchend', e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) { resetJoystick(); break; }
+    }
+  }, { passive: true });
+  joyEl.addEventListener('touchcancel', resetJoystick, { passive: true });
+}
+
+const mobileInteractBtn = document.getElementById('mobileInteractBtn');
+const mobileSitBtn = document.getElementById('mobileSitBtn');
+const mobileCrouchBtn = document.getElementById('mobileCrouchBtn');
+if (mobileInteractBtn) {
+  mobileInteractBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (game.started && !game.paused && !game.over && lookKind) {
+      triggerInteract(lookKind, lookRef);
+    }
+  });
+}
+if (mobileSitBtn) {
+  mobileSitBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (game.started && !game.paused && !game.over) {
+      setSeated(!game.seated, game.seated);
+      if (window.sfx && sfx.switchClick) sfx.switchClick();
+    }
+  });
+}
+if (mobileCrouchBtn) {
+  mobileCrouchBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (game.started && !game.paused && !game.over) {
+      mobileCrouch = !mobileCrouch;
+      mobileCrouchBtn.classList.toggle('active', mobileCrouch);
+    }
+  });
+}
 window.addEventListener('keydown', e => {
   if (isSplashActive) {
     e.preventDefault();
@@ -5894,12 +6195,16 @@ function animate() {
     if (!isPeeBreak) {
       if (keys.KeyW||keys.ArrowUp) fwd+=1; if (keys.KeyS||keys.ArrowDown) fwd-=1;
       if (keys.KeyD||keys.ArrowRight) str+=1; if (keys.KeyA||keys.ArrowLeft) str-=1;
+      if (mobileMove.y !== 0) fwd += mobileMove.y;
+      if (mobileMove.x !== 0) str += mobileMove.x;
     }
-    if (game.seated && (fwd!==0 || str!==0)) setSeated(false, true);
-    const moving = !isPeeBreak && !game.seated && (fwd!==0 || str!==0);
+    if (game.seated && (Math.abs(fwd) > 0.05 || Math.abs(str) > 0.05)) setSeated(false, true);
+    const moving = !isPeeBreak && !game.seated && (Math.abs(fwd) > 0.05 || Math.abs(str) > 0.05);
     if (moving) {
-      const l = Math.hypot(fwd,str); fwd/=l; str/=l;
-      const spd = (keys.ShiftLeft?4.4:2.85)*(keys.KeyC?0.55:1);
+      const l = Math.hypot(fwd,str); if (l > 1) { fwd/=l; str/=l; }
+      const sprinting = !!(keys.ShiftLeft || mobileMove.sprint);
+      const crouching = !!(keys.KeyC || mobileCrouch);
+      const spd = (sprinting?4.4:2.85)*(crouching?0.55:1);
       const sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
       player.x += (-sy*fwd + cy*str)*spd*dt;
       player.z += (-cy*fwd - sy*str)*spd*dt;
@@ -5920,7 +6225,7 @@ function animate() {
         player.z -= (-cy*fwd - sy*str) * spd * 0.45 * dt;
         resolveCol();
       }
-      player.bobTime += dt*(keys.ShiftLeft?13:9);
+      player.bobTime += dt*(sprinting?13:9);
       // Lego brick step check
       for (const lg of game.legos) {
         if (Math.hypot(player.x-lg.x, player.z-lg.z) < 0.34) {
@@ -5947,7 +6252,7 @@ function animate() {
       }
     }
     if (!player.onGround) { player.vy -= 11.8*dt; player.y += player.vy*dt; if (player.y<=0){ player.y=0; player.vy=0; player.onGround=true; } }
-    const te = game.seated ? 1.38 : (keys.KeyC ? player.eyeCrouch : player.eyeStand);
+    const te = game.seated ? 1.38 : ((keys.KeyC || mobileCrouch) ? player.eyeCrouch : player.eyeStand);
     player.eyeCur += (te - player.eyeCur)*Math.min(1, dt*10);
     const rumbleShake = (weatherState.thunderShake || 0) * 0.045 + (window.sister ? (sister.deskShakeJolt || 0) * 0.025 : 0);
     const sx = rumbleShake > 0 ? Math.sin(t * 58) * rumbleShake : 0;
@@ -5965,9 +6270,10 @@ function animate() {
       unlockPointer();
     }
 
-    // Raycast from crosshair when locked OR free mouse cursor when unlocked
-    crosshair.style.display = isLocked ? 'block' : 'none';
-    raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
+    // Raycast from crosshair when locked/touch OR free mouse cursor when unlocked
+    const useCenterRay = isLocked || isTouchDevice;
+    crosshair.style.display = useCenterRay ? 'block' : 'none';
+    raycaster.setFromCamera(useCenterRay ? centerVec : cursorNdc, camera);
     const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
     if (isPeeBreak) {
       lookKind = null; lookRef = null;
@@ -5985,6 +6291,15 @@ function animate() {
       lookKind = null; lookRef = null;
       promptPill.classList.remove('show');
       crosshair.classList.remove('active','danger');
+    }
+    if (isTouchDevice) {
+      if (mobileInteractBtn) {
+        mobileInteractBtn.classList.toggle('ready', !isPeeBreak && !!lookKind);
+        mobileInteractBtn.textContent = (!isPeeBreak && lookKind) ? 'USE / E' : 'TAP / E';
+      }
+      if (mobileSitBtn) {
+        mobileSitBtn.textContent = game.seated ? 'STAND' : 'SIT';
+      }
     }
 
     // Desk zone & 2D-style 4-ring chair accuracy debuff parity
