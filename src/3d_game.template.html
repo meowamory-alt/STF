@@ -2590,7 +2590,6 @@
       <button type="button" class="mobile-btn" id="mobileInteractBtn">TAP / E</button>
       <div class="mobile-action-row">
         <button type="button" class="mobile-btn" id="mobileCrouchBtn">CROUCH</button>
-        <button type="button" class="mobile-btn" id="mobileSitBtn">STAND</button>
       </div>
     </div>
   </div>
@@ -4889,21 +4888,108 @@ function addCable(pts, col, r=0.013) {
 // Wall power cord (multiplug rear boot -> floor -> upward into wall outlet plug boot, clear of wall z=-4.0)
 addCable([[-0.88, 0.034, -3.62], [-0.88, 0.016, -3.86], [-0.88, 0.14, -3.91], [-0.88, 0.34, -3.95]], '#111827', 0.014);
 
-// Chair (fades when near, solid when far, no collision, 2D-style 4-ring debuff zones)
+// Gaming Chair (sculpted racing bucket seat, bolsters, pillows, armrests, 5-star casters; completely fades when near/in it)
 const CHAIR_POS = { x: 1.48, z: -1.22 };
 const CHAIR_RADII = { r1: 0.44, r2: 0.68, r3: 0.92, r4: 1.15 };
 let chairAutoSitArmed = false;
-let chairOpacity = 0.22;
+let chairOpacity = 0.0;
 const chair = new THREE.Group(); chair.position.set(CHAIR_POS.x, 0, CHAIR_POS.z);
-const chairMat = new THREE.MeshStandardMaterial({ color:'#111827', roughness:0.65 });
-const chairAcc = new THREE.MeshStandardMaterial({ color:'#0284c7', roughness:0.45 });
-const chairLegMat = new THREE.MeshStandardMaterial({ color:'#0f172a', metalness:0.55, roughness:0.45 });
-const chairMats = [chairMat, chairAcc, chairLegMat];
-for (let i=0;i<5;i++){ const a=(i/5)*Math.PI*2; const lg=addBox(0.06,0.04,0.40,chairLegMat,Math.sin(a)*0.20,0.08,Math.cos(a)*0.20,chair); lg.rotation.y=a; }
-const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,0.46,10),chairLegMat); cyl.position.y=0.28; chair.add(cyl);
-addBox(0.68,0.10,0.62,chairMat,0,0.52,0,chair); addBox(0.62,0.92,0.12,chairMat,0,1.00,0.26,chair);
-addBox(0.08,0.86,0.13,chairAcc,-0.30,1.00,0.26,chair); addBox(0.08,0.86,0.13,chairAcc,0.30,1.00,0.26,chair);
-scene.add(chair); tagObj(chair, 'chair', () => game.seated ? 'E: Stand Up' : 'E / Click: Sit Down');
+const chairMat = new THREE.MeshStandardMaterial({ color:'#141923', roughness:0.56, metalness:0.06 });
+const chairBolsterMat = new THREE.MeshStandardMaterial({ color:'#0c1018', roughness:0.64, metalness:0.08 });
+const chairAcc = new THREE.MeshStandardMaterial({ color:'#0ea5e9', roughness:0.42, metalness:0.15 });
+const chairPillowMat = new THREE.MeshStandardMaterial({ color:'#1e293b', roughness:0.88, metalness:0.0 });
+const chairLegMat = new THREE.MeshStandardMaterial({ color:'#1f2937', metalness:0.72, roughness:0.36 });
+const chairWheelMat = new THREE.MeshStandardMaterial({ color:'#0b0f17', roughness:0.88, metalness:0.10 });
+const chairMats = [chairMat, chairBolsterMat, chairAcc, chairPillowMat, chairLegMat, chairWheelMat];
+
+// 5-star spider base + twin caster wheels resting on floor (y=0)
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.068, 16), chairLegMat);
+hub.position.y = 0.095; hub.castShadow = true; hub.receiveShadow = true; chair.add(hub);
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2;
+  const spokeG = new THREE.Group();
+  spokeG.rotation.y = a;
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.036, 0.34), chairLegMat);
+  leg.position.set(0, 0.084, 0.17);
+  leg.rotation.x = 0.085;
+  leg.castShadow = true; spokeG.add(leg);
+  const legCap = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.012, 0.26), chairAcc);
+  legCap.position.set(0, 0.102, 0.175);
+  legCap.rotation.x = 0.085;
+  spokeG.add(legCap);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.038, 8), chairLegMat);
+  stem.position.set(0, 0.056, 0.32); spokeG.add(stem);
+  [-0.017, 0.017].forEach(wx => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.014, 14), chairWheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.028, 0.32);
+    wheel.castShadow = true; spokeG.add(wheel);
+  });
+  chair.add(spokeG);
+}
+
+// Telescoping gas lift cylinder + tilt mechanism + height lever
+const liftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.050, 0.22, 14), chairBolsterMat);
+liftSleeve.position.y = 0.22; liftSleeve.castShadow = true; chair.add(liftSleeve);
+const liftPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.20, 12), chairLegMat);
+liftPiston.position.y = 0.36; chair.add(liftPiston);
+addBox(0.24, 0.055, 0.28, chairLegMat, 0, 0.435, 0.02, chair);
+const leverRod = addBox(0.22, 0.012, 0.012, chairLegMat, 0.19, 0.425, 0.0, chair);
+addBox(0.075, 0.016, 0.042, chairWheelMat, 0.30, 0.425, 0.0, chair);
+
+// Contoured bucket seat cushion + angled side thigh bolsters + cyan trim strips
+addBox(0.46, 0.092, 0.54, chairMat, 0, 0.495, -0.02, chair);
+const seatFrontLip = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.46, 12), chairMat);
+seatFrontLip.rotation.z = Math.PI / 2; seatFrontLip.position.set(0, 0.492, -0.29); chair.add(seatFrontLip);
+[-1, 1].forEach(side => {
+  const bolster = addBox(0.115, 0.115, 0.56, chairBolsterMat, side * 0.255, 0.525, -0.01, chair);
+  bolster.rotation.z = -side * 0.34;
+  const trim = addBox(0.024, 0.018, 0.52, chairAcc, side * 0.215, 0.562, -0.01, chair);
+  trim.rotation.z = -side * 0.34;
+  // T-shaped adjustable armrests
+  const armBracket = addBox(0.12, 0.024, 0.06, chairLegMat, side * 0.28, 0.455, -0.02, chair);
+  const armPost = addBox(0.040, 0.26, 0.056, chairLegMat, side * 0.345, 0.59, -0.02, chair);
+  const armPad = addBox(0.095, 0.036, 0.29, chairBolsterMat, side * 0.345, 0.725, -0.045, chair);
+  const armTrim = addBox(0.014, 0.010, 0.24, chairAcc, side * 0.39, 0.735, -0.045, chair);
+});
+
+// Tall winged racing backrest (slight ergonomic recline)
+const backG = new THREE.Group();
+backG.position.set(0, 0.52, 0.25);
+backG.rotation.x = 0.08;
+// Lower & mid back shell
+addBox(0.42, 0.76, 0.105, chairMat, 0, 0.39, 0.0, backG);
+// Upper tapered headrest wing section
+addBox(0.32, 0.24, 0.098, chairMat, 0, 0.87, -0.005, backG);
+// Angled torso side bolsters & upper shoulder wings
+[-1, 1].forEach(side => {
+  const bLower = addBox(0.115, 0.52, 0.125, chairBolsterMat, side * 0.235, 0.29, -0.028, backG);
+  bLower.rotation.y = -side * 0.32;
+  const wing = addBox(0.135, 0.30, 0.125, chairBolsterMat, side * 0.255, 0.65, -0.035, backG);
+  wing.rotation.y = -side * 0.42;
+  wing.rotation.z = side * 0.14;
+  // Vertical cyan racing accent strips
+  const strip = addBox(0.026, 0.74, 0.116, chairAcc, side * 0.185, 0.39, -0.004, backG);
+  const wingStrip = addBox(0.022, 0.27, 0.132, chairAcc, side * 0.22, 0.65, -0.032, backG);
+  wingStrip.rotation.y = -side * 0.42;
+  wingStrip.rotation.z = side * 0.14;
+  // Harness pass-through slot accents near shoulders
+  addBox(0.082, 0.044, 0.118, chairWheelMat, side * 0.085, 0.72, -0.004, backG);
+  addBox(0.094, 0.056, 0.110, chairAcc, side * 0.085, 0.72, -0.002, backG);
+});
+// Ergonomic lumbar support pillow
+const lumbar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.075), chairPillowMat);
+lumbar.position.set(0, 0.22, -0.072);
+lumbar.castShadow = true; backG.add(lumbar);
+addBox(0.33, 0.024, 0.082, chairAcc, 0, 0.22, -0.072, backG);
+// Headrest / neck pillow
+const neckPillow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.078), chairPillowMat);
+neckPillow.position.set(0, 0.85, -0.068);
+neckPillow.castShadow = true; backG.add(neckPillow);
+addBox(0.25, 0.022, 0.085, chairAcc, 0, 0.85, -0.068, backG);
+chair.add(backG);
+
+scene.add(chair);
 
 const chairZoneGroup = new THREE.Group();
 chairZoneGroup.visible = false;
@@ -6071,6 +6157,36 @@ function isNearRoomPoint(tx, tz, maxDist = 2.2) {
   return Math.hypot(player.x - tx, player.z - tz) <= maxDist;
 }
 
+function isHitInInteractRange(hit) {
+  if (!hit || !hit.object || !hit.object.userData) return false;
+  const { iKind: kind, iLabel: labelFn, iRef: ref } = hit.object.userData;
+  if (labelFn && labelFn() === '') return false;
+  if (kind === 'light') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
+  if (kind === 'lamp') return !game.seated && isNearRoomPoint(-2.90, -3.48, 2.3);
+  if (kind === 'ac') return game.seated || isNearRoomPoint(1.94, -2.46, 2.6);
+  if (kind === 'window') return !game.seated && isNearRoomPoint(-1.65, -3.55, 2.3);
+  if (kind === 'usbPort') return game.seated || isNearRoomPoint(2.84, -2.20, 2.7);
+  if (kind === 'glass') return game.seated || isNearRoomPoint(3.18, -2.92, 2.6);
+  if (kind === 'pcRgb') return game.seated || isNearRoomPoint(3.18, -2.92, 2.95);
+  if (kind === 'monitor') return !!game.monFallen && (game.seated || isNearRoomPoint(1.52, -3.20, 2.6));
+  if (kind === 'multiplug') return !game.seated && isNearRoomPoint(-0.88, -3.28, 2.2);
+  if (kind === 'puddle') return !game.seated && isNearRoomPoint(-1.15, -3.35, 2.25);
+  if (kind === 'lego' && ref) return !game.seated && isNearRoomPoint(ref.x, ref.z, 2.2);
+  if (kind === 'box' && ref && ref.mesh) return !game.seated && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.3);
+  if (kind === 'yogaBall') return !!yogaBall.grabbed || (!game.seated && isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7));
+  if (kind === 'cat') {
+    if (!window.cat) return false;
+    const isPlug = cat.state === 'PLAYING_MULTIPLUG';
+    return (!isPlug || !game.seated) && isNearRoomPoint(game.cat.x, game.cat.z, isPlug ? 2.4 : 2.95);
+  }
+  if (kind === 'sister') return !!(window.sister && isNearRoomPoint(game.sis.x, game.sis.z, 2.55));
+  if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
+  if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
+    return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.4);
+  }
+  return hit.distance <= 2.6;
+}
+
 function triggerInteract(kind, ref) {
   wakeAudio();
   if (kind === 'yogaBall') {
@@ -6118,9 +6234,6 @@ function triggerInteract(kind, ref) {
     } else {
       toast('Buy and equip the wireless controller to use this charging dock.', 'neutral');
     }
-  } else if (kind === 'chair') {
-    if (!game.seated && !isNearRoomPoint(CHAIR_POS.x, CHAIR_POS.z, 2.5)) { toast('Walk closer to your gaming chair!', 'warn'); return; }
-    setSeated(!game.seated, game.seated); sfx.switchClick();
   } else if (kind === 'glass') {
     if (!game.seated && !isNearRoomPoint(3.18, -2.92, 2.6)) { toast('Walk closer to the PC case!', 'warn'); return; }
     game.glassOn = !game.glassOn; glassPanel.visible = game.glassOn; frontGlassPanel.visible = game.glassOn; sfx.switchClick();
@@ -6571,7 +6684,7 @@ function finishPcRgbPress(source, movedDist) {
 function tryStartPcRgbHold(source, clientX, clientY) {
   if (!game.started || game.paused || game.over) return false;
   raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
-  const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+  const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
   if (hits.length && hits[0].object.userData.iKind === 'pcRgb') {
     if (game.seated || isNearRoomPoint(3.18, -2.92, 2.95)) {
       pcRgbHold.active = true;
@@ -6649,7 +6762,7 @@ window.addEventListener('pointerup', e => {
   }
   if (e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
     raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
     } else if (!isLocked && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
@@ -6751,7 +6864,7 @@ function endLookTouch(e) {
   if (!game.paused && !game.over && dist <= 14 && elapsed <= 320) {
     updateTouchCursorNdc(touch);
     raycaster.setFromCamera(cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
     }
@@ -7414,7 +7527,7 @@ function animate() {
     const useCenterRay = isLocked || isTouchDevice;
     crosshair.style.display = useCenterRay ? 'block' : 'none';
     raycaster.setFromCamera(useCenterRay ? centerVec : cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (isPeeBreak) {
       lookKind = null; lookRef = null;
       promptPill.textContent = `🚽 BATHROOM BREAK (${Math.ceil(storeManager.peeTimer)}s)`;
@@ -7560,16 +7673,20 @@ function animate() {
 
   // ---- VISUAL UPDATES ----
   const distChairVis = Math.hypot(player.x - CHAIR_POS.x, player.z - CHAIR_POS.z);
-  const targetChairAlpha = (game.seated || distChairVis <= 0.60)
-    ? 0.20
-    : (distChairVis >= 1.45 ? 1.0 : 0.20 + ((distChairVis - 0.60) / 0.85) * 0.80);
+  const targetChairAlpha = (game.seated || distChairVis <= 0.72)
+    ? 0.0
+    : (distChairVis >= 1.65 ? 1.0 : (distChairVis - 0.72) / 0.93);
   chairOpacity += (targetChairAlpha - chairOpacity) * Math.min(1, dt * 12);
+  const isChairHidden = chairOpacity <= 0.015;
   const isChairFaded = chairOpacity < 0.99;
+  chair.visible = !isChairHidden;
   for (const cm of chairMats) {
     cm.transparent = isChairFaded;
     cm.depthWrite = !isChairFaded;
-    cm.opacity = isChairFaded ? chairOpacity : 1.0;
+    cm.opacity = isChairHidden ? 0.0 : (isChairFaded ? chairOpacity : 1.0);
   }
+  const allowChairShadow = chairOpacity > 0.55;
+  chair.traverse(ch => { if (ch.isMesh && ch.castShadow !== allowChairShadow) ch.castShadow = allowChairShadow; });
   const isBlackout = !!(window.powerState && powerState.totalMoney <= 0);
   const targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
   game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * 6);
