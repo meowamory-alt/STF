@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Toxic Speedrunner 3D [DEV MODE]</title>
 <style>
 @font-face {
@@ -78,6 +78,8 @@
       position: relative;
       width: min(100vw, calc(100vh * 16 / 9));
       height: min(100vh, calc(100vw * 9 / 16));
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
       overflow: hidden;
       background: var(--theme-side-bg, #0b1120);
       touch-action: none;
@@ -79442,11 +79444,41 @@ window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
 
+function getFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function enterMobileFullscreen() {
+  if (!isTouchDevice) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!getFullscreenEl() && typeof req === 'function') {
+    try {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+          setTimeout(resizeGame, 60);
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  } else if (screen.orientation && typeof screen.orientation.lock === 'function') {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+}
+
 // UI Buttons
 modeButtons.forEach(button => {
-  button.addEventListener('click', () => startRun(button.dataset.mode === '5m' ? '5min' : 'unlimited'));
+  button.addEventListener('click', () => {
+    enterMobileFullscreen();
+    startRun(button.dataset.mode === '5m' ? '5min' : 'unlimited');
+  });
 });
-resumeRunBtn.addEventListener('click', resumeRun);
+resumeRunBtn.addEventListener('click', () => {
+  enterMobileFullscreen();
+  resumeRun();
+});
 document.getElementById('menuToggleBtn').onclick = showStartMenu;
 document.getElementById('tutorialBtn').onclick = () => {
   menuMainView.hidden = true;
@@ -79479,13 +79511,39 @@ document.getElementById('musicMuteBtn').onclick = toggleMusic;
 document.getElementById('menuMusicMuteBtn').onclick = toggleMusic;
 syncMusicMuteButtons();
 function toggleFullScreen() {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(() => toast('Fullscreen is unavailable in this browser.', 'warn'));
+  const el = document.documentElement;
+  if (!getFullscreenEl()) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (typeof req === 'function') {
+      try {
+        const res = req.call(el, { navigationUI: 'hide' });
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            if (isTouchDevice && screen.orientation && typeof screen.orientation.lock === 'function') {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+            setTimeout(resizeGame, 60);
+          }).catch(() => toast('Fullscreen is unavailable in this browser.', 'warn'));
+        }
+      } catch (_) {
+        toast('Fullscreen is unavailable in this browser.', 'warn');
+      }
+    } else {
+      toast('Fullscreen is unavailable in this browser.', 'warn');
+    }
   } else {
-    document.exitFullscreen().catch(() => toast('Could not exit fullscreen.', 'warn'));
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (typeof exit === 'function') {
+      try {
+        const res = exit.call(document);
+        if (res && typeof res.catch === 'function') res.catch(() => toast('Could not exit fullscreen.', 'warn'));
+      } catch (_) {}
+    }
   }
 }
 document.getElementById('fsToggleBtn').onclick = toggleFullScreen;
+window.addEventListener('webkitfullscreenchange', resizeGame);
+window.addEventListener('orientationchange', () => setTimeout(resizeGame, 120));
 document.getElementById('exportSaveBtn').onclick = () => {
   const { json, code } = exportSaveData();
   saveTransferPanel.hidden = false;
