@@ -234,17 +234,22 @@ class OrangeCat {
     const waypoints = [];
 
     if (this.spotIndex === 2) {
-      // From windowsill: jump straight down onto the floor lane, then walk to multiplug
-      const floorWinX = POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32;
-      waypoints.push({ x: floorWinX, y: lane, isJump: true, speed: 200 });
+      // From windowsill: jump straight down onto the floor approach spot, then walk to multiplug
+      const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+      const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+      const floorWinY = winApproach ? winApproach.y : lane;
+      waypoints.push({ x: floorWinX, y: floorWinY, isJump: true, speed: 200 });
       this.pushWalk(waypoints, multiX, multiY, 120);
     } else if (this.spotIndex === 1) {
       // From bed pillow: jump down past the bed edge so the route never crosses the bed
       waypoints.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
       this.pushWalk(waypoints, multiX, multiY, 120);
     } else {
-      // From couch on floor: slide out from underneath the bed, then follow the lane right
-      this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 125);
+      const tol = Math.max(4, Math.round(8 * LAYOUT.s));
+      if (this.y > lane + tol) {
+        // From couch under the bed: slide out, then follow the lane right
+        this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 125);
+      }
       this.pushWalk(waypoints, NAV.bedSide.x, lane, 125);
       this.pushWalk(waypoints, multiX, multiY, 120);
     }
@@ -281,15 +286,23 @@ class OrangeCat {
     const waypoints = [];
 
     if (this.spotIndex === 2) {
-      // Waking up from windowsill: jump DOWN from the sill onto the lane below it
-      const floorWinX = POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32;
-      waypoints.push({ x: floorWinX, y: lane, isJump: true, speed: 200 });
+      // Waking up from windowsill: jump DOWN to the floor in front of the window, then walk to the lane
+      const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+      const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+      const floorWinY = winApproach ? winApproach.y : lane;
+      waypoints.push({ x: floorWinX, y: floorWinY, isJump: true, speed: 200 });
+      if (winApproach) this.pushWalk(waypoints, floorWinX, lane, 130);
     } else if (this.spotIndex === 1) {
       // Waking up from bed pillow: jump DOWN clear of the bed's far edge
       waypoints.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
     } else {
-      // Waking up from pet couch: leave the under-bed corridor first
-      this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 125);
+      const tol = Math.max(4, Math.round(8 * LAYOUT.s));
+      if (this.y > lane + tol) {
+        // Waking up from pet couch under bed: leave the under-bed corridor first
+        this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 125);
+      } else {
+        this.pushWalk(waypoints, NAV.bedSide.x, lane, 125);
+      }
     }
 
     // Walk the lane up to the front of the desk, then jump UP onto the empty desk space
@@ -314,6 +327,7 @@ class OrangeCat {
     this.petActiveTimer = 0;
     this.petSanityAcc = 0;
     this.petSoundTimer = 0;
+    const prevSpot = this.spotIndex;
     if (spotIdx === null) {
       const drySpots = this.isWindowMiserable() ? [0, 1] : [0, 1, 2];
       this.spotIndex = drySpots[Math.floor(Math.random() * drySpots.length)];
@@ -327,34 +341,55 @@ class OrangeCat {
     const dest = this.getSpotCoords(this.spotIndex);
     const waypoints = [];
 
-    // The couch sits below the bed in its own corridor, so "low" and "up on furniture"
-    // are separate cases from the main floor lane.
+    // The couch sits below the bed in its own corridor in 2D, or beside the bed's bottom-right in 3D.
     const tol = Math.max(4, Math.round(8 * LAYOUT.s));
     const inCorridor = this.y > lane + tol;
     const upOnFurniture = this.y < lane - tol;
+    const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+    const winRightX = POS.window ? POS.window.x + POS.window.w : deskEdgeX - 10;
+    const bedRightX = POS.bed ? POS.bed.x + POS.bed.w : NAV.bedSide.x - 10;
+    const onDeskZone = upOnFurniture && this.x >= (POS.desk ? POS.desk.x - tol : deskEdgeX - tol);
+    const onWindowZone = upOnFurniture && !onDeskZone && this.x > bedRightX && this.x <= winRightX + tol &&
+      (prevSpot === 2 || (POS.window && this.y <= POS.window.y + POS.window.h + tol));
+    const onBedZone = upOnFurniture && !onDeskZone && !onWindowZone && this.x <= bedRightX + tol;
 
     if (inCorridor && this.spotIndex !== 0) {
-      // Walk out from under the bed first: cutting straight up to the lane from the
-      // couch drags the route through the bed's lower-right corner.
       this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 130 * speedMult);
       this.pushWalk(waypoints, NAV.bedSide.x, lane, 130 * speedMult);
-    } else if (upOnFurniture) {
+    } else if (onWindowZone) {
+      const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+      const floorWinY = winApproach ? winApproach.y : lane;
+      waypoints.push({ x: floorWinX, y: floorWinY, isJump: true, speed: 195 * speedMult });
+      if (winApproach) this.pushWalk(waypoints, floorWinX, lane, 130 * speedMult);
+    } else if (onBedZone) {
+      waypoints.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 * speedMult });
+    } else if (onDeskZone) {
       waypoints.push({ x: deskEdgeX, y: lane, isJump: true, speed: 190 * speedMult });
+    } else if (upOnFurniture && this.spotIndex !== 0) {
+      this.pushWalk(waypoints, NAV.bedSide.x, lane, 130 * speedMult);
     }
 
     if (this.spotIndex === 2) {
-      // "the cat should not float to the window, it should first to to the floor, then jump to the right side of the window to sleep."
-      const floorWinX = POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32;
+      // Walk onto the floor right in front of the bay window, then jump onto the window mat to sleep
+      const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+      const floorWinY = winApproach ? winApproach.y : lane;
       this.pushWalk(waypoints, floorWinX, lane, 130 * speedMult);
+      if (winApproach) this.pushWalk(waypoints, floorWinX, floorWinY, 130 * speedMult);
       waypoints.push({ x: dest.x, y: dest.y, isJump: true, speed: 195 * speedMult });
     } else if (this.spotIndex === 1) {
       // Bed pillow: pass the bed edge on the lane, then hop onto the pillow
       this.pushWalk(waypoints, NAV.bedSide.x, lane, 130 * speedMult);
       waypoints.push({ x: dest.x, y: dest.y, isJump: true, speed: 190 * speedMult });
     } else {
-      // Pet couch: skirt the bed edge, drop into the under-bed corridor, then slide in
-      if (!inCorridor) this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 130 * speedMult);
-      this.pushWalk(waypoints, dest.x, dest.y, 125 * speedMult);
+      if (dest.y > lane + tol) {
+        // 2D pet couch in under-bed corridor
+        if (!inCorridor) this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 130 * speedMult);
+        this.pushWalk(waypoints, dest.x, dest.y, 125 * speedMult);
+      } else {
+        // 3D pet bed near right side of bed's bottom
+        this.pushWalk(waypoints, NAV.bedSide.x, lane, 130 * speedMult);
+        this.pushWalk(waypoints, dest.x, dest.y, 125 * speedMult);
+      }
     }
 
     this.startPath(waypoints, 'SLEEPING', {
@@ -814,15 +849,22 @@ class OrangeCat {
     }
 
     const lane = NAV.laneY;
-    const floorWinX = POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32;
+    const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+    const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+    const floorWinY = winApproach ? winApproach.y : lane;
     const deskEdgeX = POS.catStareDesk ? POS.catStareDesk.x : POS.desk.x + 55;
     const deskY = POS.catStareDesk ? POS.catStareDesk.y : POS.desk.y + 82;
 
-    this.startPath([
-      { x: floorWinX, y: lane, isJump: true, speed: 235 },
+    const wetWaypoints = [
+      { x: floorWinX, y: floorWinY, isJump: true, speed: 235 }
+    ];
+    if (winApproach) wetWaypoints.push({ x: floorWinX, y: lane, isJump: false, speed: 155 });
+    wetWaypoints.push(
       { x: deskEdgeX, y: lane, isJump: false, speed: 155 },
       { x: deskEdgeX, y: deskY, isJump: true, speed: 215 }
-    ], 'SHAKING', {
+    );
+
+    this.startPath(wetWaypoints, 'SHAKING', {
       onComplete: () => {
         this.shakeTimer = this.shakeDuration;
         this.angle = 0;

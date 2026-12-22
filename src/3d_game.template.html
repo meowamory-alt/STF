@@ -2829,7 +2829,7 @@ const game = {
   legos: [],
   weather: { active: null, timer: 0, nextIn: 24, windAmt: 0, rainPuddle: 0, lightning: 0 },
   winOpenProg: 0, lightFade: 1, fridgeProg: 0,
-  cat: { state: 'SLEEPING', timer: 10, x: -4.35, y: 0.16, z: 0.72, boops: 0, plugTimer: 0, kbTimer: 0, heatWarned: false },
+  cat: { state: 'SLEEPING', timer: 10, x: -3.28, y: 0.09, z: -1.10, boops: 0, plugTimer: 0, kbTimer: 0, heatWarned: false },
   sis: { active: false, state: 'OUTSIDE', timer: 90, x: 3.7, z: 1.35, targetX: 2.2, targetZ: -1.25, speed: 1.85, phoneTimer: 0, shooCount: 0, talk: '' },
   openModal: null
 };
@@ -3968,9 +3968,9 @@ scene.add(nsG); addCollider(-2.90,-3.48,0.56,0.48);
 tagObj(nsG, 'lamp', () => `E / Click: Bedside Lamp (${game.lampOn?'OFF':'ON'})`);
 
 const cbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46,0.11,10,24), new THREE.MeshStandardMaterial({ color:'#0284c7' }));
-cbRing.rotation.x = Math.PI/2; cbRing.position.set(-4.35,0.11,0.72); scene.add(cbRing);
+cbRing.rotation.x = Math.PI/2; cbRing.position.set(-3.28,0.11,-1.10); scene.add(cbRing);
 const cbPad = new THREE.Mesh(new THREE.CylinderGeometry(0.40,0.42,0.09,20), new THREE.MeshStandardMaterial({ color:'#38bdf8' }));
-cbPad.position.set(-4.35,0.045,0.72); scene.add(cbPad);
+cbPad.position.set(-3.28,0.045,-1.10); scene.add(cbPad);
 
 addBox(1.65,0.07,0.30,new THREE.MeshStandardMaterial({ color:'#5c4028' }),-4.35,2.48,-3.86);
 ['#ef4444','#38bdf8','#22c55e','#f59e0b','#a855f7'].forEach((c,i)=>addBox(0.11,0.30,0.20,new THREE.MeshStandardMaterial({ color:c }),-4.92+i*0.13,2.66,-3.86));
@@ -5219,50 +5219,69 @@ controllerWire.visible = false;
 scene.add(controllerWire);
 
 // ---------------- 3D CHARACTERS: CAT, SISTER, GF, DRONE ----------------
-// Orange Cat (smooth round/oval 2D-faithful silhouette, cute eyes, no legs except tinkering front paws at multiplug)
+// Milky warmish white wooly Cat (smooth round/oval silhouette, cute eyes, soft fleece texture)
+function drawWoolyFleece(g, w, h, tuftCount) {
+  for (let i = 0; i < tuftCount; i++) {
+    const px = ((i * 79 + (i % 7) * 19) % w);
+    const py = ((i * 47 + (i % 5) * 23) % h);
+    const r = 3.5 + (i % 4) * 1.8;
+    const isLight = i % 3 !== 0;
+    const gr = g.createRadialGradient(px - r * 0.2, py - r * 0.2, r * 0.1, px, py, r);
+    gr.addColorStop(0, isLight ? 'rgba(255,253,248,0.28)' : 'rgba(229,216,196,0.20)');
+    gr.addColorStop(1, 'rgba(246,238,224,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(px, py, r, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function makeCatWoolBumpTexture(w = 256, h = 256, repeatX = 2, repeatY = 2) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1200; i++) {
+    const px = (i * 73 + (i % 11) * 13) % w;
+    const py = (i * 53 + (i % 7) * 17) % h;
+    const r = 2.4 + (i % 4) * 1.3;
+    const gr = g.createRadialGradient(px - r * 0.22, py - r * 0.22, 0.4, px, py, r);
+    gr.addColorStop(0, i % 2 === 0 ? '#dcdcdc' : '#b8b8b8');
+    gr.addColorStop(0.65, '#868686');
+    gr.addColorStop(1, '#5a5a5a');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(px, py, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
 function makeCatBodyTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#f97316';
+  g.fillStyle = '#f6efe3';
   g.fillRect(0, 0, 512, 256);
-  // Subtle fur grain
-  for (let i = 0; i < 720; i++) {
-    g.fillStyle = i % 2 === 0 ? 'rgba(255,237,213,0.08)' : 'rgba(154,52,18,0.08)';
-    g.fillRect((i * 73) % 512, (i * 41) % 256, 8, 2);
-  }
-  // Soft cream underbelly band (bottom of sphere UV)
-  const bellyG = g.createLinearGradient(0, 182, 0, 256);
-  bellyG.addColorStop(0, 'rgba(254,215,170,0)');
-  bellyG.addColorStop(0.55, 'rgba(254,215,170,0.85)');
-  bellyG.addColorStop(1, '#fed7aa');
+  // Gentle warm cream dorsal warmth
+  const dorsalG = g.createLinearGradient(0, 0, 0, 145);
+  dorsalG.addColorStop(0, 'rgba(238,225,204,0.55)');
+  dorsalG.addColorStop(1, 'rgba(246,239,227,0)');
+  g.fillStyle = dorsalG;
+  g.fillRect(0, 0, 512, 145);
+  // Wooly fleece puffs & subtle cream tufts
+  drawWoolyFleece(g, 512, 256, 1300);
+  // Extra soft milky-ivory underbelly band
+  const bellyG = g.createLinearGradient(0, 180, 0, 256);
+  bellyG.addColorStop(0, 'rgba(253,249,242,0)');
+  bellyG.addColorStop(0.55, 'rgba(253,249,242,0.85)');
+  bellyG.addColorStop(1, '#fdf9f2');
   g.fillStyle = bellyG;
-  g.fillRect(0, 182, 512, 74);
+  g.fillRect(0, 180, 512, 76);
 
-  // Soft dorsal spine stripe running back-to-front along top of body
-  g.fillStyle = 'rgba(154, 52, 18, 0.50)';
-  g.fillRect(0, 20, 512, 24);
-
-  // Symmetric tapered tabby stripes wrapping around BOTH sides of the body
-  // SphereGeometry U mapping: u=128 (+Z front), u=256 (+X left flank), u=384 (-Z rear), u=0/512 (-X right flank)
-  g.fillStyle = 'rgba(194, 65, 12, 0.78)';
-  const drawFlankStripe = (ux, tilt, h = 64, w = 15) => {
-    g.save();
-    g.translate(ux, 108);
-    g.rotate(tilt);
-    g.beginPath();
-    g.ellipse(0, 0, w, h, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  };
-  // Mirror offsets symmetrically around front (+Z = 128) so both left and right sides match
-  [66, 102, 138, 174].forEach((offsetFromFront, idx) => {
-    const h = idx === 1 || idx === 2 ? 68 : 58;
-    const w = 14 + (idx % 2) * 3;
-    // Left flank (+X side: 128 -> 256 -> 384)
-    drawFlankStripe((128 + offsetFromFront) % 512, 0.14, h, w);
-    // Right flank (-X side: 128 -> 0/512 -> 384)
-    drawFlankStripe((128 - offsetFromFront + 512) % 512, -0.14, h, w);
-  });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -5271,36 +5290,9 @@ function makeCatBodyTexture() {
 function makeCatHeadTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#f97316';
+  g.fillStyle = '#f7f0e4';
   g.fillRect(0, 0, 256, 256);
-  // Subtle fur grain
-  for (let i = 0; i < 240; i++) {
-    g.fillStyle = i % 2 === 0 ? 'rgba(255,237,213,0.07)' : 'rgba(154,52,18,0.07)';
-    g.fillRect((i * 59) % 256, (i * 37) % 256, 6, 2);
-  }
-  // Tabby forehead "M" / crown markings + symmetric side cheek stripes
-  g.strokeStyle = 'rgba(194, 65, 12, 0.78)';
-  g.lineWidth = 7;
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  [64, 192].forEach(cx => {
-    g.beginPath();
-    g.moveTo(cx - 18, 76);
-    g.lineTo(cx - 10, 56);
-    g.lineTo(cx, 72);
-    g.lineTo(cx + 10, 56);
-    g.lineTo(cx + 18, 76);
-    g.stroke();
-  });
-  // Symmetric cheek tabby ticks on left (128) and right (0/256)
-  [0, 128, 256].forEach(sx => {
-    [118, 138].forEach(sy => {
-      g.beginPath();
-      g.moveTo(sx - 18, sy);
-      g.lineTo(sx + 18, sy + (sy === 118 ? -4 : 4));
-      g.stroke();
-    });
-  });
+  drawWoolyFleece(g, 256, 256, 620);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -5309,27 +5301,26 @@ function makeCatHeadTexture() {
 function makeCatTailTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = '#f97316';
+  g.fillStyle = '#f5ede0';
   g.fillRect(0, 0, 256, 64);
-  g.fillStyle = '#c2410c';
-  for (let x = 22; x < 230; x += 36) {
-    g.fillRect(x, 0, 14, 64);
-  }
+  drawWoolyFleece(g, 256, 64, 240);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 const catG = new THREE.Group();
-const catFur = new THREE.MeshStandardMaterial({ map: makeCatBodyTexture(), roughness:0.78 });
-const catHeadFur = new THREE.MeshStandardMaterial({ map: makeCatHeadTexture(), roughness:0.78 });
-const catTailFur = new THREE.MeshStandardMaterial({ map: makeCatTailTexture(), roughness:0.80 });
-const catStripeMat = new THREE.MeshStandardMaterial({ color:'#ea580c', roughness:0.82 });
-const catDarkMat = new THREE.MeshStandardMaterial({ color:'#c2410c', roughness:0.85 });
-const catBelly = new THREE.MeshStandardMaterial({ color:'#fed7aa', roughness:0.88 });
+const catWoolBump = makeCatWoolBumpTexture(256, 256, 2.5, 2.0);
+const catWoolBumpSmall = makeCatWoolBumpTexture(256, 256, 1.5, 1.5);
+const catFur = new THREE.MeshPhysicalMaterial({ map: makeCatBodyTexture(), bumpMap: catWoolBump, bumpScale: 0.013, roughness: 0.94, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.88, sheenColor: '#fffaf0' });
+const catHeadFur = new THREE.MeshPhysicalMaterial({ map: makeCatHeadTexture(), bumpMap: catWoolBumpSmall, bumpScale: 0.011, roughness: 0.94, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.88, sheenColor: '#fffaf0' });
+const catTailFur = new THREE.MeshPhysicalMaterial({ map: makeCatTailTexture(), bumpMap: catWoolBumpSmall, bumpScale: 0.011, roughness: 0.94, metalness: 0.0, sheen: 0.42, sheenRoughness: 0.88, sheenColor: '#fffaf0' });
+const catStripeMat = new THREE.MeshPhysicalMaterial({ color: '#f3eadb', bumpMap: catWoolBumpSmall, bumpScale: 0.009, roughness: 0.93, metalness: 0.0, sheen: 0.35, sheenRoughness: 0.9, sheenColor: '#fffaf0' });
+const catDarkMat = new THREE.MeshPhysicalMaterial({ color: '#efe4d2', bumpMap: catWoolBumpSmall, bumpScale: 0.009, roughness: 0.93, metalness: 0.0, sheen: 0.35, sheenRoughness: 0.9, sheenColor: '#fffaf0' });
+const catBelly = new THREE.MeshPhysicalMaterial({ color: '#fdf9f2', bumpMap: catWoolBumpSmall, bumpScale: 0.008, roughness: 0.95, metalness: 0.0, sheen: 0.40, sheenRoughness: 0.9, sheenColor: '#ffffff' });
 const catPinkMat = new THREE.MeshStandardMaterial({ color:'#fbcfe8', roughness:0.72 });
 const catNoseMat = new THREE.MeshStandardMaterial({ color:'#f472b6', roughness:0.45 });
-const catWhiskerMat = new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true, opacity:0.82 });
+const catWhiskerMat = new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true, opacity:0.88 });
 
 // 1. Smooth oval loaf body (no legs, tabby texture instead of 3D rings)
 const catBodyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), catFur);
@@ -5449,7 +5440,7 @@ function updateCatEyes3d(mode) {
   ctx.clearRect(0, 0, 256, 256);
 
   if (mode === 'sleep') {
-    ctx.strokeStyle = '#7c2d12';
+    ctx.strokeStyle = '#5c4333';
     ctx.lineWidth = 22;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -5469,7 +5460,7 @@ function updateCatEyes3d(mode) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(118, 118, 6, 0, Math.PI * 2); ctx.fill();
   } else {
-    ctx.fillStyle = '#7c2d12';
+    ctx.fillStyle = '#5c4333';
     ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
 
     const irisG = ctx.createRadialGradient(128, 118, 16, 128, 128, 112);
@@ -6315,7 +6306,7 @@ function startRun(mode) {
   game.boxes.forEach(b => { untagObj(b.mesh); scene.remove(b.mesh); }); game.boxes = [];
   game.legos.forEach(l => { untagObj(l.mesh); scene.remove(l.mesh); }); game.legos = [];
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
-  game.cat = { state:'SLEEPING', timer:10, x:-4.35, y:0.16, z:0.72, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
+  game.cat = { state:'SLEEPING', timer:10, x:-3.28, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
   game.sis = { active:false, state:'OUTSIDE', timer:90, x:3.45, z:1.35, targetX:2.32, targetZ:-1.25, speed:1.85 };
   sisG.visible = false; gfG.visible = false; rainLines.visible = false; droneG.visible = false;
   catPanicEyes.visible = false; catShadesG.visible = false; catTinkerPaws.visible = false;
@@ -6330,8 +6321,8 @@ function startRun(mode) {
   phoneG.rotation.set(0, 0, 0);
   phoneG.visible = true;
   Object.assign(actorAnimState, {
-    catInit: false, catPrevX: -4.35, catPrevZ: 0.72, catYaw: 0,
-    catJumpStartY: 0.09, catPrevJumpRef: null,
+    catInit: false, catPrevX: -3.28, catPrevZ: -1.10, catYaw: 0,
+    catJumpStartY: 0.09, catJumpDestY: 0.09, catPrevJumpRef: null,
     sisInit: false, sisPrevX: 3.55, sisPrevZ: 1.35, sisYaw: -Math.PI * 0.5,
     sisWalkPhase: 0, gfWalkPhase: 0
   });
@@ -7690,10 +7681,11 @@ function syncStoreObjectsTo3d() {
 
 const actorAnimState = {
   catInit: false,
-  catPrevX: -4.35,
-  catPrevZ: 0.72,
+  catPrevX: -3.28,
+  catPrevZ: -1.10,
   catYaw: 0,
   catJumpStartY: 0.09,
+  catJumpDestY: 0.09,
   catPrevJumpRef: null,
   sisInit: false,
   sisPrevX: 3.55,
@@ -7708,18 +7700,19 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
-  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.11;
+  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.118;
   if (state === 'SLEEPING') {
-    if (spotIdx === 2) return 1.11;
+    if (spotIdx === 2) return 1.118;
     if (spotIdx === 1) return 0.57;
     return 0.09;
   }
   if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + (PC_H + 0.04) * PC_SCALE;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.07;
   if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
-  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
+  if (Math.abs(wx + 1.24) <= 0.46 && Math.abs(wz + 4.46) <= 0.32) return 1.118;
+  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.09;
   if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
-  if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
+  if (Math.hypot(wx + 3.28, wz + 1.10) <= 0.65) return 0.09;
   return 0.0;
 }
 
@@ -7730,7 +7723,7 @@ function lerpAngle(a, b, alpha) {
 }
 
 function updateActorVisuals3d(t, dt) {
-  // 1. Existing 3D Orange Cat: simple floating walk, 2D parabolic jump arc, squash/wobble, wet shake, Chad shades
+  // 1. Existing 3D Cat: simple floating walk, 2D parabolic jump arc, squash/wobble, wet shake, Chad shades
   if (window.cat) {
     const isChadKick = cat.state === 'CHAD_KICK';
     if (!actorAnimState.catInit) {
@@ -7754,11 +7747,15 @@ function updateActorVisuals3d(t, dt) {
           ? bridge3d.roomToWorld(cat.jumpStartX, cat.jumpStartY)
           : { x: game.cat.x, z: game.cat.z };
         actorAnimState.catJumpStartY = getCatSurfaceHeightAtPoint(startW.x, startW.z, 'PATHING', cat.spotIndex);
+        const destInitW = bridge3d.roomToWorld(currentWp.x, currentWp.y);
+        const finalHintInit = (wpIdx === cat.waypoints.length - 1) ? cat.pathNextState : 'PATHING';
+        actorAnimState.catJumpDestY = getCatSurfaceHeightAtPoint(destInitW.x, destInitW.z, finalHintInit, cat.spotIndex);
       }
       if (currentWp.isJump && cat.jumpDuration > 0) {
         const destW = bridge3d.roomToWorld(currentWp.x, currentWp.y);
         const finalHint = (wpIdx === cat.waypoints.length - 1) ? cat.pathNextState : 'PATHING';
         const destY = getCatSurfaceHeightAtPoint(destW.x, destW.z, finalHint, cat.spotIndex);
+        actorAnimState.catJumpDestY = destY;
         const jp = Math.max(0, Math.min(1, cat.jumpTimer / cat.jumpDuration));
         baseY = actorAnimState.catJumpStartY + (destY - actorAnimState.catJumpStartY) * jp;
       } else {
@@ -7768,7 +7765,9 @@ function updateActorVisuals3d(t, dt) {
       actorAnimState.catPrevJumpRef = null;
     }
 
-    const arcLift = cat.jumpArc ? (-cat.jumpArc / 36) * 0.52 : 0;
+    const jumpElev = Math.abs((actorAnimState.catJumpDestY || 0) - actorAnimState.catJumpStartY);
+    const peakArc = jumpElev > 0.6 ? 0.72 : 0.52;
+    const arcLift = cat.jumpArc ? (-cat.jumpArc / 36) * peakArc : 0;
     const isWalkingFloor = cat.state === 'PATHING' && !cat.isJumping && moveDist > 0.001;
     const floatBob = isWalkingFloor ? (0.045 + Math.abs(Math.sin(t * 11.5)) * 0.048) : 0;
     let chadKickY = 0;
@@ -7999,8 +7998,18 @@ function updateActorVisuals3d(t, dt) {
 function syncSourceActorsTo3d() {
   if (window.cat) {
     const point = bridge3d.roomToWorld(cat.x, cat.y);
+    const inBayWindowX = point.x >= -2.85 && point.x <= -0.45;
+    const allowBayZ = inBayWindowX && (
+      cat.isJumping ||
+      cat.spotIndex === 2 ||
+      cat.state === 'SLEEPING' ||
+      cat.state === 'CHAD_PREP' ||
+      cat.state === 'CHAD_KICK' ||
+      cat.state === 'CHAD_SMUG'
+    );
+    const minCatZ = allowBayZ ? -4.72 : -3.82;
     game.cat.x = Math.max(-5.1, Math.min(5.1, point.x));
-    game.cat.z = Math.max(-3.82, Math.min(3.45, point.z));
+    game.cat.z = Math.max(minCatZ, Math.min(3.45, point.z));
     game.cat.state = cat.state;
     game.cat.boops = cat.casingBoops;
     catG.visible = cat.state !== 'OFFSCREEN' && cat.state !== 'LEAVING';

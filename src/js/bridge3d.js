@@ -124,14 +124,15 @@
       bedSide: [-2.85, 0.15],
       bedClear: [-2.85, 0.72],
       leftWall: [-4.95, 0.72],
-      multiplug: [-0.88, -3.02]
+      multiplug: [-0.88, -3.02],
+      windowFront: [-1.24, -3.20]
     };
     for (const [key, [x, z]] of Object.entries(points)) {
       const point = worldToRoom(x, z);
       NAV[key] = point;
     }
     NAV.laneY = worldToRoom(0, 0.15).y;
-    NAV.couchLaneY = worldToRoom(-4.35, 0.72).y;
+    NAV.couchLaneY = worldToRoom(-3.28, -1.10).y;
 
     // Align 2D POS anchors to the actual 3D room layout so cat, sister, and GF navigate accurately in 3D
     setRectPos('window', -3.00, -4.96, -0.30, -4.00);
@@ -146,7 +147,7 @@
     setRectPos('acRemote', 1.87, -2.61, 2.01, -2.31);
     setRectPos('surgeOutlet', -1.02, -3.56, -0.74, -3.00);
     setRectPos('door', 3.55, 0.71, 4.08, 1.99);
-    setRectPos('catCouch', -4.75, 0.32, -3.95, 1.12);
+    setRectPos('catCouch', -3.68, -1.50, -2.88, -0.70);
     setPointPos('catPillow', -4.71, -3.46);
     setPointPos('catWindow', -1.24, -4.46);
     setPointPos('catStareDesk', -0.18, -2.36);
