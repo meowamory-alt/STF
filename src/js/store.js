@@ -1514,7 +1514,8 @@ class StoreManager {
   }
 
   maxBuildPc() {
-    if (!window.DEV_MODE || gameState.isPaused || gameState.isGameOver) return;
+    const allowDev = !!window.DEV_MODE || !!(window.DEV_OPTIONS && window.DEV_OPTIONS.instantStore);
+    if (!allowDev || gameState.isPaused || gameState.isGameOver) return;
 
     this.pcBuild = {
       mobo: 'mobo_flagship',

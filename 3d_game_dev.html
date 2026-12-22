@@ -6459,6 +6459,7 @@ function animate() {
         powerState.totalMoney = game.bal;
       }
       sisG.visible = false;
+      syncStoreObjectsTo3d();
       syncRightDockUI();
     } else {
       bridge3d.updateWorld(dt);
