@@ -75621,22 +75621,35 @@ function createShowcasePC(THREE, opts = {}) {
   const pcGroup = new THREE.Group();
   pcGroup.rotation.y = -Math.PI / 2;
 
-  addBox(PC_W, 0.06, TOTAL_D, caseMat, 0, PC_H / 2 - 0.03, CASE_CZ, pcGroup);
-  addBox(PC_W, 0.06, TOTAL_D, caseMat, 0, -PC_H / 2 + 0.03, CASE_CZ, pcGroup);
-  addBox(0.06, PC_H, TOTAL_D, caseMat, -PC_W / 2 + 0.03, 0, CASE_CZ, pcGroup);
-  addBox(0.042, PC_H, 0.26, caseMat, PC_W / 2 - 0.021, 0, -0.45, pcGroup);
-  addBox(0.022, PC_H, 0.022, caseMat, PC_W / 2 - 0.011, 0, GLASS_Z - 0.011, pcGroup);
-  addBox(PC_W - 0.10, PC_H - 0.10, 0.04, new THREE.MeshStandardMaterial({ color: '#0a0f18', roughness: 0.72, metalness: 0.25 }), 0, 0, TRAY_Z + 0.02, pcGroup);
-  addBox(PC_W - 0.04, PC_H - 0.06, 0.026, caseMat, 0, 0, REAR_Z + 0.013, pcGroup);
+  const shellMeshes = [];
+  const addCaseBox = (w, h, d, mat, x, y, z, cast = true, recv = true) => {
+    const m = addBox(w, h, d, mat, x, y, z, pcGroup, cast, recv);
+    shellMeshes.push(m);
+    return m;
+  };
+  addCaseBox(PC_W, 0.06, TOTAL_D, caseMat, 0, PC_H / 2 - 0.03, CASE_CZ);
+  addCaseBox(PC_W, 0.06, TOTAL_D, caseMat, 0, -PC_H / 2 + 0.03, CASE_CZ);
+  addCaseBox(0.06, PC_H, TOTAL_D, caseMat, -PC_W / 2 + 0.03, 0, CASE_CZ);
+  addCaseBox(0.042, PC_H, 0.26, caseMat, PC_W / 2 - 0.021, 0, -0.45);
+  addCaseBox(0.022, PC_H, 0.022, caseMat, PC_W / 2 - 0.011, 0, GLASS_Z - 0.011);
+  addCaseBox(PC_W - 0.10, PC_H - 0.10, 0.04, new THREE.MeshStandardMaterial({ color: '#0a0f18', roughness: 0.78, metalness: 0.15 }), 0, 0, TRAY_Z + 0.02);
+  addCaseBox(PC_W - 0.04, PC_H - 0.06, 0.026, caseMat, 0, 0, REAR_Z + 0.013);
+  // Subtle physical top-front RGB control button & LED ring
+  const rgbBtnMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.35 });
+  const rgbBtnLedMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+  const rgbBtnBase = addCaseBox(0.085, 0.018, 0.085, rgbBtnMat, PC_W / 2 - 0.14, PC_H / 2 + 0.008, GLASS_Z - 0.14, false, false);
+  const rgbBtnRing = addBox(0.056, 0.020, 0.056, rgbBtnLedMat, PC_W / 2 - 0.14, PC_H / 2 + 0.009, GLASS_Z - 0.14, pcGroup, false, false);
+  shellMeshes.push(rgbBtnRing);
 
   // Outward mesh grilles behind side-front intake fans (f0–f2) & PSU intake
   const sideFanMeshOuter = new THREE.Mesh(
     new THREE.PlaneGeometry(0.38, 1.12),
-    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.55, metalness: 0.45, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   sideFanMeshOuter.rotation.y = Math.PI;
   sideFanMeshOuter.position.set(0.62, 0, REAR_Z - 0.002);
   pcGroup.add(sideFanMeshOuter);
+  shellMeshes.push(sideFanMeshOuter);
   addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62,  0.568, REAR_Z - 0.004, pcGroup, false, false);
   addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62, -0.568, REAR_Z - 0.004, pcGroup, false, false);
   addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.422, 0, REAR_Z - 0.004, pcGroup, false, false);
@@ -75644,11 +75657,12 @@ function createShowcasePC(THREE, opts = {}) {
 
   const psuSideMeshOuter = new THREE.Mesh(
     new THREE.PlaneGeometry(0.40, 0.30),
-    new THREE.MeshStandardMaterial({ map: psuVentTex, roughness: 0.55, metalness: 0.45, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: psuVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   psuSideMeshOuter.rotation.y = Math.PI;
   psuSideMeshOuter.position.set(-0.56, -0.44, REAR_Z - 0.002);
   pcGroup.add(psuSideMeshOuter);
+  shellMeshes.push(psuSideMeshOuter);
 
   // Small rubber wire pass-through holes
   const drawWireHole = (hx, hy, hw, hh) => {
@@ -76205,41 +76219,78 @@ function createShowcasePC(THREE, opts = {}) {
     frontGlass.visible = !!visible;
   }
 
-  function updateAnimation(dt, t, pcOn = true, rgbMode = 'wave', rgbColors = null) {
-    const palette = rgbColors || { cyan: '#22d3ee', purple: '#a855f7', red: '#ef4444', white: '#f8fafc' };
+  function updateAnimation(dt, t, pcOn = true, rgbMode = 'wave', rgbColors = null, rgbOpts = null) {
+    const palette = rgbColors || {
+      cyan: '#22d3ee', purple: '#a855f7', red: '#ef4444', white: '#fde68a',
+      warm: '#f59e0b', peach: '#fb7185', green: '#10b981', blue: '#3b82f6'
+    };
+    const brightness = (rgbOpts && typeof rgbOpts.brightness === 'number')
+      ? Math.max(0, Math.min(1, rgbOpts.brightness)) : 1.0;
+    const isRgbActive = pcOn && rgbMode !== 'off' && brightness > 0.005;
     if (pcOn) {
       for (const f of spinningFans) f.hub.rotation.z += dt * f.speed;
     }
+
+    const dualA = new THREE.Color((rgbOpts && rgbOpts.dualA) || '#22d3ee');
+    const dualB = new THREE.Color((rgbOpts && rgbOpts.dualB) || '#a855f7');
+    const breathWave = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.0));
+    const emberWave = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 5.2 + Math.sin(t * 2.3)));
+    const tmpCol = new THREE.Color();
+    const tmpEm = new THREE.Color();
+
+    const evalRgbColor = (offset, outCol) => {
+      if (rgbMode === 'wave') {
+        const hue = ((t * 0.22 + offset * 0.14) % 1 + 1) % 1;
+        outCol.setHSL(hue, 0.86, 0.54);
+      } else if (rgbMode === 'breathe') {
+        outCol.copy(dualA).lerp(dualB, 0.5 + 0.5 * Math.sin(t * 0.75));
+      } else if (rgbMode === 'dual') {
+        const mix = 0.5 + 0.5 * Math.sin(offset * 1.15 + t * 0.9);
+        outCol.copy(dualA).lerp(dualB, mix);
+      } else if (rgbMode === 'ember') {
+        const h = 0.035 + 0.04 * (0.5 + 0.5 * Math.sin(t * 2.7 + offset));
+        outCol.setHSL(h, 0.92, 0.50);
+      } else {
+        const hex = palette[rgbMode] || (String(rgbMode).startsWith('#') ? rgbMode : '#22d3ee');
+        outCol.set(hex);
+      }
+      return outCol;
+    };
+
+    const modeGain = rgbMode === 'breathe' ? breathWave : (rgbMode === 'ember' ? emberWave : 1.0);
+    const effBright = isRgbActive ? (brightness * modeGain) : 0;
+
     for (const r of rgbMats) {
-      if (!pcOn || rgbMode === 'off') {
+      if (!isRgbActive) {
         r.mat.color.set('#1e293b');
         if (r.mat.emissive) r.mat.emissive.set('#000000');
-      } else if (rgbMode === 'wave') {
-        const hue = ((t * 0.28 + r.off * 0.15) % 1 + 1) % 1;
-        r.mat.color.setHSL(hue, 0.92, 0.58);
-        if (r.mat.emissive) r.mat.emissive.setHSL(hue, 0.92, 0.45);
       } else {
-        const hex = palette[rgbMode] || '#22d3ee';
-        r.mat.color.set(hex);
-        if (r.mat.emissive) r.mat.emissive.set(hex);
+        evalRgbColor(r.off || 0, tmpCol);
+        r.mat.color.copy(tmpCol).multiplyScalar(0.32 + 0.68 * effBright);
+        if (r.mat.emissive) {
+          tmpEm.copy(tmpCol).multiplyScalar(effBright * 0.85);
+          r.mat.emissive.copy(tmpEm);
+        }
       }
     }
-    const hasAnyRgb = rgbMats.length > 0;
-    if (hasAnyRgb && pcOn && rgbMode !== 'off') {
-      const rgbFactor = Math.min(1.0, 0.35 + (rgbMats.length / 18) * 0.65);
-      const ambientBoost = hasUnderglow ? 1.18 : 1.0;
-      chamberLight.intensity = (4.0 * rgbFactor) * ambientBoost;
-      underglowLight.intensity = (4.6 * rgbFactor) * ambientBoost;
-      if (rgbMode === 'wave') {
-        const hSpill = ((t * 0.22 + 0.62) % 1 + 1) % 1;
-        const hInner = ((t * 0.22 + 0.14) % 1 + 1) % 1;
-        underglowLight.color.setHSL(hSpill, 0.88, 0.56);
-        chamberLight.color.setHSL(hInner, 0.88, 0.58);
+
+    if (rgbBtnLedMat) {
+      if (!isRgbActive) {
+        rgbBtnLedMat.color.set('#0f172a');
       } else {
-        const hex = palette[rgbMode] || '#22d3ee';
-        underglowLight.color.set(hex);
-        chamberLight.color.set(hex);
+        evalRgbColor(0, tmpCol);
+        rgbBtnLedMat.color.copy(tmpCol).multiplyScalar(0.45 + 0.55 * effBright);
       }
+    }
+
+    const hasAnyRgb = rgbMats.length > 0;
+    if (hasAnyRgb && isRgbActive) {
+      const rgbFactor = Math.min(1.0, 0.38 + (rgbMats.length / 18) * 0.62);
+      const ambientBoost = hasUnderglow ? 1.15 : 1.0;
+      chamberLight.intensity = (3.8 * rgbFactor) * ambientBoost * effBright;
+      underglowLight.intensity = (4.2 * rgbFactor) * ambientBoost * effBright;
+      chamberLight.color.copy(evalRgbColor(0.8, tmpCol));
+      underglowLight.color.copy(evalRgbColor(3.6, tmpEm));
     } else {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
@@ -76248,6 +76299,7 @@ function createShowcasePC(THREE, opts = {}) {
 
   return {
     group: pcGroup,
+    shellMeshes,
     sideGlass,
     frontGlass,
     heatGlowMat,
@@ -76255,6 +76307,7 @@ function createShowcasePC(THREE, opts = {}) {
     rgbMats,
     chamberLight,
     underglowLight,
+    rgbBtnLedMat,
     rebuild,
     setGlassVisible,
     updateAnimation,
@@ -76894,7 +76947,7 @@ renderer.setSize(initW, initH);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.24;
+renderer.toneMappingExposure = 1.12;
 renderer.domElement.id = 'game3DCanvas';
 document.getElementById('game3DCanvas').replaceWith(renderer.domElement);
 
@@ -76912,15 +76965,97 @@ function makeWoodFloorTexture(baseHex) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 512, 512);
   for (let r = 0; r < 8; r++) {
-    g.fillStyle = `rgba(${r%2?0:255},${r%2?0:255},${r%2?0:255},0.035)`; g.fillRect(0, r*64, 512, 64);
-    g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(0, r*64, 512, 3);
+    g.fillStyle = `rgba(${r%2?0:255},${r%2?0:255},${r%2?0:255},${r%2?0.055:0.032})`;
+    g.fillRect(0, r*64, 512, 64);
+    for (let s = 0; s < 14; s++) {
+      g.fillStyle = s % 2 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.025)';
+      g.fillRect(0, r*64 + ((s * 19 + r * 7) % 62), 512, 1 + (s % 2));
+    }
+    g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(0, r*64, 512, 3);
     for (let x = (r%2)*128; x < 512; x += 256) g.fillRect(x, r*64, 2, 64);
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function makeWoodFloorBump() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#909090'; g.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 8; r++) {
+    for (let s = 0; s < 18; s++) {
+      const v = 128 + ((s * 37 + r * 13) % 44) - 22;
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(0, r*32 + ((s * 11 + r * 5) % 30), 256, 2);
+    }
+    g.fillStyle = '#303030'; g.fillRect(0, r*32, 256, 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t;
+}
+function makePlasterTexture(baseHex, repX = 4, repY = 2) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 256, 256);
+  // Subtle organic painted drywall mottling & micro-stipple (matte, not flat plastic)
+  for (let i = 0; i < 42; i++) {
+    const px = (i * 73) % 256, py = (i * 137) % 256, rad = 28 + (i % 5) * 14;
+    const gr = g.createRadialGradient(px, py, 2, px, py, rad);
+    gr.addColorStop(0, i % 2 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = (i * 97 + (i * i) % 13) % 256, y = (i * 53 + (i * 7) % 29) % 256;
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.045)';
+    g.fillRect(x, y, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makePlasterBump(repX = 4, repY = 2) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4800; i++) {
+    const x = (i * 89 + (i * 17) % 23) % 256, y = (i * 61 + (i * 31) % 19) % 256;
+    const v = 104 + (i * 29) % 52;
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(x, y, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY);
+  return t;
+}
+function makeDeskWoodTexture(baseHex) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 65; i++) {
+    const y = (i * 17) % 128;
+    g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.065)';
+    g.fillRect(0, y, 256, 1 + (i % 2));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeFabricTexture(baseHex, repX = 4, repY = 4) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = baseHex; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 4) {
+    g.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.045)';
+    g.fillRect(0, y, 128, 2);
+  }
+  for (let x = 0; x < 128; x += 4) {
+    g.fillStyle = x % 8 === 0 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.035)';
+    g.fillRect(x, 0, 2, 128);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 function makeRugTexture(bg, a1, a2) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
   const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0,0,512,256);
+  for (let y = 0; y < 256; y += 4) {
+    g.fillStyle = y % 8 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.035)';
+    g.fillRect(0, y, 512, 2);
+  }
   g.strokeStyle = a1; g.lineWidth = 8; g.strokeRect(10,10,492,236);
   g.strokeStyle = a1 + '33'; g.lineWidth = 2;
   for (let x = 48; x < 480; x += 48) { g.beginPath(); g.moveTo(x,18); g.lineTo(x,238); g.stroke(); }
@@ -76930,38 +77065,11 @@ function makeRugTexture(bg, a1, a2) {
 }
 function makeBacklightTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 192;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,14,128,96,128);
-  gr.addColorStop(0,'rgba(255,255,255,0.92)');
-  gr.addColorStop(0.32,'rgba(255,255,255,0.52)');
-  gr.addColorStop(0.68,'rgba(255,255,255,0.16)');
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,12,128,96,128);
+  gr.addColorStop(0,'rgba(255,255,255,0.58)');
+  gr.addColorStop(0.45,'rgba(255,255,255,0.22)');
   gr.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0,0,256,192); return new THREE.CanvasTexture(c);
-}
-function makeWallWashTex() {
-  const c = document.createElement('canvas'); c.width = 32; c.height = 128;
-  const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,0,128);
-  gr.addColorStop(0,'rgba(255,255,255,0.72)');
-  gr.addColorStop(0.20,'rgba(255,255,255,0.34)');
-  gr.addColorStop(0.55,'rgba(255,255,255,0.10)');
-  gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0,0,32,128); return new THREE.CanvasTexture(c);
-}
-function makeSoftHaloTex() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,4,64,64,64);
-  gr.addColorStop(0,'rgba(255,255,255,0.78)');
-  gr.addColorStop(0.35,'rgba(255,255,255,0.30)');
-  gr.addColorStop(0.7,'rgba(255,255,255,0.08)');
-  gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
-}
-function makeEdgeGlowTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,0,64);
-  gr.addColorStop(0,'rgba(255,255,255,0.68)');
-  gr.addColorStop(0.35,'rgba(255,255,255,0.28)');
-  gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0,0,256,64); return new THREE.CanvasTexture(c);
 }
 function makeTrimTex(c0, c1, c2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 16;
@@ -76979,6 +77087,7 @@ function makePosterTex(bg, acc, t1, t2) {
 }
 
 // Centralized Lighting Rig — see LIGHTING_GUIDE.md (Budget: <= 12 total lights, 1 shadow caster, 0 shadows on RGB)
+// Active lights: 7 room + 2 PC = 9 / 12 (leaves 3 slots free for future store-bought lights!)
 const LIGHT_RIG = {
   lights: [],
   addPoint(category, color, intensity, distance, decay, x, y, z, allowShadow = false) {
@@ -76993,55 +77102,40 @@ const LIGHT_RIG = {
   },
   applyTheme(th) {
     if (!th) return;
-    coveGlowFrontMat.color.set(th.accent);
-    coveGlowRearMat.color.set(th.accent2);
-    coveWashBackLight.color.set(th.accent);
-    coveWashRoomLight.color.set(th.accent2);
-    deskUnderglowLight.color.set(th.accent);
-    deskEdgeGlowMat.color.set(th.accent);
-    deskBackAmbientMat.color.set(th.accent2);
+    // Gentle hemisphere sky tint reflects the room palette without fake wall stickers
+    hemiLight.color.set('#9fb4e4').lerp(new THREE.Color(th.accent), 0.14);
   }
 };
 
-const hemiLight = new THREE.HemisphereLight('#a9baf0', '#35231b', 0.56);
+const hemiLight = new THREE.HemisphereLight('#9fb4e4', '#3b2a22', 0.48);
 scene.add(hemiLight);
-const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe6c2', 15.0, 19, 1.28, 0, WALL_H - 0.55, 0, true);
-const sconceLight = LIGHT_RIG.addPoint('practical', '#ffcf7d', 6.2, 10.5, 1.35, 4.75, 2.72, -3.50);
-const lampLight = LIGHT_RIG.addPoint('practical', '#ffaa5a', 7.2, 8.5, 1.30, -2.90, 1.08, -3.38);
-const monitorLight = LIGHT_RIG.addPoint('rgb', '#38bdf8', 3.8, 7.0, 1.32, 1.45, 1.58, -2.72);
-const coveWashBackLight = LIGHT_RIG.addPoint('rgb', '#22d3ee', 5.8, 12.5, 1.22, 0, 2.95, -2.45);
-const coveWashRoomLight = LIGHT_RIG.addPoint('rgb', '#a855f7', 5.2, 13.0, 1.22, 0.15, 2.95, 2.30);
-const deskUnderglowLight = LIGHT_RIG.addPoint('rgb', '#22d3ee', 4.8, 6.8, 1.35, 1.75, 0.56, -2.02);
-const moonLight = new THREE.SpotLight('#9ec5fe', 6.8, 14, Math.PI * 0.36, 0.72, 1.15);
+const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe3b8', 16.5, 20, 1.45, 0, WALL_H - 0.55, 0, true);
+const sconceLight = LIGHT_RIG.addPoint('practical', '#ffc970', 5.8, 10.0, 1.45, 4.75, 2.72, -3.50);
+const lampLight = LIGHT_RIG.addPoint('practical', '#ffa652', 7.5, 9.0, 1.42, -2.90, 1.08, -3.38);
+const monitorLight = LIGHT_RIG.addPoint('rgb', '#7dd3fc', 2.8, 6.5, 1.50, 1.45, 1.58, -2.72);
+const moonLight = new THREE.SpotLight('#93c5fd', 6.2, 14, Math.PI * 0.36, 0.72, 1.25);
 moonLight.castShadow = false;
 moonLight.position.set(-1.65, 2.8, -6.5); moonLight.target.position.set(-1.1, 0, -1.2); scene.add(moonLight); scene.add(moonLight.target);
 const lightningLight = LIGHT_RIG.addPoint('weather', '#e0f2fe', 0, 26, 1.0, -1.65, 2.5, -5.0);
 
-const wallMat = new THREE.MeshStandardMaterial({ color: '#101728', roughness: 0.86 });
-const ceilMat = new THREE.MeshStandardMaterial({ color: '#0c1220', roughness: 0.94 });
-const trimMat = new THREE.MeshStandardMaterial({ color: '#1f2940', roughness: 0.82 });
-const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), roughness: 0.62 });
-const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.94 });
-const deskMat = new THREE.MeshStandardMaterial({ color: '#162036', roughness: 0.48, metalness: 0.20 });
-const deskTrimMat = new THREE.MeshBasicMaterial({ map: makeTrimTex('#22d3ee', '#a855f7', '#22d3ee') });
-const coveLedMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
-const coveGlowTex = makeWallWashTex();
-const coveGlowFrontMat = new THREE.MeshBasicMaterial({ map: coveGlowTex, color: '#22d3ee', transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-const coveGlowRearMat = new THREE.MeshBasicMaterial({ map: coveGlowTex, color: '#a855f7', transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-const deskEdgeGlowMat = new THREE.MeshBasicMaterial({ map: makeEdgeGlowTex(), color: '#22d3ee', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-const softHaloTex = makeSoftHaloTex();
-const lampHaloMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#ffaa5a', transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-const sconceHaloMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#ffcf7d', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-const kbGlowMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#38bdf8', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
-const mouseGlowMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#38bdf8', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
-const deskBackAmbientMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color: '#22d3ee', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
-const bedFrameMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.78 });
-const bedBlanketMat = new THREE.MeshStandardMaterial({ color: '#4338ca', roughness: 0.92 });
-const bedHemMat = new THREE.MeshStandardMaterial({ color: '#6366f1', roughness: 0.88 });
-const curtainMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.9, side: THREE.DoubleSide });
-const legMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.55, roughness: 0.45 });
-const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.35 });
-const rodMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.25 });
+const wallBumpTex = makePlasterBump(4, 2);
+const ceilBumpTex = makePlasterBump(4, 3);
+const floorBumpTex = makeWoodFloorBump();
+
+const wallMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#101728', 4, 2), bumpMap: wallBumpTex, bumpScale: 0.014, roughness: 0.96, metalness: 0.0 });
+const ceilMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#0c1220', 4, 3), bumpMap: ceilBumpTex, bumpScale: 0.012, roughness: 0.98, metalness: 0.0 });
+const trimMat = new THREE.MeshStandardMaterial({ map: makePlasterTexture('#1f2940', 3, 1), roughness: 0.88, metalness: 0.0 });
+const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), bumpMap: floorBumpTex, bumpScale: 0.018, roughness: 0.84, metalness: 0.0 });
+const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.98, metalness: 0.0 });
+const deskMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#162036'), roughness: 0.78, metalness: 0.04 });
+const deskTrimMat = new THREE.MeshStandardMaterial({ map: makeTrimTex('#22d3ee', '#a855f7', '#22d3ee'), roughness: 0.65, metalness: 0.05 });
+const bedFrameMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#1e1b4b'), roughness: 0.86, metalness: 0.0 });
+const bedBlanketMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#4338ca', 4, 4), roughness: 0.97, metalness: 0.0 });
+const bedHemMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#6366f1', 3, 1), roughness: 0.96, metalness: 0.0 });
+const curtainMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#1e293b', 2, 4), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+const legMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.35, roughness: 0.68 });
+const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.42, roughness: 0.58 });
+const rodMat = new THREE.MeshStandardMaterial({ color: '#b47b34', metalness: 0.72, roughness: 0.35 });
 
 let interactables = [];
 function tagObj(obj, kind, labelFn, ref = null) {
@@ -77079,20 +77173,6 @@ addBox(11.2, 0.16, 0.08, trimMat, 0, 0.08, -3.96, scene, false, true);
 addBox(11.2, 0.16, 0.08, trimMat, 0, 0.08,  3.96, scene, false, true);
 addBox(0.08, 0.16, 8.0, trimMat, -5.56, 0.08, 0, scene, false, true);
 addBox(0.08, 0.16, 8.0, trimMat,  5.56, 0.08, 0, scene, false, true);
-addBox(10.9, 0.025, 0.03, coveLedMat, 0, WALL_H-0.12, -3.88, scene, false, false);
-addBox(10.9, 0.025, 0.03, coveLedMat, 0, WALL_H-0.12,  3.88, scene, false, false);
-addBox(0.03, 0.025, 7.75, coveLedMat, -5.48, WALL_H-0.12, 0, scene, false, false);
-addBox(0.03, 0.025, 7.75, coveLedMat,  5.48, WALL_H-0.12, 0, scene, false, false);
-// Zero-cost additive cove wall-wash gradients (back wash stops at y=2.71 above window top 2.70)
-const coveWashH = 0.72, coveWashY = WALL_H - 0.12 - coveWashH / 2;
-const cwBack = new THREE.Mesh(new THREE.PlaneGeometry(11.1, coveWashH), coveGlowFrontMat);
-cwBack.position.set(0, coveWashY, -3.965); scene.add(cwBack);
-const cwFront = new THREE.Mesh(new THREE.PlaneGeometry(11.1, coveWashH), coveGlowRearMat);
-cwFront.rotation.y = Math.PI; cwFront.position.set(0, coveWashY, 3.965); scene.add(cwFront);
-const cwLeft = new THREE.Mesh(new THREE.PlaneGeometry(7.9, coveWashH), coveGlowFrontMat);
-cwLeft.rotation.y = Math.PI / 2; cwLeft.position.set(-5.565, coveWashY, 0); scene.add(cwLeft);
-const cwRight = new THREE.Mesh(new THREE.PlaneGeometry(7.9, coveWashH), coveGlowRearMat);
-cwRight.rotation.y = -Math.PI / 2; cwRight.position.set(5.565, coveWashY, 0); scene.add(cwRight);
 
 // Ceiling Fan + Dome
 const cfGroup = new THREE.Group(); cfGroup.position.set(0, WALL_H, 0);
@@ -77128,8 +77208,6 @@ makeSwitch(4.96, 1.26, -3.96, 0);
 makeSwitch(5.55, 1.26, 0.42, -Math.PI/2);
 const sconceBulbMat = new THREE.MeshStandardMaterial({ color:'#fef08a', emissive:'#fde047', emissiveIntensity:2.2 });
 const scb = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.19,0.16,12), sconceBulbMat); scb.position.set(4.90,2.86,-3.86); scene.add(scb);
-const sconceHalo = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), sconceHaloMat);
-sconceHalo.position.set(4.90, 2.84, -3.93); scene.add(sconceHalo);
 
 // Skyline, Moon, Rain, Puddle
 const skyC = document.createElement('canvas'); skyC.width = 256; skyC.height = 256;
@@ -77206,8 +77284,6 @@ const nsG = new THREE.Group(); nsG.position.set(-2.90,0,-3.48);
 addBox(0.56,0.56,0.48,new THREE.MeshStandardMaterial({ color:'#272030' }),0,0.28,0,nsG);
 const lampShadeMat = new THREE.MeshStandardMaterial({ color:'#ffedd5', emissive:'#fb923c', emissiveIntensity:1.5, side:THREE.DoubleSide });
 const lsh = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.18,0.24,14,1,true), lampShadeMat); lsh.position.y = 0.86; nsG.add(lsh);
-const lampHalo = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.45), lampHaloMat);
-lampHalo.position.set(0, 0.92, -0.34); nsG.add(lampHalo);
 scene.add(nsG); addCollider(-2.90,-3.48,0.56,0.48);
 tagObj(nsG, 'lamp', () => `E / Click: Bedside Lamp (${game.lampOn?'OFF':'ON'})`);
 
@@ -77262,12 +77338,6 @@ const thScr = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.30), new THREE.MeshB
 const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(5.55,0.02,2.55), rugMat); rugMesh.position.set(1.92,0.01,-1.65); rugMesh.receiveShadow = true; scene.add(rugMesh);
 addBox(5.10,0.09,1.82,deskMat,1.95,DESK_Y-0.045,-2.92);
 addBox(5.10,0.036,0.025,deskTrimMat,1.95,DESK_Y-0.045,-2.00,scene,false,false);
-// Zero-cost additive desk RGB lip & rug bounce wash (y=0.024 clears rug top y=0.02)
-const deskEdgeGlowLip = new THREE.Mesh(new THREE.PlaneGeometry(5.18, 0.44), deskEdgeGlowMat);
-deskEdgeGlowLip.position.set(1.95, DESK_Y - 0.28, -2.01); scene.add(deskEdgeGlowLip);
-const deskEdgeGlowFloor = new THREE.Mesh(new THREE.PlaneGeometry(5.40, 1.15), deskEdgeGlowMat);
-deskEdgeGlowFloor.rotation.x = -Math.PI / 2;
-deskEdgeGlowFloor.position.set(1.95, 0.024, -1.78); scene.add(deskEdgeGlowFloor);
 [[-0.44,-3.65],[-0.44,-2.18],[4.34,-3.65],[4.34,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
 addCollider(1.95,-2.92,5.10,1.82);
 
@@ -77307,10 +77377,8 @@ const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.105), new THREE.Mes
 acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
-const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.68, depthWrite:false, blending:THREE.AdditiveBlending });
-const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.7), backlightMat); backlightPlane.position.set(1.42, 1.72, -3.935); backlightPlane.visible = false; scene.add(backlightPlane);
-const deskBackAmbientPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.0), deskBackAmbientMat);
-deskBackAmbientPlane.position.set(1.15, 1.58, -3.938); scene.add(deskBackAmbientPlane);
+const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.36, depthWrite:false, blending:THREE.AdditiveBlending });
+const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.72, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
 
 const mmC = document.createElement('canvas'); mmC.width = 320; mmC.height = 192;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC); mmTex.colorSpace = THREE.SRGBColorSpace;
@@ -77604,18 +77672,10 @@ function makeMouseModel() {
 const kbG = makeKeyboardModel();
 kbG.position.set(0.60, DESK_Y + 0.016, -2.46);
 scene.add(kbG);
-const kbGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.56), kbGlowMat);
-kbGlowPlane.rotation.x = -Math.PI / 2;
-kbGlowPlane.position.set(0.60, DESK_Y + 0.0175, -2.46);
-scene.add(kbGlowPlane);
 
 const mouseG = makeMouseModel();
 mouseG.position.set(1.36, DESK_Y + 0.016, -2.46);
 scene.add(mouseG);
-const mouseGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.44), mouseGlowMat);
-mouseGlowPlane.rotation.x = -Math.PI / 2;
-mouseGlowPlane.position.set(1.36, DESK_Y + 0.0175, -2.46);
-scene.add(mouseGlowPlane);
 
 const kbWire = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color:'#1e293b', linewidth:2 }));
 scene.add(kbWire);
@@ -77981,11 +78041,51 @@ function syncMultiplugCords() {
     '#111827', 0.013);
 }
 syncMultiplugCords();
+const PC_RGB_PRESETS = [
+  { id: 'wave',   label: 'Rainbow Wave' },
+  { id: 'breathe',label: 'Warm Breathe' },
+  { id: 'dual',   label: 'Theme Dual' },
+  { id: 'ember',  label: 'Cozy Ember' },
+  { id: 'warm',   label: 'Warm Amber',    hex: '#f59e0b' },
+  { id: 'peach',  label: 'Sunset Peach',  hex: '#fb7185' },
+  { id: 'cyan',   label: 'Ice Cyan',      hex: '#22d3ee' },
+  { id: 'purple', label: 'Cozy Violet',   hex: '#a855f7' },
+  { id: 'green',  label: 'Emerald',       hex: '#10b981' },
+  { id: 'blue',   label: 'Midnight Blue', hex: '#3b82f6' },
+  { id: 'red',    label: 'Crimson',       hex: '#ef4444' },
+  { id: 'white',  label: 'Soft White',    hex: '#fde68a' }
+];
+const pcRgbState = { on: true, presetIdx: 0, brightness: 1.0, lastBrightness: 1.0 };
+const pcRgbHold = { active: false, holding: false, startTime: 0, startX: 0, startY: 0, hitOff: false, source: null };
+function getPcRgbLabel() {
+  const preset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
+  if (!pcRgbState.on) return 'Tap PC Case: Turn RGB ON';
+  return `Tap: RGB ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%) • Hold: Dim/Off`;
+}
+function cyclePcRgbOnTap() {
+  if (!game.pcOn) { toast('Turn on the PC to change RGB!', 'warn'); return; }
+  if (!pcRgbState.on) {
+    pcRgbState.on = true;
+    pcRgbState.brightness = Math.max(0.25, pcRgbState.lastBrightness || 1.0);
+    const preset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
+    sfx.switchClick();
+    toast(`💡 PC RGB ON: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'bonus');
+    return;
+  }
+  pcRgbState.presetIdx = (pcRgbState.presetIdx + 1) % PC_RGB_PRESETS.length;
+  const preset = PC_RGB_PRESETS[pcRgbState.presetIdx];
+  sfx.switchClick();
+  toast(`💡 PC RGB: ${preset.label} (${Math.round(pcRgbState.brightness * 100)}%)`, 'neutral');
+}
+
 const heatGlowMat = showcasePC.heatGlowMat;
 const glassPanel = showcasePC.sideGlass;
 const frontGlassPanel = showcasePC.frontGlass;
 tagObj(glassPanel, 'glass', () => `E / Click: PC Glass (${game.glassOn?'OFF':'ON'})`);
 tagObj(frontGlassPanel, 'glass', () => `E / Click: PC Glass (${game.glassOn?'OFF':'ON'})`);
+if (Array.isArray(showcasePC.shellMeshes)) {
+  showcasePC.shellMeshes.forEach(mesh => tagObj(mesh, 'pcRgb', getPcRgbLabel));
+}
 function rebuildPC() {
   const pb = game.pcBuild;
   backlightPlane.visible = !!(pb.backlight && game.pcOn);
@@ -78749,14 +78849,18 @@ function syncThemeButtons(id = getActiveRoomTheme().id) {
 function applyTheme(id) {
   const th = setRoomTheme(id);
   game.theme = th.id;
-  wallMat.color.set(th.wall); ceilMat.color.set(th.trimTop); trimMat.color.set(th.trim);
+  if (wallMat.map) wallMat.map.dispose(); wallMat.map = makePlasterTexture(th.wall, 4, 2); wallMat.needsUpdate = true;
+  if (ceilMat.map) ceilMat.map.dispose(); ceilMat.map = makePlasterTexture(th.trimTop, 4, 3); ceilMat.needsUpdate = true;
+  if (trimMat.map) trimMat.map.dispose(); trimMat.map = makePlasterTexture(th.trim, 3, 1); trimMat.needsUpdate = true;
   if (floorMat.map) floorMat.map.dispose(); floorMat.map = makeWoodFloorTexture(th.floor); floorMat.needsUpdate = true;
   if (rugMat.map) rugMat.map.dispose(); rugMat.map = makeRugTexture(th.rug, th.accent, th.accent2); rugMat.needsUpdate = true;
-  deskMat.color.set(th.desk);
+  if (deskMat.map) deskMat.map.dispose(); deskMat.map = makeDeskWoodTexture(th.desk); deskMat.needsUpdate = true;
   if (deskTrimMat.map) deskTrimMat.map.dispose(); deskTrimMat.map = makeTrimTex(th.deskTrim0, th.accent, th.deskTrim1); deskTrimMat.needsUpdate = true;
-  coveLedMat.color.set(th.accent);
   LIGHT_RIG.applyTheme(th);
-  bedFrameMat.color.set(th.bed); bedBlanketMat.color.set(th.bedBlanket); bedHemMat.color.set(th.bedHem); curtainMat.color.set(th.curtain);
+  if (bedFrameMat.map) bedFrameMat.map.dispose(); bedFrameMat.map = makeDeskWoodTexture(th.bed); bedFrameMat.needsUpdate = true;
+  if (bedBlanketMat.map) bedBlanketMat.map.dispose(); bedBlanketMat.map = makeFabricTexture(th.bedBlanket, 4, 4); bedBlanketMat.needsUpdate = true;
+  if (bedHemMat.map) bedHemMat.map.dispose(); bedHemMat.map = makeFabricTexture(th.bedHem, 3, 1); bedHemMat.needsUpdate = true;
+  if (curtainMat.map) curtainMat.map.dispose(); curtainMat.map = makeFabricTexture(th.curtain, 2, 4); curtainMat.needsUpdate = true;
   syncThemeButtons(th.id);
 }
 applyTheme(game.theme);
@@ -79007,6 +79111,9 @@ function triggerInteract(kind, ref) {
   } else if (kind === 'glass') {
     if (!game.seated && !isNearRoomPoint(3.18, -2.92, 2.6)) { toast('Walk closer to the PC case!', 'warn'); return; }
     game.glassOn = !game.glassOn; glassPanel.visible = game.glassOn; frontGlassPanel.visible = game.glassOn; sfx.switchClick();
+  } else if (kind === 'pcRgb') {
+    if (!game.seated && !isNearRoomPoint(3.18, -2.92, 2.95)) { toast('Walk closer to the PC case!', 'warn'); return; }
+    cyclePcRgbOnTap();
   } else if (kind === 'monitor' && game.monFallen) {
     if (!game.seated && !isNearRoomPoint(1.52, -3.20, 2.6)) { toast('Walk closer to the monitor!', 'warn'); return; }
     monitorState.isFallen = false; bridge3d.syncSourceTo3d(); sfx.plug(); toast('🖥 Monitor restored upright!', 'bonus');
@@ -79403,6 +79510,12 @@ const keys = {};
 function clearAllKeys() {
   for (const k of Object.keys(keys)) keys[k] = false;
   isDragging = false;
+  if (typeof pcRgbHold !== 'undefined') {
+    pcRgbHold.active = false;
+    pcRgbHold.holding = false;
+    pcRgbHold.hitOff = false;
+    pcRgbHold.source = null;
+  }
 }
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('blur', clearAllKeys);
@@ -79418,6 +79531,46 @@ function updateCursorNdc(e) {
     cursorNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 }
+function finishPcRgbPress(source, movedDist) {
+  if (!pcRgbHold.active || pcRgbHold.source !== source) return false;
+  const wasHolding = pcRgbHold.holding;
+  const hitOff = pcRgbHold.hitOff;
+  pcRgbHold.active = false;
+  pcRgbHold.holding = false;
+  pcRgbHold.hitOff = false;
+  pcRgbHold.source = null;
+  if (wasHolding) {
+    if (!hitOff && pcRgbState.on && pcRgbState.brightness > 0.05) {
+      pcRgbState.lastBrightness = pcRgbState.brightness;
+      toast(`💡 PC RGB Brightness: ${Math.round(pcRgbState.brightness * 100)}%`, 'neutral');
+    }
+    return true;
+  }
+  if (movedDist <= 14 && !game.paused && !game.over) {
+    cyclePcRgbOnTap();
+    return true;
+  }
+  return false;
+}
+function tryStartPcRgbHold(source, clientX, clientY) {
+  if (!game.started || game.paused || game.over) return false;
+  raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
+  const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 4.8 && (!h.object.userData.iLabel || h.object.userData.iLabel() !== ''));
+  if (hits.length && hits[0].object.userData.iKind === 'pcRgb') {
+    if (game.seated || isNearRoomPoint(3.18, -2.92, 2.95)) {
+      pcRgbHold.active = true;
+      pcRgbHold.holding = false;
+      pcRgbHold.hitOff = false;
+      pcRgbHold.startTime = performance.now();
+      pcRgbHold.startX = clientX;
+      pcRgbHold.startY = clientY;
+      pcRgbHold.source = source;
+      return true;
+    }
+  }
+  return false;
+}
+
 window.addEventListener('mousemove', e => {
   updateCursorNdc(e);
   if (isDragging && !game.paused && !game.over &&
@@ -79441,6 +79594,13 @@ window.addEventListener('mousemove', e => {
       }
     }
   }
+  if (pcRgbHold.active && pcRgbHold.source === 'mouse') {
+    if (!pcRgbHold.holding && Math.hypot(e.clientX - pcRgbHold.startX, e.clientY - pcRgbHold.startY) > 16) {
+      pcRgbHold.active = false; pcRgbHold.source = null;
+    } else {
+      return;
+    }
+  }
   if (isLocked) { player.yaw -= e.movementX*0.0022; player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch-e.movementY*0.0022)); }
   else if (isDragging && !didPetThisDrag && !game.paused && !altCursorReleased) {
     player.yaw -= (e.clientX - lastDrag.x)*0.0042;
@@ -79455,11 +79615,18 @@ renderer.domElement.addEventListener('pointerdown', e => {
   didPetThisDrag = false;
   warnedPetTooFar = false;
   lastDrag = downPt = lastPetPt = { x:e.clientX, y:e.clientY };
+  if (e.pointerType !== 'touch') {
+    tryStartPcRgbHold('mouse', e.clientX, e.clientY);
+  }
 });
 window.addEventListener('pointerup', e => {
   if (e.button !== 0) return;
   isDragging = false;
   updateCursorNdc(e);
+  if (e.pointerType !== 'touch' && pcRgbHold.active && pcRgbHold.source === 'mouse') {
+    finishPcRgbPress('mouse', Math.hypot(e.clientX - pcRgbHold.startX, e.clientY - pcRgbHold.startY));
+    return;
+  }
   if (didPetThisDrag) {
     didPetThisDrag = false;
     return;
@@ -79503,6 +79670,7 @@ renderer.domElement.addEventListener('touchstart', e => {
   didTouchPet = false;
   warnedTouchPetTooFar = false;
   updateTouchCursorNdc(touch);
+  tryStartPcRgbHold('touch', touch.clientX, touch.clientY);
 }, { passive: true });
 
 renderer.domElement.addEventListener('touchmove', e => {
@@ -79514,6 +79682,13 @@ renderer.domElement.addEventListener('touchmove', e => {
   if (!touch) return;
   e.preventDefault();
   updateTouchCursorNdc(touch);
+  if (pcRgbHold.active && pcRgbHold.source === 'touch') {
+    if (!pcRgbHold.holding && Math.hypot(touch.clientX - pcRgbHold.startX, touch.clientY - pcRgbHold.startY) > 16) {
+      pcRgbHold.active = false; pcRgbHold.source = null;
+    } else {
+      return;
+    }
+  }
   if (window.cat && cat.state === 'ON_KEYBOARD') {
     const moved = Math.hypot(touch.clientX - lookTouchLast.x, touch.clientY - lookTouchLast.y);
     if (moved > 1.5) {
@@ -79550,8 +79725,12 @@ function endLookTouch(e) {
   }
   if (!touch) return;
   lookTouchId = null;
-  if (didTouchPet) { didTouchPet = false; return; }
   const dist = Math.hypot(touch.clientX - lookTouchStart.x, touch.clientY - lookTouchStart.y);
+  if (pcRgbHold.active && pcRgbHold.source === 'touch') {
+    finishPcRgbPress('touch', dist);
+    return;
+  }
+  if (didTouchPet) { didTouchPet = false; return; }
   const elapsed = performance.now() - lookTouchStart.t;
   if (!game.paused && !game.over && dist <= 14 && elapsed <= 320) {
     updateTouchCursorNdc(touch);
@@ -79980,30 +80159,22 @@ function updatePeripheralVisuals(time) {
   const powered = !(window.powerState && powerState.totalMoney <= 0) && game.pcOn;
   if (kbG.userData && kbG.userData.rgbRimMat) {
     if (peripherals.keyboardPlugged && powered) {
-      kbG.userData.rgbRimMat.color.setHSL(kbHue, 0.88, 0.56);
-      kbG.userData.rgbGlowMat.color.setHSL((kbHue + 0.08) % 1, 0.84, 0.44);
+      kbG.userData.rgbRimMat.color.setHSL(kbHue, 0.85, 0.54);
+      kbG.userData.rgbGlowMat.color.setHSL((kbHue + 0.08) % 1, 0.82, 0.42);
       kbG.userData.statusLeds.forEach((m, idx) => m.color.set(idx === 0 ? '#38bdf8' : '#22c55e'));
-      kbGlowPlane.visible = true;
-      kbGlowMat.color.setHSL(kbHue, 0.88, 0.56);
-      kbGlowMat.opacity = game.lightOn ? 0.24 : 0.36;
     } else {
       kbG.userData.rgbRimMat.color.set('#1e293b');
       kbG.userData.rgbGlowMat.color.set('#090d16');
       kbG.userData.statusLeds.forEach(m => m.color.set('#0f172a'));
-      kbGlowPlane.visible = false;
     }
   }
   if (mouseG.userData && mouseG.userData.rgbMat) {
     if (peripherals.mousePlugged && powered) {
-      mouseG.userData.rgbMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.56);
-      mouseG.userData.wheelRgbMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.60);
-      mouseGlowPlane.visible = true;
-      mouseGlowMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.56);
-      mouseGlowMat.opacity = game.lightOn ? 0.22 : 0.34;
+      mouseG.userData.rgbMat.color.setHSL((kbHue + 0.25) % 1, 0.88, 0.54);
+      mouseG.userData.wheelRgbMat.color.setHSL((kbHue + 0.25) % 1, 0.88, 0.58);
     } else {
       mouseG.userData.rgbMat.color.set('#1e293b');
       mouseG.userData.wheelRgbMat.color.set('#1e293b');
-      mouseGlowPlane.visible = false;
     }
   }
   const kbPort = peripherals.cords && peripherals.cords.keyboard ? peripherals.cords.keyboard.port : 0;
@@ -80383,32 +80554,44 @@ function animate() {
   const isBlackout = !!(window.powerState && powerState.totalMoney <= 0);
   const targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
   game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * 6);
-  ceilingLight.intensity = 15.0 * game.lightFade;
-  sconceLight.intensity = 6.2 * game.lightFade;
-  sconceHalo.visible = !isBlackout && game.lightOn;
-  sconceHaloMat.opacity = 0.34 * game.lightFade;
+  ceilingLight.intensity = 16.5 * game.lightFade;
+  sconceLight.intensity = 5.8 * game.lightFade;
   const cloudDimCur = weatherState.cloudCover || 0;
   hemiLight.intensity = isBlackout
-    ? Math.max(0.10, 0.16 * (1 - cloudDimCur * 0.45))
-    : (0.24 + 0.32 * game.lightFade) * (1 - cloudDimCur * 0.30);
-  domeMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.85 : 0.04;
-  sconceBulbMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 2.0 : 0.04;
+    ? Math.max(0.08, 0.14 * (1 - cloudDimCur * 0.45))
+    : (0.20 + 0.28 * game.lightFade) * (1 - cloudDimCur * 0.30);
+  domeMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.8 : 0.04;
+  sconceBulbMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.9 : 0.04;
   const lampActive = !isBlackout && game.lampOn;
-  lampLight.intensity = lampActive ? 7.2 : 0.0;
-  lampHalo.visible = lampActive;
-  lampHaloMat.opacity = lampActive ? (0.36 + 0.03 * Math.sin(t * 2.2)) : 0;
-  lampShadeMat.emissiveIntensity = lampActive ? 1.65 : 0.06;
-  // Cozy dual-tone RGB cove & under-desk washes boost gracefully when ceiling light is OFF
-  const ledBoost = isBlackout ? 0 : (game.lightOn ? 1.0 : 1.32);
-  const ledPulse = 0.94 + 0.06 * Math.sin(t * 1.4);
-  coveWashBackLight.intensity = 5.8 * ledBoost * ledPulse;
-  coveWashRoomLight.intensity = 5.2 * ledBoost * (0.94 + 0.06 * Math.sin(t * 1.4 + 2.1));
-  deskUnderglowLight.intensity = 4.8 * ledBoost * ledPulse;
-  coveGlowFrontMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.42 : 0.62) * ledPulse;
-  coveGlowRearMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.40 : 0.58) * ledPulse;
-  deskEdgeGlowMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.30 : 0.48) * ledPulse;
-  cwBack.visible = cwFront.visible = cwLeft.visible = cwRight.visible = !isBlackout;
-  deskEdgeGlowLip.visible = deskEdgeGlowFloor.visible = !isBlackout;
+  lampLight.intensity = lampActive ? 7.5 : 0.0;
+  lampShadeMat.emissiveIntensity = lampActive ? 1.55 : 0.06;
+
+  // Live press-and-hold dimming on PC casing (stops cleanly at 0% / OFF; release + tap to turn back ON)
+  if (pcRgbHold.active && !pcRgbHold.hitOff && !game.paused && !game.over) {
+    if (!pcRgbHold.holding && (performance.now() - pcRgbHold.startTime) >= 380) {
+      pcRgbHold.holding = true;
+    }
+    if (pcRgbHold.holding) {
+      if (!pcRgbState.on) {
+        promptPill.textContent = '💡 PC RGB: OFF (Release & tap to turn ON)';
+        promptPill.classList.add('show');
+      } else {
+        pcRgbState.brightness = Math.max(0, pcRgbState.brightness - dt * 0.58);
+        if (pcRgbState.brightness <= 0.005) {
+          pcRgbState.brightness = 0;
+          pcRgbState.on = false;
+          pcRgbHold.hitOff = true;
+          sfx.switchClick();
+          promptPill.textContent = '💡 PC RGB: OFF (Release & tap to turn ON)';
+          promptPill.classList.add('show');
+          toast('💡 PC RGB: OFF (Release & tap casing to turn ON)', 'neutral');
+        } else {
+          promptPill.textContent = `💡 PC RGB Brightness: ${Math.round(pcRgbState.brightness * 100)}%`;
+          promptPill.classList.add('show');
+        }
+      }
+    }
+  }
   if (game.ceilFanOn) cfBlades.rotation.y += dt * 4.2;
   game.fridgeProg += ((game.fridgeOpen ? 1 : 0) - game.fridgeProg) * Math.min(1, dt * 6);
   fPivot.rotation.y = game.fridgeProg * 1.45;
@@ -80436,7 +80619,7 @@ function animate() {
   updateAcDisplays();
   const cloudDim = weatherState.cloudCover || 0;
   skyP.material.color.setScalar(1 - cloudDim * 0.55);
-  moonLight.intensity = 7.5 * (1 - cloudDim * 0.85);
+  moonLight.intensity = 6.2 * (1 - cloudDim * 0.85);
   puddle.visible = game.weather.rainPuddle > 0.02;
   puddle.scale.set(0.15 + game.weather.rainPuddle*1.05, 0.12 + game.weather.rainPuddle*0.72, 1);
   rainLines.visible = !!weatherState.isRaining;
@@ -80454,29 +80637,35 @@ function animate() {
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
   droneRotors.forEach(r => { r.rotation.y += dt * 28; });
 
-  // PC RGB, Heat, Fans (shared showcasePC asset)
+  // PC RGB, Heat, Fans (shared showcasePC asset — controlled by casing tap/hold)
   const hue = (t * 0.14) % 1;
   const activeRig = getRigMetrics();
   const pcLit = !isBlackout && game.pcOn;
-  showcasePC.updateAnimation(dt, t, pcLit, game.pcHeat > 0.35 ? 'red' : 'wave');
+  const activeTh = getActiveRoomTheme();
+  const activePreset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
+  const effectiveRgbMode = game.pcHeat > 0.35
+    ? 'red'
+    : (pcRgbState.on ? activePreset.id : 'off');
+  showcasePC.updateAnimation(dt, t, pcLit, effectiveRgbMode, null, {
+    brightness: pcRgbState.on ? pcRgbState.brightness : 0,
+    dualA: activeTh.accent,
+    dualB: activeTh.accent2
+  });
   const stressHeat = Math.max(game.pcHeat, (activeRig.overloaded && pcLit) ? 0.24 : 0);
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
   const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
   backlightPlane.visible = !!(game.pcBuild.backlight && pcLit);
-  deskBackAmbientPlane.visible = pcLit && !backlightPlane.visible;
   if (backlightPlane.visible) {
     const blHue = (hue + 0.35) % 1;
-    backlightMat.color.setHSL(blHue, 0.88, 0.58);
-    backlightMat.opacity = (game.lightOn ? 0.62 : 0.80) * ledPulse;
-    monitorLight.color.setHSL(blHue, 0.82, 0.60);
-    monitorLight.intensity = (game.lightOn ? 5.8 : 7.4) * ledPulse;
-  } else if (monLit) {
-    monitorLight.color.set('#5cc8ff');
+    backlightMat.color.setHSL(blHue, 0.85, 0.54);
+    backlightMat.opacity = game.lightOn ? 0.28 : 0.42;
+    monitorLight.color.setHSL(blHue, 0.78, 0.58);
     monitorLight.intensity = game.lightOn ? 3.8 : 4.8;
-    deskBackAmbientMat.opacity = game.lightOn ? 0.24 : 0.38;
+  } else if (monLit) {
+    monitorLight.color.set('#7dd3fc');
+    monitorLight.intensity = game.lightOn ? 2.6 : 3.4;
   } else {
-    monitorLight.intensity = 0.08;
-    deskBackAmbientMat.opacity = 0;
+    monitorLight.intensity = 0.06;
   }
 
   // Live main monitor + right HUD tachometer every frame; chat/thermo/vitals at 20Hz

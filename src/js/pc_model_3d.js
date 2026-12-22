@@ -273,22 +273,35 @@ function createShowcasePC(THREE, opts = {}) {
   const pcGroup = new THREE.Group();
   pcGroup.rotation.y = -Math.PI / 2;
 
-  addBox(PC_W, 0.06, TOTAL_D, caseMat, 0, PC_H / 2 - 0.03, CASE_CZ, pcGroup);
-  addBox(PC_W, 0.06, TOTAL_D, caseMat, 0, -PC_H / 2 + 0.03, CASE_CZ, pcGroup);
-  addBox(0.06, PC_H, TOTAL_D, caseMat, -PC_W / 2 + 0.03, 0, CASE_CZ, pcGroup);
-  addBox(0.042, PC_H, 0.26, caseMat, PC_W / 2 - 0.021, 0, -0.45, pcGroup);
-  addBox(0.022, PC_H, 0.022, caseMat, PC_W / 2 - 0.011, 0, GLASS_Z - 0.011, pcGroup);
-  addBox(PC_W - 0.10, PC_H - 0.10, 0.04, new THREE.MeshStandardMaterial({ color: '#0a0f18', roughness: 0.72, metalness: 0.25 }), 0, 0, TRAY_Z + 0.02, pcGroup);
-  addBox(PC_W - 0.04, PC_H - 0.06, 0.026, caseMat, 0, 0, REAR_Z + 0.013, pcGroup);
+  const shellMeshes = [];
+  const addCaseBox = (w, h, d, mat, x, y, z, cast = true, recv = true) => {
+    const m = addBox(w, h, d, mat, x, y, z, pcGroup, cast, recv);
+    shellMeshes.push(m);
+    return m;
+  };
+  addCaseBox(PC_W, 0.06, TOTAL_D, caseMat, 0, PC_H / 2 - 0.03, CASE_CZ);
+  addCaseBox(PC_W, 0.06, TOTAL_D, caseMat, 0, -PC_H / 2 + 0.03, CASE_CZ);
+  addCaseBox(0.06, PC_H, TOTAL_D, caseMat, -PC_W / 2 + 0.03, 0, CASE_CZ);
+  addCaseBox(0.042, PC_H, 0.26, caseMat, PC_W / 2 - 0.021, 0, -0.45);
+  addCaseBox(0.022, PC_H, 0.022, caseMat, PC_W / 2 - 0.011, 0, GLASS_Z - 0.011);
+  addCaseBox(PC_W - 0.10, PC_H - 0.10, 0.04, new THREE.MeshStandardMaterial({ color: '#0a0f18', roughness: 0.78, metalness: 0.15 }), 0, 0, TRAY_Z + 0.02);
+  addCaseBox(PC_W - 0.04, PC_H - 0.06, 0.026, caseMat, 0, 0, REAR_Z + 0.013);
+  // Subtle physical top-front RGB control button & LED ring
+  const rgbBtnMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.35 });
+  const rgbBtnLedMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+  const rgbBtnBase = addCaseBox(0.085, 0.018, 0.085, rgbBtnMat, PC_W / 2 - 0.14, PC_H / 2 + 0.008, GLASS_Z - 0.14, false, false);
+  const rgbBtnRing = addBox(0.056, 0.020, 0.056, rgbBtnLedMat, PC_W / 2 - 0.14, PC_H / 2 + 0.009, GLASS_Z - 0.14, pcGroup, false, false);
+  shellMeshes.push(rgbBtnRing);
 
   // Outward mesh grilles behind side-front intake fans (f0–f2) & PSU intake
   const sideFanMeshOuter = new THREE.Mesh(
     new THREE.PlaneGeometry(0.38, 1.12),
-    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.55, metalness: 0.45, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   sideFanMeshOuter.rotation.y = Math.PI;
   sideFanMeshOuter.position.set(0.62, 0, REAR_Z - 0.002);
   pcGroup.add(sideFanMeshOuter);
+  shellMeshes.push(sideFanMeshOuter);
   addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62,  0.568, REAR_Z - 0.004, pcGroup, false, false);
   addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62, -0.568, REAR_Z - 0.004, pcGroup, false, false);
   addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.422, 0, REAR_Z - 0.004, pcGroup, false, false);
@@ -296,11 +309,12 @@ function createShowcasePC(THREE, opts = {}) {
 
   const psuSideMeshOuter = new THREE.Mesh(
     new THREE.PlaneGeometry(0.40, 0.30),
-    new THREE.MeshStandardMaterial({ map: psuVentTex, roughness: 0.55, metalness: 0.45, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: psuVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   psuSideMeshOuter.rotation.y = Math.PI;
   psuSideMeshOuter.position.set(-0.56, -0.44, REAR_Z - 0.002);
   pcGroup.add(psuSideMeshOuter);
+  shellMeshes.push(psuSideMeshOuter);
 
   // Small rubber wire pass-through holes
   const drawWireHole = (hx, hy, hw, hh) => {
@@ -857,41 +871,78 @@ function createShowcasePC(THREE, opts = {}) {
     frontGlass.visible = !!visible;
   }
 
-  function updateAnimation(dt, t, pcOn = true, rgbMode = 'wave', rgbColors = null) {
-    const palette = rgbColors || { cyan: '#22d3ee', purple: '#a855f7', red: '#ef4444', white: '#f8fafc' };
+  function updateAnimation(dt, t, pcOn = true, rgbMode = 'wave', rgbColors = null, rgbOpts = null) {
+    const palette = rgbColors || {
+      cyan: '#22d3ee', purple: '#a855f7', red: '#ef4444', white: '#fde68a',
+      warm: '#f59e0b', peach: '#fb7185', green: '#10b981', blue: '#3b82f6'
+    };
+    const brightness = (rgbOpts && typeof rgbOpts.brightness === 'number')
+      ? Math.max(0, Math.min(1, rgbOpts.brightness)) : 1.0;
+    const isRgbActive = pcOn && rgbMode !== 'off' && brightness > 0.005;
     if (pcOn) {
       for (const f of spinningFans) f.hub.rotation.z += dt * f.speed;
     }
+
+    const dualA = new THREE.Color((rgbOpts && rgbOpts.dualA) || '#22d3ee');
+    const dualB = new THREE.Color((rgbOpts && rgbOpts.dualB) || '#a855f7');
+    const breathWave = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.0));
+    const emberWave = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 5.2 + Math.sin(t * 2.3)));
+    const tmpCol = new THREE.Color();
+    const tmpEm = new THREE.Color();
+
+    const evalRgbColor = (offset, outCol) => {
+      if (rgbMode === 'wave') {
+        const hue = ((t * 0.22 + offset * 0.14) % 1 + 1) % 1;
+        outCol.setHSL(hue, 0.86, 0.54);
+      } else if (rgbMode === 'breathe') {
+        outCol.copy(dualA).lerp(dualB, 0.5 + 0.5 * Math.sin(t * 0.75));
+      } else if (rgbMode === 'dual') {
+        const mix = 0.5 + 0.5 * Math.sin(offset * 1.15 + t * 0.9);
+        outCol.copy(dualA).lerp(dualB, mix);
+      } else if (rgbMode === 'ember') {
+        const h = 0.035 + 0.04 * (0.5 + 0.5 * Math.sin(t * 2.7 + offset));
+        outCol.setHSL(h, 0.92, 0.50);
+      } else {
+        const hex = palette[rgbMode] || (String(rgbMode).startsWith('#') ? rgbMode : '#22d3ee');
+        outCol.set(hex);
+      }
+      return outCol;
+    };
+
+    const modeGain = rgbMode === 'breathe' ? breathWave : (rgbMode === 'ember' ? emberWave : 1.0);
+    const effBright = isRgbActive ? (brightness * modeGain) : 0;
+
     for (const r of rgbMats) {
-      if (!pcOn || rgbMode === 'off') {
+      if (!isRgbActive) {
         r.mat.color.set('#1e293b');
         if (r.mat.emissive) r.mat.emissive.set('#000000');
-      } else if (rgbMode === 'wave') {
-        const hue = ((t * 0.28 + r.off * 0.15) % 1 + 1) % 1;
-        r.mat.color.setHSL(hue, 0.92, 0.58);
-        if (r.mat.emissive) r.mat.emissive.setHSL(hue, 0.92, 0.45);
       } else {
-        const hex = palette[rgbMode] || '#22d3ee';
-        r.mat.color.set(hex);
-        if (r.mat.emissive) r.mat.emissive.set(hex);
+        evalRgbColor(r.off || 0, tmpCol);
+        r.mat.color.copy(tmpCol).multiplyScalar(0.32 + 0.68 * effBright);
+        if (r.mat.emissive) {
+          tmpEm.copy(tmpCol).multiplyScalar(effBright * 0.85);
+          r.mat.emissive.copy(tmpEm);
+        }
       }
     }
-    const hasAnyRgb = rgbMats.length > 0;
-    if (hasAnyRgb && pcOn && rgbMode !== 'off') {
-      const rgbFactor = Math.min(1.0, 0.35 + (rgbMats.length / 18) * 0.65);
-      const ambientBoost = hasUnderglow ? 1.18 : 1.0;
-      chamberLight.intensity = (4.0 * rgbFactor) * ambientBoost;
-      underglowLight.intensity = (4.6 * rgbFactor) * ambientBoost;
-      if (rgbMode === 'wave') {
-        const hSpill = ((t * 0.22 + 0.62) % 1 + 1) % 1;
-        const hInner = ((t * 0.22 + 0.14) % 1 + 1) % 1;
-        underglowLight.color.setHSL(hSpill, 0.88, 0.56);
-        chamberLight.color.setHSL(hInner, 0.88, 0.58);
+
+    if (rgbBtnLedMat) {
+      if (!isRgbActive) {
+        rgbBtnLedMat.color.set('#0f172a');
       } else {
-        const hex = palette[rgbMode] || '#22d3ee';
-        underglowLight.color.set(hex);
-        chamberLight.color.set(hex);
+        evalRgbColor(0, tmpCol);
+        rgbBtnLedMat.color.copy(tmpCol).multiplyScalar(0.45 + 0.55 * effBright);
       }
+    }
+
+    const hasAnyRgb = rgbMats.length > 0;
+    if (hasAnyRgb && isRgbActive) {
+      const rgbFactor = Math.min(1.0, 0.38 + (rgbMats.length / 18) * 0.62);
+      const ambientBoost = hasUnderglow ? 1.15 : 1.0;
+      chamberLight.intensity = (3.8 * rgbFactor) * ambientBoost * effBright;
+      underglowLight.intensity = (4.2 * rgbFactor) * ambientBoost * effBright;
+      chamberLight.color.copy(evalRgbColor(0.8, tmpCol));
+      underglowLight.color.copy(evalRgbColor(3.6, tmpEm));
     } else {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
@@ -900,6 +951,7 @@ function createShowcasePC(THREE, opts = {}) {
 
   return {
     group: pcGroup,
+    shellMeshes,
     sideGlass,
     frontGlass,
     heatGlowMat,
@@ -907,6 +959,7 @@ function createShowcasePC(THREE, opts = {}) {
     rgbMats,
     chamberLight,
     underglowLight,
+    rgbBtnLedMat,
     rebuild,
     setGlassVisible,
     updateAnimation,
