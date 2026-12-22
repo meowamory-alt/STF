@@ -4237,7 +4237,7 @@ acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
 const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.36, depthWrite:false, blending:THREE.AdditiveBlending });
-const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.72, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
+const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.54, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
 
 const mmC = document.createElement('canvas'); mmC.width = 320; mmC.height = 192;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC); mmTex.colorSpace = THREE.SRGBColorSpace;
@@ -4307,14 +4307,14 @@ function drawChatMon() {
 
 const bezM = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, metalness:0.4 });
 const monChat = new THREE.Group(); monChat.position.set(0.18,DESK_Y,-3.44); monChat.rotation.y = 0.22;
-addBox(0.36,0.035,0.28,bezM,0,0.017,0,monChat); addBox(0.12,0.42,0.08,bezM,0,0.23,-0.04,monChat);
-addBox(1.20,0.80,0.06,bezM,0,0.72,0.02,monChat);
-const chatScr = new THREE.Mesh(new THREE.PlaneGeometry(1.10,0.70), new THREE.MeshBasicMaterial({ map: cmTex })); chatScr.position.set(0,0.72,0.052); monChat.add(chatScr);
+addBox(0.36,0.035,0.28,bezM,0,0.017,0,monChat); addBox(0.12,0.24,0.08,bezM,0,0.14,-0.04,monChat);
+addBox(1.20,0.80,0.06,bezM,0,0.52,0.02,monChat);
+const chatScr = new THREE.Mesh(new THREE.PlaneGeometry(1.10,0.70), new THREE.MeshBasicMaterial({ map: cmTex })); chatScr.position.set(0,0.52,0.052); monChat.add(chatScr);
 scene.add(monChat);
 
 const monMain = new THREE.Group(); monMain.position.set(1.52,DESK_Y,-3.50);
-addBox(0.46,0.035,0.30,bezM,0,0.017,0,monMain); addBox(0.14,0.44,0.08,bezM,0,0.24,-0.04,monMain);
-const monMainHead = new THREE.Group(); monMainHead.position.set(0,0.34,0);
+addBox(0.46,0.035,0.30,bezM,0,0.017,0,monMain); addBox(0.14,0.26,0.08,bezM,0,0.15,-0.04,monMain);
+const monMainHead = new THREE.Group(); monMainHead.position.set(0,0.14,0);
 addBox(1.58,0.96,0.065,bezM,0,0.45,0.02,monMainHead);
 const mainScr = new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.86), new THREE.MeshBasicMaterial({ map: mmTex })); mainScr.position.set(0,0.45,0.055); monMainHead.add(mainScr);
 monMain.add(monMainHead); scene.add(monMain);
@@ -4847,8 +4847,8 @@ scene.add(chairZoneGroup);
 // ---------------- GLASS SHOWCASE PC (shared with pc_builder_3d_preview.html) ----------------
 const showcasePC = createShowcasePC(THREE, { includeHeatBox: true });
 const pcGroup = showcasePC.group;
-const { W: PC_W, H: PC_H, D: PC_D, GLASS_Z } = showcasePC.dims;
-pcGroup.position.set(3.18, DESK_Y + 0.04 + PC_H / 2, -2.92);
+const { W: PC_W, H: PC_H, D: PC_D, GLASS_Z, SCALE: PC_SCALE = 0.8 } = showcasePC.dims;
+pcGroup.position.set(3.18, DESK_Y + (0.04 + PC_H / 2) * PC_SCALE, -2.92);
 scene.add(pcGroup);
 pcGroup.updateMatrixWorld(true);
 
@@ -7704,7 +7704,7 @@ const actorAnimState = {
 };
 
 function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
-  if (state === 'ON_CASING') return DESK_Y + PC_H + 0.04;
+  if (state === 'ON_CASING') return DESK_Y + (PC_H + 0.04) * PC_SCALE;
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
@@ -7714,8 +7714,8 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
     if (spotIdx === 1) return 0.57;
     return 0.09;
   }
-  if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
-  if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
+  if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + (PC_H + 0.04) * PC_SCALE;
+  if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.07;
   if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
   if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;

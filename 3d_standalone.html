@@ -75352,12 +75352,13 @@ window.storeManager = storeManager;
 
 (function (global) {
 const PC_DIMS = {
-  W: 1.82,
+  W: 1.54,
   H: 1.38,
   TRAY_Z: -0.36,
   GLASS_Z: 0.50,
   REAR_Z: -0.58,
-  MID_Z: 0.08
+  MID_Z: 0.08,
+  SCALE: 0.8
 };
 PC_DIMS.D = PC_DIMS.GLASS_Z - PC_DIMS.TRAY_Z; // 0.86
 PC_DIMS.TOTAL_D = PC_DIMS.GLASS_Z - PC_DIMS.REAR_Z; // 1.08
@@ -75620,6 +75621,7 @@ function createShowcasePC(THREE, opts = {}) {
   const { W: PC_W, H: PC_H, D: PC_D, TRAY_Z, GLASS_Z, REAR_Z, TOTAL_D, CASE_CZ, MID_Z } = PC_DIMS;
   const pcGroup = new THREE.Group();
   pcGroup.rotation.y = -Math.PI / 2;
+  pcGroup.scale.setScalar(PC_DIMS.SCALE || 0.8);
 
   const shellMeshes = [];
   const addCaseBox = (w, h, d, mat, x, y, z, cast = true, recv = true) => {
@@ -75647,20 +75649,20 @@ function createShowcasePC(THREE, opts = {}) {
     new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   sideFanMeshOuter.rotation.y = Math.PI;
-  sideFanMeshOuter.position.set(0.62, 0, REAR_Z - 0.002);
+  sideFanMeshOuter.position.set(0.56, 0, REAR_Z - 0.002);
   pcGroup.add(sideFanMeshOuter);
   shellMeshes.push(sideFanMeshOuter);
-  addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62,  0.568, REAR_Z - 0.004, pcGroup, false, false);
-  addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.62, -0.568, REAR_Z - 0.004, pcGroup, false, false);
-  addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.422, 0, REAR_Z - 0.004, pcGroup, false, false);
-  addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.818, 0, REAR_Z - 0.004, pcGroup, false, false);
+  addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.56,  0.568, REAR_Z - 0.004, pcGroup, false, false);
+  addBox(0.41, 0.018, 0.014, darkAnodizedMat, 0.56, -0.568, REAR_Z - 0.004, pcGroup, false, false);
+  addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.362, 0, REAR_Z - 0.004, pcGroup, false, false);
+  addBox(0.018, 1.15, 0.014, darkAnodizedMat, 0.758, 0, REAR_Z - 0.004, pcGroup, false, false);
 
   const psuSideMeshOuter = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.40, 0.30),
+    new THREE.PlaneGeometry(0.38, 0.30),
     new THREE.MeshStandardMaterial({ map: psuVentTex, roughness: 0.65, metalness: 0.3, side: THREE.DoubleSide })
   );
   psuSideMeshOuter.rotation.y = Math.PI;
-  psuSideMeshOuter.position.set(-0.56, -0.44, REAR_Z - 0.002);
+  psuSideMeshOuter.position.set(-0.48, -0.44, REAR_Z - 0.002);
   pcGroup.add(psuSideMeshOuter);
   shellMeshes.push(psuSideMeshOuter);
 
@@ -75672,15 +75674,15 @@ function createShowcasePC(THREE, opts = {}) {
   drawWireHole(0.34,  0.18, 0.042, 0.14);
   drawWireHole(0.34, -0.06, 0.036, 0.08);
   drawWireHole(0.34, -0.455, 0.068, 0.044);
-  drawWireHole(-0.50, 0.565, 0.092, 0.036);
+  drawWireHole(-0.45, 0.565, 0.092, 0.036);
 
   // Rear chamber 3D PSU block
-  const PSU_POS = { x: -0.58, y: -0.45, z: -0.46 };
-  addBox(0.46, 0.30, 0.18, darkAnodizedMat, PSU_POS.x, PSU_POS.y, PSU_POS.z, pcGroup);
-  addBox(0.42, 0.24, 0.012, frameMat, PSU_POS.x, PSU_POS.y, PSU_POS.z + 0.094, pcGroup, false, false);
+  const PSU_POS = { x: -0.50, y: -0.45, z: -0.46 };
+  addBox(0.42, 0.30, 0.18, darkAnodizedMat, PSU_POS.x, PSU_POS.y, PSU_POS.z, pcGroup);
+  addBox(0.38, 0.24, 0.012, frameMat, PSU_POS.x, PSU_POS.y, PSU_POS.z + 0.094, pcGroup, false, false);
 
   // Rubber feet
-  [[-0.72, -0.44], [-0.72, GLASS_Z - 0.12], [0.72, -0.44], [0.72, GLASS_Z - 0.12]].forEach(([fx, fz]) => {
+  [[-0.58, -0.44], [-0.58, GLASS_Z - 0.12], [0.58, -0.44], [0.58, GLASS_Z - 0.12]].forEach(([fx, fz]) => {
     addBox(0.14, 0.04, 0.12, darkAnodizedMat, fx, -PC_H / 2 - 0.02, fz, pcGroup);
   });
 
@@ -75875,8 +75877,8 @@ function createShowcasePC(THREE, opts = {}) {
     const isBudget = pb.mobo === 'mobo_budget', isFlag = pb.mobo === 'mobo_flagship';
 
     // ---- MOTHERBOARD + 9 REAL 3D PHILLIPS STANDOFF SCREWS ----
-    const mbX = -0.22, mbY = 0.01, mbZ = -0.285;
-    const mbW = 1.04, mbH = 1.04;
+    const mbX = -0.17, mbY = 0.01, mbZ = -0.285;
+    const mbW = 1.00, mbH = 1.04;
     addBox(mbW, mbH, 0.026, new THREE.MeshStandardMaterial({ map: getMoboTex(pb.mobo), roughness: 0.58, metalness: 0.18 }), mbX, mbY, mbZ, pcInternals, false, true);
     [[24,24],[256,24],[488,24],[24,256],[256,256],[488,256],[24,488],[256,488],[488,488]].forEach(([px, py]) => {
       const sx = mbX + (px / 512 - 0.5) * mbW;
@@ -75942,7 +75944,7 @@ function createShowcasePC(THREE, opts = {}) {
     addBraidedCable([[mbX + 0.46, mbY + 0.17, mbZ + 0.056], [0.31, mbY + 0.17, mbZ + 0.064], [0.34, mbY + 0.17, -0.365], [0.24, 0.02, -0.45], [-0.36, -0.38, -0.46]], psuColors, psuStrands, 0.014, 0.0065, 'y', [0.16], combMat, pcInternals);
 
     // 8-pin EPS CPU (flush vertical facing +Z matching 24-pin ATX)
-    const epsX = -0.50, epsY = mbY + 0.455, epsZ = mbZ + 0.013;
+    const epsX = -0.45, epsY = mbY + 0.455, epsZ = mbZ + 0.013;
     const epsColors = ['#262d3a', '#1b202b'];
     addBox(0.104, 0.046, 0.032, darkAnodizedMat, epsX, epsY, epsZ + 0.016, pcInternals, false, false);
     addBox(0.092, 0.034, 0.008, new THREE.MeshBasicMaterial({ color: '#05070c' }), epsX, epsY, epsZ + 0.031, pcInternals, false, false);
@@ -76020,7 +76022,7 @@ function createShowcasePC(THREE, opts = {}) {
     // ---- GPU (flush to rear PCIe wall, angled cable clear of mobo & bottom fans) ----
     if (pb.gpu !== 'gpu_none') {
       const isGMax = pb.gpu === 'gpu_flagship', isGDual = pb.gpu === 'gpu_dual';
-      const gw = isGMax ? 1.12 : (isGDual ? 0.94 : 0.70);
+      const gw = isGMax ? 1.00 : (isGDual ? 0.86 : 0.66);
       const gh = isGMax ? 0.19 : (isGDual ? 0.16 : 0.13);
       const gd = isGMax ? 0.34 : (isGDual ? 0.28 : 0.24);
       const gx = -PC_W / 2 + 0.06 + gw / 2, gy = mbY - 0.23, gz = mbZ + 0.04 + gd / 2;
@@ -76105,14 +76107,14 @@ function createShowcasePC(THREE, opts = {}) {
       }
     } else {
       const radCount = Math.max(1, Math.min(3, col.radTop || 3));
-      const radW = radCount === 1 ? 0.44 : (radCount === 2 ? 0.88 : 1.32);
-      const radX = -0.50 + (radCount - 1) * 0.22;
+      const radW = radCount === 1 ? 0.39 : (radCount === 2 ? 0.78 : 1.18);
+      const radX = -0.45 + (radCount - 1) * 0.195;
       const radMat = new THREE.MeshStandardMaterial({ map: radFinTex, metalness: 0.6, roughness: 0.42 });
       const radY = PC_H / 2 - 0.06 - 0.0375;
       addBox(radW, 0.075, 0.36, radMat, radX, radY, MID_Z, pcInternals);
       addBox(0.08, 0.082, 0.37, darkAnodizedMat, radX + radW / 2 - 0.04, radY, MID_Z, pcInternals);
       addBox(0.08, 0.082, 0.37, darkAnodizedMat, radX - radW / 2 + 0.04, radY, MID_Z, pcInternals);
-      for (let i = 0; i < radCount; i++) addCaseFan(-0.50 + i * 0.44, radY - 0.0375 - 0.047, MID_Z, 0.36, 'horiz', !!col.rgb);
+      for (let i = 0; i < radCount; i++) addCaseFan(-0.45 + i * 0.39, radY - 0.0375 - 0.047, MID_Z, 0.36, 'horiz', !!col.rgb);
 
       const pbM = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.148, 0.125, 28), darkAnodizedMat);
       pbM.rotation.x = Math.PI / 2; pbM.position.set(cx, cy, cz + 0.068); pcInternals.add(pbM);
@@ -76167,16 +76169,16 @@ function createShowcasePC(THREE, opts = {}) {
     const fanHalfThick = (fanSize * 0.21) * 0.62;
     const blocked = getBlockedTopBays(pb.cooler);
     const bayCoords = {
-      f0: ['side',  0.62,  0.365, -0.32 + fanHalfThick],
-      f1: ['side',  0.62,  0.00,  -0.32 + fanHalfThick],
-      f2: ['side',  0.62, -0.365, -0.32 + fanHalfThick],
+      f0: ['side',  0.56,  0.365, -0.32 + fanHalfThick],
+      f1: ['side',  0.56,  0.00,  -0.32 + fanHalfThick],
+      f2: ['side',  0.56, -0.365, -0.32 + fanHalfThick],
       r0: ['rear', -PC_W / 2 + 0.06 + fanHalfThick, 0.24, -0.02],
-      b0: ['horiz', -0.50, -PC_H / 2 + 0.06 + fanHalfThick, MID_Z],
+      b0: ['horiz', -0.45, -PC_H / 2 + 0.06 + fanHalfThick, MID_Z],
       b1: ['horiz', -0.06, -PC_H / 2 + 0.06 + fanHalfThick, MID_Z],
-      b2: ['horiz',  0.38, -PC_H / 2 + 0.06 + fanHalfThick, MID_Z],
-      t0: ['horiz', -0.50,  PC_H / 2 - 0.06 - fanHalfThick, MID_Z],
+      b2: ['horiz',  0.33, -PC_H / 2 + 0.06 + fanHalfThick, MID_Z],
+      t0: ['horiz', -0.45,  PC_H / 2 - 0.06 - fanHalfThick, MID_Z],
       t1: ['horiz', -0.06,  PC_H / 2 - 0.06 - fanHalfThick, MID_Z],
-      t2: ['horiz',  0.38,  PC_H / 2 - 0.06 - fanHalfThick, MID_Z]
+      t2: ['horiz',  0.33,  PC_H / 2 - 0.06 - fanHalfThick, MID_Z]
     };
     for (const [bayId, coords] of Object.entries(bayCoords)) {
       if (blocked.has(bayId)) continue;
@@ -76205,7 +76207,7 @@ function createShowcasePC(THREE, opts = {}) {
         addBox(0.018, PC_H - 0.15, 0.020, mkStripMat(2.4),  PC_W / 2 - 0.032, 0, glassZ, pcInternals, false, false);
         addBox(0.020, 0.018, PC_D - 0.12, mkStripMat(3.1), PC_W / 2 - 0.032, topY, (TRAY_Z + GLASS_Z) / 2, pcInternals, false, false);
         addBox(0.020, 0.018, PC_D - 0.12, mkStripMat(3.8), PC_W / 2 - 0.032, botY, (TRAY_Z + GLASS_Z) / 2, pcInternals, false, false);
-        addBox(0.014, PC_H - 0.24, 0.014, mkStripMat(4.4), 0.395, 0, -0.312, pcInternals, false, false);
+        addBox(0.014, PC_H - 0.24, 0.014, mkStripMat(4.4), 0.365, 0, -0.312, pcInternals, false, false);
       }
       if (stripTier === 'ambient') {
         addBox(PC_W - 0.36, 0.012, 0.022, mkStripMat(5.0), 0, -PC_H / 2 - 0.008, GLASS_Z - 0.11, pcInternals, false, false);
@@ -77839,7 +77841,7 @@ acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
 const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.36, depthWrite:false, blending:THREE.AdditiveBlending });
-const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.72, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
+const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.54, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
 
 const mmC = document.createElement('canvas'); mmC.width = 320; mmC.height = 192;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC); mmTex.colorSpace = THREE.SRGBColorSpace;
@@ -77909,14 +77911,14 @@ function drawChatMon() {
 
 const bezM = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.4, metalness:0.4 });
 const monChat = new THREE.Group(); monChat.position.set(0.18,DESK_Y,-3.44); monChat.rotation.y = 0.22;
-addBox(0.36,0.035,0.28,bezM,0,0.017,0,monChat); addBox(0.12,0.42,0.08,bezM,0,0.23,-0.04,monChat);
-addBox(1.20,0.80,0.06,bezM,0,0.72,0.02,monChat);
-const chatScr = new THREE.Mesh(new THREE.PlaneGeometry(1.10,0.70), new THREE.MeshBasicMaterial({ map: cmTex })); chatScr.position.set(0,0.72,0.052); monChat.add(chatScr);
+addBox(0.36,0.035,0.28,bezM,0,0.017,0,monChat); addBox(0.12,0.24,0.08,bezM,0,0.14,-0.04,monChat);
+addBox(1.20,0.80,0.06,bezM,0,0.52,0.02,monChat);
+const chatScr = new THREE.Mesh(new THREE.PlaneGeometry(1.10,0.70), new THREE.MeshBasicMaterial({ map: cmTex })); chatScr.position.set(0,0.52,0.052); monChat.add(chatScr);
 scene.add(monChat);
 
 const monMain = new THREE.Group(); monMain.position.set(1.52,DESK_Y,-3.50);
-addBox(0.46,0.035,0.30,bezM,0,0.017,0,monMain); addBox(0.14,0.44,0.08,bezM,0,0.24,-0.04,monMain);
-const monMainHead = new THREE.Group(); monMainHead.position.set(0,0.34,0);
+addBox(0.46,0.035,0.30,bezM,0,0.017,0,monMain); addBox(0.14,0.26,0.08,bezM,0,0.15,-0.04,monMain);
+const monMainHead = new THREE.Group(); monMainHead.position.set(0,0.14,0);
 addBox(1.58,0.96,0.065,bezM,0,0.45,0.02,monMainHead);
 const mainScr = new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.86), new THREE.MeshBasicMaterial({ map: mmTex })); mainScr.position.set(0,0.45,0.055); monMainHead.add(mainScr);
 monMain.add(monMainHead); scene.add(monMain);
@@ -78449,8 +78451,8 @@ scene.add(chairZoneGroup);
 // ---------------- GLASS SHOWCASE PC (shared with pc_builder_3d_preview.html) ----------------
 const showcasePC = createShowcasePC(THREE, { includeHeatBox: true });
 const pcGroup = showcasePC.group;
-const { W: PC_W, H: PC_H, D: PC_D, GLASS_Z } = showcasePC.dims;
-pcGroup.position.set(3.18, DESK_Y + 0.04 + PC_H / 2, -2.92);
+const { W: PC_W, H: PC_H, D: PC_D, GLASS_Z, SCALE: PC_SCALE = 0.8 } = showcasePC.dims;
+pcGroup.position.set(3.18, DESK_Y + (0.04 + PC_H / 2) * PC_SCALE, -2.92);
 scene.add(pcGroup);
 pcGroup.updateMatrixWorld(true);
 
@@ -81306,7 +81308,7 @@ const actorAnimState = {
 };
 
 function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
-  if (state === 'ON_CASING') return DESK_Y + PC_H + 0.04;
+  if (state === 'ON_CASING') return DESK_Y + (PC_H + 0.04) * PC_SCALE;
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
@@ -81316,8 +81318,8 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
     if (spotIdx === 1) return 0.57;
     return 0.09;
   }
-  if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
-  if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
+  if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + (PC_H + 0.04) * PC_SCALE;
+  if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.07;
   if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
   if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
