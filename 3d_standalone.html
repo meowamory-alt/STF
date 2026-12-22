@@ -75124,7 +75124,7 @@ window.storeManager = storeManager;
 
     // Align 2D POS anchors to the actual 3D room layout so cat, sister, and GF navigate accurately in 3D
     setRectPos('window', -3.00, -4.96, -0.30, -4.00);
-    setRectPos('bed', -5.38, -3.69, -3.32, -0.41);
+    setRectPos('bed', -5.54, -3.93, -4.38, -1.71);
     setRectPos('desk', -0.60, -3.83, 4.50, -2.01);
     setRectPos('monitorMain', 0.73, -3.45, 2.31, -3.10);
     setRectPos('monitorChat', -0.82, -3.35, 0.38, -3.00);
@@ -75136,7 +75136,7 @@ window.storeManager = storeManager;
     setRectPos('surgeOutlet', -1.02, -3.56, -0.74, -3.00);
     setRectPos('door', 5.05, 0.71, 5.58, 1.99);
     setRectPos('catCouch', -4.75, 0.32, -3.95, 1.12);
-    setPointPos('catPillow', -4.35, -3.21);
+    setPointPos('catPillow', -4.96, -3.52);
     setPointPos('catWindow', -1.24, -4.46);
     setPointPos('catStareDesk', -0.18, -2.36);
     setPointPos('chair', 1.48, -1.22);
@@ -77077,7 +77077,7 @@ const LIGHT_RIG = {
 const hemiLight = new THREE.HemisphereLight('#9fb4e4', '#3b2a22', 0.48);
 scene.add(hemiLight);
 const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe3b8', 16.5, 20, 1.45, 0, WALL_H - 0.55, 0, true);
-const sconceLight = LIGHT_RIG.addPoint('practical', '#ffc970', 5.8, 10.0, 1.45, 4.75, 2.72, -3.50);
+const tubeLight = LIGHT_RIG.addPoint('practical', '#f3f6ff', 7.2, 13.0, 1.42, -5.18, 2.90, -1.65);
 const lampLight = LIGHT_RIG.addPoint('practical', '#ffa652', 7.5, 9.0, 1.42, -2.90, 1.08, -3.38);
 const monitorLight = LIGHT_RIG.addPoint('rgb', '#7dd3fc', 2.8, 6.5, 1.50, 1.45, 1.58, -2.72);
 const moonLight = new THREE.SpotLight('#93c5fd', 6.2, 14, Math.PI * 0.36, 0.72, 1.25);
@@ -77139,18 +77139,7 @@ addBox(11.2, 0.16, 0.08, trimMat, 0, 0.08,  3.96, scene, false, true);
 addBox(0.08, 0.16, 8.0, trimMat, -5.56, 0.08, 0, scene, false, true);
 addBox(0.08, 0.16, 8.0, trimMat,  5.56, 0.08, 0, scene, false, true);
 
-// Ceiling Fan + Dome
-const cfGroup = new THREE.Group(); cfGroup.position.set(0, WALL_H, 0);
-const cfRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 10), frameMat); cfRod.position.y = -0.17; cfGroup.add(cfRod);
-const cfBlades = new THREE.Group(); cfBlades.position.y = -0.34;
-for (let i = 0; i < 4; i++) { const bw = new THREE.Group(); bw.rotation.y = (i/4)*Math.PI*2; addBox(0.18,0.022,1.05,frameMat,0,0,0.66,bw,false,false); cfBlades.add(bw); }
-cfGroup.add(cfBlades);
-const domeMat = new THREE.MeshStandardMaterial({ color:'#fef9c3', emissive:'#fde68a', emissiveIntensity:2.0 });
-const cfDome = new THREE.Mesh(new THREE.SphereGeometry(0.2,16,12,0,Math.PI*2,Math.PI/2,Math.PI/2), domeMat); cfDome.position.y = -0.39; cfGroup.add(cfDome);
-scene.add(cfGroup);
-tagObj(cfGroup, 'ceilfan', () => `E / Click: Ceiling Fan (${game.ceilFanOn?'OFF':'ON'})`);
-
-// Acoustic foam, Door, Light switches, Sconce
+// Acoustic foam, Door, Light switches, Left-wall Tube Light
 const foamMat = new THREE.MeshStandardMaterial({ color:'#111622', roughness:0.98 });
 for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) addBox(0.42,0.42,0.055,foamMat,0.52+c*0.48,2.15+r*0.48,-3.97,scene,false,true);
 for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) addBox(0.055,0.42,0.42,foamMat,-5.57,1.65+r*0.48,-2.85+c*0.48,scene,false,true);
@@ -77169,10 +77158,23 @@ function makeSwitch(x, y, z, rotY) {
   swToggles.push(tog); scene.add(g);
   tagObj(g, 'light', () => `E / Click: Room Light (${game.lightOn?'OFF':'ON'})`);
 }
-makeSwitch(4.96, 1.26, -3.96, 0);
+makeSwitch(4.64, 1.26, -3.96, 0); // ~1 inch from desk right edge (x=4.50)
 makeSwitch(5.55, 1.26, 0.42, -Math.PI/2);
-const sconceBulbMat = new THREE.MeshStandardMaterial({ color:'#fef08a', emissive:'#fde047', emissiveIntensity:2.2 });
-const scb = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.19,0.16,12), sconceBulbMat); scb.position.set(4.90,2.86,-3.86); scene.add(scb);
+
+// Left-wall LED tube light fixture (mounted above acoustic foam & single bed)
+const tubeLightG = new THREE.Group();
+tubeLightG.position.set(-5.56, 2.94, -1.65);
+const tubeBaseMat = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.48, metalness:0.22 });
+const tubeCapMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.42, metalness:0.35 });
+const tubeBulbMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', emissive:'#eef4ff', emissiveIntensity:2.1, roughness:0.25 });
+addBox(0.045, 0.085, 1.62, tubeBaseMat, 0, 0, 0, tubeLightG, false, false);
+[-0.78, 0.78].forEach(ez => addBox(0.095, 0.082, 0.045, tubeCapMat, 0.035, 0, ez, tubeLightG, false, false));
+const tubeBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.52, 16), tubeBulbMat);
+tubeBulb.rotation.x = Math.PI / 2;
+tubeBulb.position.set(0.058, 0, 0);
+tubeLightG.add(tubeBulb);
+scene.add(tubeLightG);
+tagObj(tubeLightG, 'light', () => `E / Click: Room Light (${game.lightOn?'OFF':'ON'})`);
 
 // Skyline, Moon, Rain, Puddle
 const skyC = document.createElement('canvas'); skyC.width = 256; skyC.height = 256;
@@ -77451,13 +77453,112 @@ function buildCurtain(w, h, x, z) {
 const leftCurtain = buildCurtain(0.68, 2.08, -2.76, -3.91);
 const rightCurtain = buildCurtain(0.72, 2.08, -0.52, -3.91);
 
-// Furniture (Bed, Nightstand, CatBed, Wardrobe, Shelf, Fridge, Bin)
-const bedG = new THREE.Group(); bedG.position.set(-4.35,0,-2.05);
-addBox(2.05,0.36,3.28,bedFrameMat,0,0.18,0,bedG); addBox(2.12,0.96,0.18,bedFrameMat,0,0.56,-1.58,bedG);
-addBox(1.88,0.22,3.06,new THREE.MeshStandardMaterial({ color:'#e2e8f0' }),0,0.46,0.02,bedG);
-addBox(1.94,0.25,2.18,bedBlanketMat,0,0.50,0.48,bedG); addBox(1.96,0.26,0.26,bedHemMat,0,0.51,-0.55,bedG);
-[-0.46,0.46].forEach(px=>addBox(0.72,0.16,0.46,new THREE.MeshStandardMaterial({ color:'#f8fafc' }),px,0.64,-1.16,bedG));
-scene.add(bedG); addCollider(-4.35,-2.05,2.05,3.28);
+// Detailed Single Bed (tucked against left wall x=-5.60 & back wall z=-4.00)
+const bedG = new THREE.Group();
+bedG.position.set(-4.96, 0, -2.82);
+const BED_W = 1.12, BED_L = 2.18;
+// 4 tapered wooden corner legs
+[[-0.50, -1.03], [0.50, -1.03], [-0.50, 1.03], [0.50, 1.03]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.032, 0.16, 10), bedFrameMat);
+  leg.position.set(lx, 0.08, lz); leg.castShadow = true; leg.receiveShadow = true;
+  bedG.add(leg);
+});
+// Recessed frame rails & dark slatted base
+addBox(BED_W, 0.16, 0.06, bedFrameMat, 0, 0.24, -1.05, bedG);
+addBox(BED_W, 0.16, 0.06, bedFrameMat, 0, 0.24,  1.05, bedG);
+addBox(0.06, 0.16, BED_L - 0.08, bedFrameMat, -0.53, 0.24, 0, bedG);
+addBox(0.06, 0.16, BED_L - 0.08, bedFrameMat,  0.53, 0.24, 0, bedG);
+addBox(BED_W - 0.08, 0.06, BED_L - 0.08, new THREE.MeshStandardMaterial({ color:'#141824', roughness:0.95 }), 0, 0.21, 0, bedG, false, true);
+
+// Detailed Headboard (-Z) with corner posts, top/bottom rails & vertical slats
+[-0.55, 0.55].forEach(px => {
+  addBox(0.08, 1.06, 0.08, bedFrameMat, px, 0.53, -1.07, bedG);
+  addBox(0.095, 0.032, 0.095, bedFrameMat, px, 1.07, -1.07, bedG, false, true);
+});
+addBox(BED_W + 0.02, 0.075, 0.07, bedFrameMat, 0, 0.99, -1.07, bedG);
+addBox(BED_W + 0.02, 0.055, 0.06, bedFrameMat, 0, 0.42, -1.07, bedG);
+for (let sx = -0.38; sx <= 0.39; sx += 0.19) {
+  addBox(0.05, 0.52, 0.035, bedFrameMat, sx, 0.70, -1.07, bedG, false, true);
+}
+
+// Low Footboard (+Z) with corner posts & trim rail
+[-0.55, 0.55].forEach(px => {
+  addBox(0.075, 0.48, 0.075, bedFrameMat, px, 0.24, 1.07, bedG);
+  addBox(0.09, 0.028, 0.09, bedFrameMat, px, 0.49, 1.07, bedG, false, true);
+});
+addBox(BED_W + 0.02, 0.055, 0.06, bedFrameMat, 0, 0.44, 1.07, bedG);
+
+// Rounded/beveled fitted mattress sheet (top surface ~y=0.44)
+function makeRoundedSlab(w, d, r, h, bev, mat) {
+  const hw = w * 0.5 - bev, hd = d * 0.5 - bev;
+  const sh = new THREE.Shape();
+  sh.moveTo(-hw + r, -hd);
+  sh.lineTo(hw - r, -hd); sh.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  sh.lineTo(hw, hd - r);  sh.quadraticCurveTo(hw, hd, hw - r, hd);
+  sh.lineTo(-hw + r, hd); sh.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  sh.lineTo(-hw, -hd + r); sh.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.01, h - bev * 2), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3 });
+  const m = new THREE.Mesh(g, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const sheetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#dce2ea', 3, 5), roughness: 0.96, metalness: 0.0 });
+const mattress = makeRoundedSlab(1.04, 2.02, 0.06, 0.20, 0.028, sheetMat);
+mattress.position.set(0, 0.27, 0);
+bedG.add(mattress);
+
+// Cozy draped duvet / blanket + folded cuff hem
+const duvet = makeRoundedSlab(1.10, 1.48, 0.07, 0.21, 0.036, bedBlanketMat);
+duvet.position.set(0, 0.285, 0.29);
+bedG.add(duvet);
+// Soft side overhang drapes along mattress edges
+[-0.54, 0.54].forEach(ox => {
+  const drape = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 1.38), bedBlanketMat);
+  drape.position.set(ox, 0.34, 0.29); drape.castShadow = true; drape.receiveShadow = true;
+  bedG.add(drape);
+});
+const cuff = makeRoundedSlab(1.11, 0.24, 0.045, 0.07, 0.022, bedHemMat);
+cuff.position.set(0, 0.445, -0.36);
+bedG.add(cuff);
+const cuffCrease = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.06, 12), bedHemMat);
+cuffCrease.rotation.z = Math.PI / 2;
+cuffCrease.position.set(0, 0.465, -0.45);
+bedG.add(cuffCrease);
+
+// Detailed sculpted single pillow (plump center loft, pinched rectangular corners, piped edge seam)
+const pillowMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#f1f5f9', 2, 2), roughness: 0.97, metalness: 0.0 });
+const pillowPipeMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.95, metalness:0.0 });
+const pilGeo = new THREE.SphereGeometry(1, 24, 18);
+const pPos = pilGeo.attributes.position;
+for (let i = 0; i < pPos.count; i++) {
+  const x = pPos.getX(i), y = pPos.getY(i), z = pPos.getZ(i);
+  const edgeSq = 1.0 + 0.22 * (1.0 - Math.min(1, Math.abs(y)));
+  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.36;
+  const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.24;
+  const r2 = Math.min(1, (nx / 0.36) * (nx / 0.36) * 0.55 + (nz / 0.24) * (nz / 0.24) * 0.55);
+  const loft = Math.pow(Math.max(0.02, 1.0 - r2 * 0.68), 0.72);
+  const ny = y * 0.072 * (0.45 + loft * 0.95);
+  pPos.setXYZ(i, nx, ny, nz);
+}
+pilGeo.computeVertexNormals();
+const pillowG = new THREE.Group();
+pillowG.position.set(0, 0.49, -0.74);
+pillowG.rotation.x = 0.09; // Gently propped against headboard
+const pillowMesh = new THREE.Mesh(pilGeo, pillowMat);
+pillowMesh.castShadow = true; pillowMesh.receiveShadow = true;
+pillowG.add(pillowMesh);
+// Subtle outer seam piping around the pillow perimeter
+const pipPts = [
+  new THREE.Vector3(-0.34, 0, -0.22), new THREE.Vector3(0.34, 0, -0.22),
+  new THREE.Vector3(0.34, 0,  0.22), new THREE.Vector3(-0.34, 0,  0.22)
+];
+const pipCurve = new THREE.CatmullRomCurve3(pipPts, true, 'catmullrom', 0.22);
+pillowG.add(new THREE.Mesh(new THREE.TubeGeometry(pipCurve, 32, 0.006, 6, true), pillowPipeMat));
+bedG.add(pillowG);
+
+scene.add(bedG);
+addCollider(-4.96, -2.82, 1.18, 2.24);
 
 const nsG = new THREE.Group(); nsG.position.set(-2.90,0,-3.48);
 addBox(0.56,0.56,0.48,new THREE.MeshStandardMaterial({ color:'#272030' }),0,0.28,0,nsG);
@@ -77491,15 +77592,6 @@ scene.add(rack); addCollider(-0.25,3.68,1.95,0.46);
 const bean = new THREE.Mesh(new THREE.SphereGeometry(0.72,16,12), new THREE.MeshStandardMaterial({ color:'#4338ca', roughness:0.95 }));
 bean.scale.set(1.05,0.62,1.05); bean.position.set(-4.35,0.38,2.85); scene.add(bean); addCollider(-4.35,2.85,1.35,1.35);
 
-const fridge = new THREE.Group(); fridge.position.set(5.12,0,-0.45);
-addBox(0.76,1.05,0.72,new THREE.MeshStandardMaterial({ color:'#1e293b' }),0,0.525,0,fridge);
-addBox(0.66,0.92,0.56,new THREE.MeshStandardMaterial({ color:'#09101c', emissive:'#0ea5e9', emissiveIntensity:0.32 }),-0.02,0.525,0,fridge,false,false);
-const fPivot = new THREE.Group(); fPivot.position.set(-0.39,0.525,-0.35);
-addBox(0.05,1.02,0.72,new THREE.MeshStandardMaterial({ color:'#334155' }),0,0,0.35,fPivot);
-addBox(0.04,0.28,0.04,rodMat,-0.04,0.10,0.62,fPivot);
-fridge.add(fPivot); scene.add(fridge); addCollider(5.12,-0.45,0.78,0.76);
-tagObj(fridge, 'fridge', () => `E / Click: ${game.fridgeOpen?'Close':'Open'} Fridge`);
-
 const thermoC = document.createElement('canvas'); thermoC.width = 160; thermoC.height = 96;
 const thCtx = thermoC.getContext('2d'); const thTex = new THREE.CanvasTexture(thermoC);
 function drawThermo() {
@@ -77520,7 +77612,9 @@ addBox(5.10,0.036,0.025,deskTrimMat,1.95,DESK_Y-0.045,-2.00,scene,false,false);
 [[-0.44,-3.65],[-0.44,-2.18],[4.34,-3.65],[4.34,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
 addCollider(1.95,-2.92,5.10,1.82);
 
-const acG = new THREE.Group(); acG.position.set(2.55, 3.05, -3.80);
+const acG = new THREE.Group();
+acG.position.set(5.45, 2.96, -0.55); // Right wall, left-top side of the door
+acG.rotation.y = -Math.PI / 2;
 const acWhiteMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.35, metalness:0.06 });
 const acTrimMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.32, metalness:0.35 });
 const acDarkMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.65, metalness:0.2 });
@@ -79250,19 +79344,13 @@ function isNearRoomPoint(tx, tz, maxDist = 2.2) {
 function triggerInteract(kind, ref) {
   wakeAudio();
   if (kind === 'light') {
-    const nearSw = isNearRoomPoint(4.96, -3.96, 2.2) || isNearRoomPoint(5.55, 0.42, 2.2);
+    const nearSw = isNearRoomPoint(4.64, -3.96, 2.2) || isNearRoomPoint(5.55, 0.42, 2.2);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
     toggleRoomLight();
     bridge3d.syncSourceTo3d();
-  } else if (kind === 'ceilfan') {
-    if (game.seated) { toast('Stand up to reach the fan switch!', 'neutral'); return; }
-    game.ceilFanOn = !game.ceilFanOn; sfx.switchClick();
   } else if (kind === 'lamp') {
     if (game.seated || !isNearRoomPoint(-2.90, -3.48, 2.3)) { toast('Walk closer to the bedside lamp!', 'warn'); return; }
     game.lampOn = !game.lampOn; sfx.switchClick();
-  } else if (kind === 'fridge') {
-    if (game.seated || !isNearRoomPoint(5.12, -0.45, 2.3)) { toast('Walk closer to the fridge!', 'warn'); return; }
-    game.fridgeOpen = !game.fridgeOpen; sfx.switchClick();
   } else if (kind === 'ac') {
     if (!game.seated && !isNearRoomPoint(1.94, -2.46, 2.6)) { toast('Walk closer to the desk to use the AC remote!', 'warn'); return; }
     cycleACMode(); bridge3d.syncSourceTo3d();
@@ -80734,13 +80822,12 @@ function animate() {
   const targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
   game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * 6);
   ceilingLight.intensity = 16.5 * game.lightFade;
-  sconceLight.intensity = 5.8 * game.lightFade;
+  tubeLight.intensity = 7.2 * game.lightFade;
   const cloudDimCur = weatherState.cloudCover || 0;
   hemiLight.intensity = isBlackout
     ? Math.max(0.08, 0.14 * (1 - cloudDimCur * 0.45))
     : (0.20 + 0.28 * game.lightFade) * (1 - cloudDimCur * 0.30);
-  domeMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.8 : 0.04;
-  sconceBulbMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.9 : 0.04;
+  tubeBulbMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 2.1 : 0.04;
   const lampActive = !isBlackout && game.lampOn;
   lampLight.intensity = lampActive ? 7.5 : 0.0;
   lampShadeMat.emissiveIntensity = lampActive ? 1.55 : 0.06;
@@ -80771,9 +80858,6 @@ function animate() {
       }
     }
   }
-  if (game.ceilFanOn) cfBlades.rotation.y += dt * 4.2;
-  game.fridgeProg += ((game.fridgeOpen ? 1 : 0) - game.fridgeProg) * Math.min(1, dt * 6);
-  fPivot.rotation.y = game.fridgeProg * 1.45;
   game.winOpenProg += ((game.winOpen ? 1 : 0) - game.winOpenProg) * Math.min(1, dt * 4.5);
   rPane.position.x = -1.21 - game.winOpenProg * 0.84;
   animateCurtain(leftCurtain, t, game.weather.windAmt, false);
@@ -80956,14 +81040,14 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.11;
   if (state === 'SLEEPING') {
     if (spotIdx === 2) return 1.11;
-    if (spotIdx === 1) return 0.72;
+    if (spotIdx === 1) return 0.55;
     return 0.09;
   }
   if (wx >= 2.52 && wx <= 4.38 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
   if (wx >= -0.62 && wx <= 4.52 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
-  if (wx >= -5.42 && wx <= -3.30 && wz >= -3.72 && wz <= -0.38) return 0.72;
+  if (wx >= -5.56 && wx <= -4.34 && wz >= -3.96 && wz <= -1.68) return wz <= -3.20 ? 0.55 : 0.46;
   if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
   return 0.0;
 }
