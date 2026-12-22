@@ -19,15 +19,15 @@
 
   function worldToRoom(x, z) {
     return {
-      x: ROOM.x + ((x + 5.72) / 11.44) * ROOM.w,
-      y: ROOM.y + ((z + 4.12) / 8.24) * ROOM.h
+      x: ROOM.x + ((x + 5.72) / 9.94) * ROOM.w,
+      y: ROOM.y + ((z + 4.12) / 7.04) * ROOM.h
     };
   }
 
   function roomToWorld(x, y) {
     return {
-      x: ((x - ROOM.x) / ROOM.w) * 11.44 - 5.72,
-      z: ((y - ROOM.y) / ROOM.h) * 8.24 - 4.12
+      x: ((x - ROOM.x) / ROOM.w) * 9.94 - 5.72,
+      z: ((y - ROOM.y) / ROOM.h) * 7.04 - 4.12
     };
   }
 
@@ -115,12 +115,12 @@
   function setNavigation() {
     if (!global.NAV) return;
     const points = {
-      door: [5.05, 1.35],
-      aisleDoor: [3.85, 0.25],
+      door: [3.55, 1.35],
+      aisleDoor: [2.85, 0.25],
       aisleDesk: [1.10, 0.20],
       deskFront: [0.85, -1.45],
       chair: [1.48, -1.22],
-      casingSide: [3.45, -1.45],
+      casingSide: [3.05, -1.45],
       bedSide: [-2.85, 0.15],
       bedClear: [-2.85, 0.72],
       leftWall: [-4.95, 0.72],
@@ -136,16 +136,16 @@
     // Align 2D POS anchors to the actual 3D room layout so cat, sister, and GF navigate accurately in 3D
     setRectPos('window', -3.00, -4.96, -0.30, -4.00);
     setRectPos('bed', -5.50, -3.90, -3.92, -1.10);
-    setRectPos('desk', -0.60, -3.83, 4.50, -2.01);
+    setRectPos('desk', -0.60, -3.83, 3.86, -2.01);
     setRectPos('monitorMain', 0.73, -3.45, 2.31, -3.10);
     setRectPos('monitorChat', -0.82, -3.35, 0.38, -3.00);
-    setRectPos('pcCase', 2.54, -2.95, 4.36, -2.23);
+    setRectPos('pcCase', 2.54, -2.95, 3.78, -2.23);
     setRectPos('keyboard', 0.17, -2.63, 1.03, -2.29);
     setRectPos('mouse', 1.29, -2.57, 1.43, -2.35);
     setRectPos('phone', 1.57, -2.63, 1.75, -2.29);
     setRectPos('acRemote', 1.87, -2.61, 2.01, -2.31);
     setRectPos('surgeOutlet', -1.02, -3.56, -0.74, -3.00);
-    setRectPos('door', 5.05, 0.71, 5.58, 1.99);
+    setRectPos('door', 3.55, 0.71, 4.08, 1.99);
     setRectPos('catCouch', -4.75, 0.32, -3.95, 1.12);
     setPointPos('catPillow', -4.71, -3.46);
     setPointPos('catWindow', -1.24, -4.46);
@@ -183,7 +183,7 @@
     }
     if (global.sister && typeof sister.reset === 'function') {
       sister.reset();
-      const sDoor = NAV.door || worldToRoom(5.05, 1.35);
+      const sDoor = NAV.door || worldToRoom(3.55, 1.35);
       sister.x = sDoor.x;
       sister.y = sDoor.y;
     }
@@ -258,7 +258,7 @@
         pitch: adapter.player.pitch,
         seated: adapter.game.seated
       };
-      adapter.player.x = 4.85;
+      adapter.player.x = 3.35;
       adapter.player.z = 1.35;
       adapter.player.y = 0;
       adapter.player.yaw = -Math.PI * 0.5;
@@ -273,7 +273,7 @@
     }
     const peeing = storeManager.peeTimer > 0;
     if (peeing) {
-      adapter.player.x = 4.85;
+      adapter.player.x = 3.35;
       adapter.player.z = 1.35;
       adapter.player.y = 0;
       adapter.game.seated = false;

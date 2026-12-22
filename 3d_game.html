@@ -2805,7 +2805,10 @@ function wakeAudio() {
 // ========================================================
 // GAME STATE
 // ========================================================
-const ROOM_HALF_W = 5.6, ROOM_HALF_D = 4.0, WALL_H = 3.55, DESK_Y = 0.92;
+const ROOM_MIN_X = -5.6, ROOM_MAX_X = 4.1, ROOM_MIN_Z = -4.0, ROOM_MAX_Z = 2.8;
+const ROOM_W = ROOM_MAX_X - ROOM_MIN_X, ROOM_D = ROOM_MAX_Z - ROOM_MIN_Z;
+const ROOM_CX = (ROOM_MIN_X + ROOM_MAX_X) * 0.5, ROOM_CZ = (ROOM_MIN_Z + ROOM_MAX_Z) * 0.5;
+const WALL_H = 3.55, DESK_Y = 0.92;
 const game = {
   started: false, paused: true, over: false, mode: 'unlimited',
   time: 0, score: 0, bal: DEV_MODE ? 99999 : 2.00,
@@ -2827,7 +2830,7 @@ const game = {
   weather: { active: null, timer: 0, nextIn: 24, windAmt: 0, rainPuddle: 0, lightning: 0 },
   winOpenProg: 0, lightFade: 1, fridgeProg: 0,
   cat: { state: 'SLEEPING', timer: 10, x: -4.35, y: 0.16, z: 0.72, boops: 0, plugTimer: 0, kbTimer: 0, heatWarned: false },
-  sis: { active: false, state: 'OUTSIDE', timer: 90, x: 5.2, z: 1.35, targetX: 2.2, targetZ: -1.25, speed: 1.85, phoneTimer: 0, shooCount: 0, talk: '' },
+  sis: { active: false, state: 'OUTSIDE', timer: 90, x: 3.7, z: 1.35, targetX: 2.2, targetZ: -1.25, speed: 1.85, phoneTimer: 0, shooCount: 0, talk: '' },
   openModal: null
 };
 
@@ -3474,7 +3477,7 @@ const LIGHT_RIG = {
 
 const hemiLight = new THREE.HemisphereLight('#9fb4e4', '#3b2a22', 0.48);
 scene.add(hemiLight);
-const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe3b8', 16.5, 20, 1.45, 0, WALL_H - 0.55, 0, true);
+const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe3b8', 16.5, 20, 1.45, ROOM_CX, WALL_H - 0.55, ROOM_CZ, true);
 const tubeLight = LIGHT_RIG.addPoint('practical', '#f3f6ff', 7.2, 13.0, 1.42, -5.18, 2.90, -1.65);
 const lampLight = LIGHT_RIG.addPoint('practical', '#ffa652', 7.5, 9.0, 1.42, -2.90, 1.08, -3.38);
 const monitorLight = LIGHT_RIG.addPoint('rgb', '#7dd3fc', 2.8, 6.5, 1.50, 1.45, 1.58, -2.72);
@@ -3523,30 +3526,30 @@ function addBox(w, h, d, mat, x, y, z, parent = scene, cast = true, recv = true)
 }
 
 // ---------------- ROOM SHELL ----------------
-addBox(ROOM_HALF_W*2, 0.2, ROOM_HALF_D*2, floorMat, 0, -0.1, 0, scene, false, true);
-addBox(ROOM_HALF_W*2+0.48, 0.2, ROOM_HALF_D*2+0.48, ceilMat, 0, WALL_H+0.1, 0, scene, false, true);
+addBox(ROOM_W, 0.2, ROOM_D, floorMat, ROOM_CX, -0.1, ROOM_CZ, scene, false, true);
+addBox(ROOM_W + 0.48, 0.2, ROOM_D + 0.48, ceilMat, ROOM_CX, WALL_H + 0.1, ROOM_CZ, scene, false, true);
 addBox(2.65, WALL_H, 0.24, wallMat, -4.275, WALL_H/2, -4.12);
-addBox(5.95, WALL_H, 0.24, wallMat,  2.625, WALL_H/2, -4.12);
+addBox(ROOM_MAX_X + 0.35, WALL_H, 0.24, wallMat, -0.35 + (ROOM_MAX_X + 0.35) * 0.5, WALL_H/2, -4.12);
 addBox(2.60, 1.05, 0.24, wallMat, -1.65, 0.525, -4.12);
 addBox(2.60, WALL_H-2.70, 0.24, wallMat, -1.65, 2.70+(WALL_H-2.70)/2, -4.12);
-addBox(ROOM_HALF_W*2+0.48, WALL_H, 0.24, wallMat, 0, WALL_H/2, 4.12);
-addBox(0.24, WALL_H, ROOM_HALF_D*2+0.48, wallMat, -5.72, WALL_H/2, 0);
-addBox(0.24, WALL_H, ROOM_HALF_D*2+0.48, wallMat,  5.72, WALL_H/2, 0);
-addBox(11.2, 0.16, 0.08, trimMat, 0, 0.08, -3.96, scene, false, true);
-addBox(11.2, 0.16, 0.08, trimMat, 0, 0.08,  3.96, scene, false, true);
-addBox(0.08, 0.16, 8.0, trimMat, -5.56, 0.08, 0, scene, false, true);
-addBox(0.08, 0.16, 8.0, trimMat,  5.56, 0.08, 0, scene, false, true);
+addBox(ROOM_W + 0.48, WALL_H, 0.24, wallMat, ROOM_CX, WALL_H/2, ROOM_MAX_Z + 0.12);
+addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MIN_X - 0.12, WALL_H/2, ROOM_CZ);
+addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MAX_X + 0.12, WALL_H/2, ROOM_CZ);
+addBox(ROOM_W, 0.16, 0.08, trimMat, ROOM_CX, 0.08, ROOM_MIN_Z + 0.04, scene, false, true);
+addBox(ROOM_W, 0.16, 0.08, trimMat, ROOM_CX, 0.08, ROOM_MAX_Z - 0.04, scene, false, true);
+addBox(0.08, 0.16, ROOM_D, trimMat, ROOM_MIN_X + 0.04, 0.08, ROOM_CZ, scene, false, true);
+addBox(0.08, 0.16, ROOM_D, trimMat, ROOM_MAX_X - 0.04, 0.08, ROOM_CZ, scene, false, true);
 
-// Acoustic foam, Door, Light switches, Left-wall Tube Light
+// Acoustic foam, Door, Light switch, Left-wall Tube Light
 const foamMat = new THREE.MeshStandardMaterial({ color:'#111622', roughness:0.98 });
 for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) addBox(0.42,0.42,0.055,foamMat,0.52+c*0.48,2.15+r*0.48,-3.97,scene,false,true);
 for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) addBox(0.055,0.42,0.42,foamMat,-5.57,1.65+r*0.48,-2.85+c*0.48,scene,false,true);
-addBox(0.08, 2.40, 1.38, trimMat, 5.58, 1.20, 1.35);
-addBox(0.06, 2.28, 1.24, new THREE.MeshStandardMaterial({ color:'#241e2e', roughness:0.72 }), 5.54, 1.14, 1.35);
-const doorHandle = new THREE.Mesh(new THREE.SphereGeometry(0.048,10,10), rodMat); doorHandle.position.set(5.46,1.08,0.88); scene.add(doorHandle);
+addBox(0.08, 2.40, 1.38, trimMat, ROOM_MAX_X - 0.02, 1.20, 1.35);
+addBox(0.06, 2.28, 1.24, new THREE.MeshStandardMaterial({ color:'#241e2e', roughness:0.72 }), ROOM_MAX_X - 0.06, 1.14, 1.35);
+const doorHandle = new THREE.Mesh(new THREE.SphereGeometry(0.048,10,10), rodMat); doorHandle.position.set(ROOM_MAX_X - 0.14,1.08,0.88); scene.add(doorHandle);
 tagObj(doorHandle, 'bathroom', () => storeManager.energyDrinkCount >= 4
   ? 'E / Click: Use the bathroom' : '');
-addBox(0.75,0.03,1.28,new THREE.MeshStandardMaterial({ color:'#3b2b1e', roughness:1 }), 5.05,0.015,1.35,scene,false,true);
+addBox(0.75,0.03,1.28,new THREE.MeshStandardMaterial({ color:'#3b2b1e', roughness:1 }), ROOM_MAX_X - 0.55,0.015,1.35,scene,false,true);
 
 const swToggles = [];
 function makeSwitch(x, y, z, rotY) {
@@ -3556,8 +3559,7 @@ function makeSwitch(x, y, z, rotY) {
   swToggles.push(tog); scene.add(g);
   tagObj(g, 'light', () => `E / Click: Room Light (${game.lightOn?'OFF':'ON'})`);
 }
-makeSwitch(4.64, 1.26, -3.96, 0); // ~1 inch from desk right edge (x=4.50)
-makeSwitch(5.55, 1.26, 0.42, -Math.PI/2);
+makeSwitch(ROOM_MAX_X - 0.05, 1.26, 0.42, -Math.PI/2);
 
 // Left-wall LED tube light fixture (mounted above acoustic foam & single bed)
 const tubeLightG = new THREE.Group();
@@ -3977,18 +3979,18 @@ addBox(0.56,0.44,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#090d16'
 addBox(0.52,0.72,0.04,trimMat,-3.90,1.74,-3.98);
 addBox(0.42,0.62,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#160e24','#f472b6','GG','TOXIC RUN') }),-3.90,1.74,-3.972);
 
-// Wardrobe, Shelf, Beanbag, Fridge, Bin
-const ward = new THREE.Group(); ward.position.set(3.25,0,3.55);
+// Wardrobe, Shelf, Beanbag
+const ward = new THREE.Group(); ward.position.set(2.15, 0, ROOM_MAX_Z - 0.42);
 addBox(2.25,2.55,0.72,new THREE.MeshStandardMaterial({ color:'#1b2030' }),0,1.275,0,ward);
 addBox(1.04,2.38,0.05,new THREE.MeshStandardMaterial({ color:'#262e42' }),-0.54,1.275,-0.37,ward);
 addBox(1.04,2.38,0.05,new THREE.MeshStandardMaterial({ color:'#262e42' }), 0.54,1.275,-0.37,ward);
-scene.add(ward); addCollider(3.25,3.55,2.25,0.72);
-const rack = new THREE.Group(); rack.position.set(-0.25,0,3.68);
+scene.add(ward); addCollider(2.15, ROOM_MAX_Z - 0.42, 2.25, 0.72);
+const rack = new THREE.Group(); rack.position.set(-0.65, 0, ROOM_MAX_Z - 0.30);
 addBox(1.95,2.15,0.46,new THREE.MeshStandardMaterial({ color:'#141a26' }),0,1.075,0,rack);
 for (let s=0;s<4;s++){ addBox(1.82,0.05,0.44,frameMat,0,0.25+s*0.52,-0.02,rack); }
-scene.add(rack); addCollider(-0.25,3.68,1.95,0.46);
+scene.add(rack); addCollider(-0.65, ROOM_MAX_Z - 0.30, 1.95, 0.46);
 const bean = new THREE.Mesh(new THREE.SphereGeometry(0.72,16,12), new THREE.MeshStandardMaterial({ color:'#4338ca', roughness:0.95 }));
-bean.scale.set(1.05,0.62,1.05); bean.position.set(-4.35,0.38,2.85); scene.add(bean); addCollider(-4.35,2.85,1.35,1.35);
+bean.scale.set(1.05,0.62,1.05); bean.position.set(-4.35, 0.38, 1.92); scene.add(bean); addCollider(-4.35, 1.92, 1.35, 1.35);
 
 const thermoC = document.createElement('canvas'); thermoC.width = 160; thermoC.height = 96;
 const thCtx = thermoC.getContext('2d'); const thTex = new THREE.CanvasTexture(thermoC);
@@ -4003,15 +4005,15 @@ function drawThermo() {
 addBox(0.58,0.36,0.06,frameMat,-3.45,1.92,-3.97);
 const thScr = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.30), new THREE.MeshBasicMaterial({ map: thTex })); thScr.position.set(-3.45,1.92,-3.935); scene.add(thScr);
 
-// Desk, Rug, AC, Monitors, Peripherals, Multiplug, Chair
-const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(5.55,0.02,2.55), rugMat); rugMesh.position.set(1.92,0.01,-1.65); rugMesh.receiveShadow = true; scene.add(rugMesh);
-addBox(5.10,0.09,1.82,deskMat,1.95,DESK_Y-0.045,-2.92);
-addBox(5.10,0.036,0.025,deskTrimMat,1.95,DESK_Y-0.045,-2.00,scene,false,false);
-[[-0.44,-3.65],[-0.44,-2.18],[4.34,-3.65],[4.34,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
-addCollider(1.95,-2.92,5.10,1.82);
+// Desk (trimmed right edge to x=3.86 right beside PC casing at 3.76), Rug, AC
+const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(4.86,0.02,2.55), rugMat); rugMesh.position.set(1.62,0.01,-1.65); rugMesh.receiveShadow = true; scene.add(rugMesh);
+addBox(4.46,0.09,1.82,deskMat,1.63,DESK_Y-0.045,-2.92);
+addBox(4.46,0.036,0.025,deskTrimMat,1.63,DESK_Y-0.045,-2.00,scene,false,false);
+[[-0.44,-3.65],[-0.44,-2.18],[3.70,-3.65],[3.70,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
+addCollider(1.63,-2.92,4.46,1.82);
 
 const acG = new THREE.Group();
-acG.position.set(5.45, 2.96, -0.55); // Right wall, left-top side of the door
+acG.position.set(ROOM_MAX_X - 0.15, 2.96, -0.55); // Right wall, left-top side of the door
 acG.rotation.y = -Math.PI / 2;
 const acWhiteMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.35, metalness:0.06 });
 const acTrimMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.32, metalness:0.35 });
@@ -5742,7 +5744,7 @@ function isNearRoomPoint(tx, tz, maxDist = 2.2) {
 function triggerInteract(kind, ref) {
   wakeAudio();
   if (kind === 'light') {
-    const nearSw = isNearRoomPoint(4.64, -3.96, 2.2) || isNearRoomPoint(5.55, 0.42, 2.2);
+    const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
     toggleRoomLight();
     bridge3d.syncSourceTo3d();
@@ -5827,7 +5829,7 @@ function triggerInteract(kind, ref) {
   } else if (kind === 'inventory') {
     openModal('inv');
   } else if (kind === 'bathroom') {
-    if (game.seated || !isNearRoomPoint(5.2, 1.35, 2.4)) { toast('Walk up to the bathroom door!', 'warn'); return; }
+    if (game.seated || !isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4)) { toast('Walk up to the bathroom door!', 'warn'); return; }
     if (storeManager.peeTimer > 0) toast('Bathroom break in progress.', 'neutral');
     else if (storeManager.energyDrinkCount >= 4) storeManager.triggerPeeBreak();
   }
@@ -6046,7 +6048,7 @@ function startRun(mode) {
   game.legos.forEach(l => { untagObj(l.mesh); scene.remove(l.mesh); }); game.legos = [];
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
   game.cat = { state:'SLEEPING', timer:10, x:-4.35, y:0.16, z:0.72, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
-  game.sis = { active:false, state:'OUTSIDE', timer:90, x:4.95, z:1.35, targetX:2.32, targetZ:-1.25, speed:1.85 };
+  game.sis = { active:false, state:'OUTSIDE', timer:90, x:3.45, z:1.35, targetX:2.32, targetZ:-1.25, speed:1.85 };
   sisG.visible = false; gfG.visible = false; rainLines.visible = false; droneG.visible = false;
   catPanicEyes.visible = false; catShadesG.visible = false; catTinkerPaws.visible = false;
   updateCatEyes3d('sleep');
@@ -6062,7 +6064,7 @@ function startRun(mode) {
   Object.assign(actorAnimState, {
     catInit: false, catPrevX: -4.35, catPrevZ: 0.72, catYaw: 0,
     catJumpStartY: 0.09, catPrevJumpRef: null,
-    sisInit: false, sisPrevX: 5.05, sisPrevZ: 1.35, sisYaw: -Math.PI * 0.5,
+    sisInit: false, sisPrevX: 3.55, sisPrevZ: 1.35, sisYaw: -Math.PI * 0.5,
     sisWalkPhase: 0, gfWalkPhase: 0
   });
   setSeated(!(window.DEV_OPTIONS && window.DEV_OPTIONS.onlyRoam));
@@ -6158,8 +6160,8 @@ function fmtTime(sec) {
 
 function resolveCol() {
   const r = player.radius;
-  player.x = Math.max(-ROOM_HALF_W+r+0.06, Math.min(ROOM_HALF_W-r-0.06, player.x));
-  player.z = Math.max(-ROOM_HALF_D+r+0.06, Math.min(ROOM_HALF_D-r-0.06, player.z));
+  player.x = Math.max(ROOM_MIN_X+r+0.06, Math.min(ROOM_MAX_X-r-0.06, player.x));
+  player.z = Math.max(ROOM_MIN_Z+r+0.06, Math.min(ROOM_MAX_Z-r-0.06, player.z));
   for (const b of colliders) {
     const nx = Math.max(b.minX, Math.min(b.maxX, player.x)), nz = Math.max(b.minZ, Math.min(b.maxZ, player.z));
     const dx = player.x - nx, dz = player.z - nz, d2 = dx*dx+dz*dz;
@@ -7423,7 +7425,7 @@ const actorAnimState = {
   catJumpStartY: 0.09,
   catPrevJumpRef: null,
   sisInit: false,
-  sisPrevX: 5.05,
+  sisPrevX: 3.55,
   sisPrevZ: 1.35,
   sisYaw: -Math.PI * 0.5,
   sisWalkPhase: 0,
@@ -7441,9 +7443,9 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
     if (spotIdx === 1) return 0.57;
     return 0.09;
   }
-  if (wx >= 2.52 && wx <= 4.38 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
+  if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
-  if (wx >= -0.62 && wx <= 4.52 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
+  if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
   if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
   if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
