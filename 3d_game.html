@@ -2125,6 +2125,46 @@
       color: #fff;
       box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
     }
+    #dev-sandbox-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #a855f7;
+      text-align: left;
+    }
+    body.is-dev #dev-sandbox-box { display: block; }
+    .dev-sandbox-hdr {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: #e879f9;
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+    }
+    .dev-sandbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+    }
+    @media (max-width: 520px) {
+      .dev-sandbox-grid { grid-template-columns: 1fr; }
+    }
+    .dev-opt-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 16px;
+      color: #e2e8f0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .dev-opt-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
     #dev-card {
       position: absolute;
       top: 14px;
@@ -2588,6 +2628,19 @@
       </div>
       <button class="menu-button exit" id="exitGameBtn">Exit Game</button>
     </div>
+    <div id="dev-sandbox-box" aria-label="Dev Sandbox Options">
+      <div class="dev-sandbox-hdr">🛠️ DEV SANDBOX OPTIONS</div>
+      <div class="dev-sandbox-grid">
+        <label class="dev-opt-label"><input type="checkbox" id="devOptNoGameOver"> Disable Game Over</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptNoLifeDeplete"> Disable Life Deplete</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptOnlyRoam"> Only Roam (Graphics)</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptStopViewers"> Stop Viewer Decrease</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptStopSister"> Stop Sister</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptStopCat"> Stop Cat</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptInfMoney" checked> Infinity Money</label>
+        <label class="dev-opt-label"><input type="checkbox" id="devOptInstantStore" checked> Instant Eat/Drink/Equip</label>
+      </div>
+    </div>
     <div class="menu-volume">
       <div class="menu-volume-label">
         <label for="masterVolume">Master volume</label>
@@ -2668,9 +2721,41 @@ import * as THREE from 'three';
 const { createShowcasePC } = window.PC_MODEL_3D;
 
 const DEV_MODE = !!window.DEV_MODE;
+window.DEV_OPTIONS = {
+  noGameOver: false,
+  noLifeDeplete: false,
+  onlyRoam: false,
+  stopViewerDecrease: false,
+  stopSister: false,
+  stopCat: false,
+  infiniteMoney: DEV_MODE,
+  instantStore: DEV_MODE
+};
 if (DEV_MODE) {
+  document.body.classList.add('is-dev');
   document.getElementById('menuStatus').textContent = '3D FPP • DEV BUILD';
   document.getElementById('dev-card').classList.remove('hidden');
+  const devBindings = [
+    ['devOptNoGameOver', 'noGameOver'],
+    ['devOptNoLifeDeplete', 'noLifeDeplete'],
+    ['devOptOnlyRoam', 'onlyRoam'],
+    ['devOptStopViewers', 'stopViewerDecrease'],
+    ['devOptStopSister', 'stopSister'],
+    ['devOptStopCat', 'stopCat'],
+    ['devOptInfMoney', 'infiniteMoney'],
+    ['devOptInstantStore', 'instantStore']
+  ];
+  devBindings.forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.checked = !!window.DEV_OPTIONS[key];
+    el.addEventListener('change', () => {
+      window.DEV_OPTIONS[key] = !!el.checked;
+      if (key === 'onlyRoam' && el.checked) {
+        if (game.started && game.seated) setSeated(false, true);
+      }
+    });
+  });
 }
 
 // ========================================================
@@ -2933,12 +3018,13 @@ function renderRightHud(now) {
   ctx.fillText(timeStr, rPadX + 7, 26);
 
   const walletBal = donationManager ? donationManager.totalEarned : 0;
-  const balStr = DEV_MODE ? '💵 ∞ [DEV]' : `💵 $${walletBal.toFixed(2)}`;
+  const isInfMoney = DEV_MODE || !!(window.DEV_OPTIONS && window.DEV_OPTIONS.infiniteMoney);
+  const balStr = isInfMoney ? '💵 ∞ [DEV]' : `💵 $${walletBal.toFixed(2)}`;
   ctx.fillStyle = 'rgba(6, 10, 18, 0.84)';
   ctx.fillRect(balBoxX, 8, balBoxW, 28);
-  ctx.strokeStyle = DEV_MODE ? '#a855f7' : sideBorder;
+  ctx.strokeStyle = isInfMoney ? '#a855f7' : sideBorder;
   ctx.strokeRect(balBoxX, 8, balBoxW, 28);
-  ctx.fillStyle = DEV_MODE ? '#e879f9' : (walletBal < 1 ? '#ef4444' : '#4ade80');
+  ctx.fillStyle = isInfMoney ? '#e879f9' : (walletBal < 1 ? '#ef4444' : '#4ade80');
   ctx.textAlign = 'right';
   ctx.fillText(balStr, balBoxX + balBoxW - 7, 26);
   ctx.textAlign = 'left';
@@ -5316,6 +5402,7 @@ refreshMenuBestScores();
 const triggerCoreGameOver = gameState.triggerGameOver.bind(gameState);
 gameState.triggerGameOver = function trigger3dGameOver(reason, isVictory = false, customBadge = null) {
   if (this.isGameOver) return;
+  if (window.DEV_OPTIONS && (window.DEV_OPTIONS.noGameOver || window.DEV_OPTIONS.onlyRoam) && !isVictory) return;
   sync3dStateToCore();
   triggerCoreGameOver(reason, isVictory, customBadge);
   game.over = true;
@@ -5366,7 +5453,8 @@ function downloadSaveJson(jsonText) {
 function startRun(mode) {
   wakeAudio();
   game.mode = mode; game.started = true; game.paused = false; game.over = false;
-  game.time = 0; game.score = 0; game.bal = DEV_MODE ? 99999 : 2.00;
+  const infMoney = !!(window.DEV_OPTIONS ? window.DEV_OPTIONS.infiniteMoney : DEV_MODE);
+  game.time = 0; game.score = 0; game.bal = infMoney ? 999999 : 2.00;
   game.sanity = 80; game.hunger = 100; game.hydr = 100; game.lives = 5;
   game.roomTemp = 25.0; game.acOn = true; game.acMode = 25; game.lightOn = true; game.winOpen = false;
   game.pcHeat = 0; game.pcOn = true; game.monFallen = false;
@@ -5395,7 +5483,7 @@ function startRun(mode) {
     sisInit: false, sisPrevX: 5.05, sisPrevZ: 1.35, sisYaw: -Math.PI * 0.5,
     sisWalkPhase: 0, gfWalkPhase: 0
   });
-  setSeated(true);
+  setSeated(!(window.DEV_OPTIONS && window.DEV_OPTIONS.onlyRoam));
   window.clickHintCount = 0;
   window.petCatHintShown = false;
   window._tachNeedleRate = 0;
@@ -6363,40 +6451,54 @@ function animate() {
       return;
     }
 
-    bridge3d.updateWorld(dt);
-    bridge3d.updateActors(dt);
-    bridge3d.updateStore(dt);
+    const devOpts = window.DEV_OPTIONS || {};
+    if (devOpts.onlyRoam) {
+      if (devOpts.infiniteMoney) {
+        game.bal = Math.max(999999, game.bal);
+        donationManager.totalEarned = game.bal;
+        powerState.totalMoney = game.bal;
+      }
+      sisG.visible = false;
+      syncRightDockUI();
+    } else {
+      bridge3d.updateWorld(dt);
+      bridge3d.updateActors(dt);
+      bridge3d.updateStore(dt);
+      if (devOpts.stopSister) sisG.visible = false;
 
-    // Keep the 3D room state as the source for the live BallRunner and stream managers.
-    sync3dStateToCore();
-    canRunBallRunner = bridge3d.canRunBallRunner();
-    innerGame.update(dt, canRunBallRunner, gameState.sanity / 100);
-    syncCoreStateTo3d();
-    if (game.mode === 'unlimited' && gameState.recordUnlimitedSplitIfDue() &&
-        !splitsPanel.classList.contains('hidden')) {
-      renderUnlimitedSplitsPanel();
-    }
-
-    if (!game.over) {
-      chatManager.update(dt);
-      donationManager.update(dt);
+      // Keep the 3D room state as the source for the live BallRunner and stream managers.
+      sync3dStateToCore();
+      canRunBallRunner = bridge3d.canRunBallRunner();
+      innerGame.update(dt, canRunBallRunner, gameState.sanity / 100);
       syncCoreStateTo3d();
-      const raisedDelta = donationManager.totalRaised - observedDonationTotal;
-      if (raisedDelta > 0) game.bal += raisedDelta;
-      observedDonationTotal = donationManager.totalRaised;
-      if (DEV_MODE) {
-        game.bal = Math.max(99999, game.bal);
-        innerGame.lives = Math.max(5, innerGame.lives);
-        game.lives = innerGame.lives;
+      if (game.mode === 'unlimited' && gameState.recordUnlimitedSplitIfDue() &&
+          !splitsPanel.classList.contains('hidden')) {
+        renderUnlimitedSplitsPanel();
       }
-      donationManager.totalEarned = game.bal;
-      powerState.totalMoney = game.bal;
-      if (game.sanity <= 0 && !DEV_MODE) {
-        gameState.sanity = 0;
-        gameState.triggerGameOver('SANITY DEPLETED! Your mind gave out during the stream.');
+
+      if (!game.over) {
+        chatManager.update(dt);
+        donationManager.update(dt);
+        syncCoreStateTo3d();
+        const raisedDelta = donationManager.totalRaised - observedDonationTotal;
+        if (raisedDelta > 0) game.bal += raisedDelta;
+        observedDonationTotal = donationManager.totalRaised;
+        if (devOpts.infiniteMoney) {
+          game.bal = Math.max(999999, game.bal);
+        }
+        if (devOpts.noLifeDeplete) {
+          innerGame.lives = Math.max(5, innerGame.lives);
+          game.lives = innerGame.lives;
+        }
+        donationManager.totalEarned = game.bal;
+        powerState.totalMoney = game.bal;
+        if (game.sanity <= 0 && !DEV_MODE && !devOpts.noGameOver) {
+          gameState.sanity = 0;
+          gameState.triggerGameOver('SANITY DEPLETED! Your mind gave out during the stream.');
+        }
       }
+      syncRightDockUI();
     }
-    syncRightDockUI();
   } else {
     if (game.over && window.chatManager) chatManager.update(dt);
     camera.position.set(player.x, player.y + player.eyeCur, player.z);

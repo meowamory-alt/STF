@@ -68,6 +68,9 @@ class StreamChatManager {
 
   adjustViewers(delta) {
     if (gameState.isGameOver) return;
+    if (delta < 0 && window.DEV_OPTIONS && (window.DEV_OPTIONS.stopViewerDecrease || window.DEV_OPTIONS.onlyRoam)) {
+      delta = 0;
+    }
     this.viewers = Math.max(0, this.viewers + delta);
     if (this.domViewer) {
       this.domViewer.textContent = `👁 ${this.viewers.toLocaleString()}`;
@@ -253,7 +256,10 @@ class StreamChatManager {
 
         // Gentle organic drift when stream is healthy, never dropping below 5 from ambient noise
         if (this.viewers > 15) {
-          const drift = Math.random() < 0.35 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+          let drift = Math.random() < 0.35 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+          if (drift < 0 && window.DEV_OPTIONS && (window.DEV_OPTIONS.stopViewerDecrease || window.DEV_OPTIONS.onlyRoam)) {
+            drift = 0;
+          }
           this.viewers = Math.max(1, this.viewers + drift);
         }
       }

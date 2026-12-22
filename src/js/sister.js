@@ -1525,6 +1525,7 @@ class LilSister {
 
   update(dt, gState) {
     this._bindUI();
+    if (window.DEV_OPTIONS && (window.DEV_OPTIONS.stopSister || window.DEV_OPTIONS.onlyRoam)) return;
     if (!gState || gState.isPaused || gState.isGameOver) return;
 
     const isStolenChase = ['HOLDING_STOLEN_BOX', 'EVADING', 'TIRED_HOLDING'].includes(this.state);

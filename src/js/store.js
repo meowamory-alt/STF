@@ -897,6 +897,7 @@ class StoreManager {
     if (this.domTitle) this.domTitle.textContent = title;
 
     const isDev = !!window.DEV_MODE;
+    const allowInstant = isDev || !!(window.DEV_OPTIONS && window.DEV_OPTIONS.instantStore);
     items.forEach(item => {
       const card = document.createElement('div');
       card.className = 'store-item';
@@ -906,7 +907,7 @@ class StoreManager {
         : equipped
           ? 'EQUIPPED'
           : `ADD TO CART ($${item.price.toFixed(2)})`;
-      const showInstant = isDev && (this.storeType === 'gamers' || this.storeType === 'food');
+      const showInstant = allowInstant && (this.storeType === 'gamers' || this.storeType === 'food');
       const instantLabel = this.storeType === 'food'
         ? (item.cat === 'drink' ? '⚡ DRINK' : '⚡ EAT')
         : (equipped ? 'EQUIPPED' : '⚡ INSTANT EQUIP');
@@ -944,9 +945,9 @@ class StoreManager {
   }
 
   updateStoreUI() {
-    const isDev = !!window.DEV_MODE;
+    const isInf = !!window.DEV_MODE || !!(window.DEV_OPTIONS && window.DEV_OPTIONS.infiniteMoney);
     const bal = (typeof donationManager !== 'undefined' && donationManager) ? donationManager.totalEarned : 0;
-    if (this.domWallet) this.domWallet.textContent = isDev ? '∞ (DEV)' : `$${bal.toFixed(2)}`;
+    if (this.domWallet) this.domWallet.textContent = isInf ? '∞ (DEV)' : `$${bal.toFixed(2)}`;
     if (this.domTitle) {
       this.domTitle.textContent = this.storeType === 'gamers'
         ? '🎮 GAMERS ACCESSORIES'
@@ -1081,7 +1082,7 @@ class StoreManager {
     }
     totalCost = Math.round(totalCost * 100) / 100;
 
-    if (!window.DEV_MODE) {
+    if (!window.DEV_MODE && !(window.DEV_OPTIONS && window.DEV_OPTIONS.infiniteMoney)) {
       if (donationManager.totalEarned <= totalCost) {
         const msg = donationManager.totalEarned >= totalCost
           ? '<span style="color:#f59e0b;">Keep $0.01+ so electricity does not black out!</span>'

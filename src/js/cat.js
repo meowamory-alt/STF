@@ -833,6 +833,10 @@ class OrangeCat {
   }
 
   update(dt, player, innerGame, donationManager) {
+    if (window.DEV_OPTIONS && (window.DEV_OPTIONS.stopCat || window.DEV_OPTIONS.onlyRoam)) {
+      this.tailTimer += dt;
+      return;
+    }
     if (this.windowAvoidTimer > 0) {
       this.windowAvoidTimer = Math.max(0, this.windowAvoidTimer - dt);
     }

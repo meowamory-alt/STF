@@ -127,7 +127,10 @@ class InnerSpeedrunGame {
         return; // Protected while curtain covers monitor!
       }
     }
-    if (!window.DEV_MODE) {
+    const skipLifeLoss = window.DEV_OPTIONS
+      ? !!(window.DEV_OPTIONS.noLifeDeplete || window.DEV_OPTIONS.onlyRoam)
+      : !!window.DEV_MODE;
+    if (!skipLifeLoss) {
       this.lives -= amount;
     }
     this.invulnerableTimer = 1.5;
