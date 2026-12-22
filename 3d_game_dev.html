@@ -3638,15 +3638,14 @@ const bayHullPts = [[-3.05, -4.00], [-0.25, -4.00], [-0.25, -4.22], [-0.69, -5.0
 winGroup.add(makeBaySlab(bayHullPts, 0.19, 0.84, wallMat, false, true));
 winGroup.add(makeBaySlab(bayHullPts, 0.16, BAY_Y1, wallMat, false, true));
 
-// Deep wooden bay seat/ledge (flush top at y=1.09, overhangs gently inside to z=-3.68 above nightstand/desk)
-const baySillPts = [[-3.04, -3.68], [-0.26, -3.68], [-0.26, -4.22], [-0.71, -5.02], [-2.59, -5.02], [-3.04, -4.22]];
+// Deep wooden bay seat/ledge (flush with inner wall at z=-4.00, extends outward only behind wall)
+const baySillPts = [[-2.96, -4.00], [-0.34, -4.00], [-0.34, -4.22], [-0.71, -5.02], [-2.59, -5.02], [-2.96, -4.22]];
 winGroup.add(makeBaySlab(baySillPts, 0.06, 1.03, baySillMat, false, true));
-addBox(2.78, 0.045, 0.04, baySillMat, -1.65, 1.06, -3.67, winGroup, false, true);
 
-// Wall reveal jambs & lintel/interior casing
+// Wall reveal jambs & flush lintel trim
 addBox(0.10, BAY_H + 0.04, 0.24, winFm, -2.95, BAY_YC, -4.12, winGroup, false, true);
 addBox(0.10, BAY_H + 0.04, 0.24, winFm, -0.35, BAY_YC, -4.12, winGroup, false, true);
-addBox(2.74, 0.07, 0.26, winFm, -1.65, BAY_Y1 + 0.015, -4.11, winGroup, false, true);
+addBox(2.74, 0.07, 0.24, winFm, -1.65, BAY_Y1 + 0.015, -4.12, winGroup, false, true);
 
 // Corner structural mullions at outer bay vertices
 [[BAY_P1.x, BAY_P1.z], [BAY_P2.x, BAY_P2.z]].forEach(([px, pz]) => {
@@ -3695,7 +3694,7 @@ tagObj(winGroup, 'window', () => game.drone.state === 'AT_WINDOW' ? 'E / Click: 
 // Bay Window Cozy Cushion + Potted Plants & Ceramic Vases (keep right-center open for Mochi)
 const bayDecorG = new THREE.Group();
 const cushionSh = new THREE.Shape();
-const cw = 0.42, cd = 0.30, cr = 0.08;
+const cw = 0.42, cd = 0.28, cr = 0.08;
 cushionSh.moveTo(-cw + cr, -cd);
 cushionSh.lineTo(cw - cr, -cd); cushionSh.quadraticCurveTo(cw, -cd, cw, -cd + cr);
 cushionSh.lineTo(cw, cd - cr);  cushionSh.quadraticCurveTo(cw, cd, cw - cr, cd);
@@ -3705,7 +3704,7 @@ const cushionGeo = new THREE.ExtrudeGeometry(cushionSh, { depth: 0.018, bevelEna
 const bayCushionMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#33405c', 3, 2), roughness: 0.97, metalness: 0.0 });
 const bayCushion = new THREE.Mesh(cushionGeo, bayCushionMat);
 bayCushion.rotation.x = -Math.PI / 2;
-bayCushion.position.set(-1.24, BAY_Y0 + 0.005, -4.32);
+bayCushion.position.set(-1.24, BAY_Y0 + 0.005, -4.46);
 bayCushion.receiveShadow = true;
 bayDecorG.add(bayCushion);
 
@@ -3771,7 +3770,7 @@ v1G.add(new THREE.Mesh(new THREE.LatheGeometry(v1Pts, 18), potCreamMat));
 bayDecorG.add(v1G);
 
 // 3. Cute mini sage succulent planter (front-left)
-const s1G = new THREE.Group(); s1G.position.set(-2.66, BAY_Y0, -4.08);
+const s1G = new THREE.Group(); s1G.position.set(-2.66, BAY_Y0, -4.20);
 const s1Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.092, 14), potSageMat); s1Pot.position.y = 0.046; s1G.add(s1Pot);
 const s1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.066, 14), soilMat); s1Soil.rotation.x = -Math.PI / 2; s1Soil.position.y = 0.091; s1G.add(s1Soil);
 for (let tier = 0; tier < 2; tier++) {
@@ -3789,7 +3788,7 @@ for (let tier = 0; tier < 2; tier++) {
 bayDecorG.add(s1G);
 
 // 4. Mini stoneware planter with soft leaves (inner-left)
-const p2G = new THREE.Group(); p2G.position.set(-2.18, BAY_Y0, -4.06);
+const p2G = new THREE.Group(); p2G.position.set(-2.18, BAY_Y0, -4.24);
 const p2Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.105, 14), potStoneMat); p2Pot.position.y = 0.0525; p2G.add(p2Pot);
 const p2Soil = new THREE.Mesh(new THREE.CircleGeometry(0.056, 14), soilMat); p2Soil.rotation.x = -Math.PI / 2; p2Soil.position.y = 0.103; p2G.add(p2Soil);
 for (let i = 0; i < 6; i++) {
@@ -3830,10 +3829,10 @@ bayDecorG.add(v2G);
 
 scene.add(bayDecorG);
 
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.42); scene.add(rod);
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.91); scene.add(rod);
 // Wall-mount curtain rod brackets reaching back to the wall (-4.00)
 [-3.18, -0.12].forEach(bx => {
-  addBox(0.05, 0.05, 0.58, rodMat, bx, 2.86, -3.71, scene, false, false);
+  addBox(0.05, 0.05, 0.09, rodMat, bx, 2.86, -3.955, scene, false, false);
   addBox(0.09, 0.11, 0.025, rodMat, bx, 2.86, -3.99, scene, false, false);
 });
 function buildCurtain(w, h, x, z) {
@@ -3842,8 +3841,8 @@ function buildCurtain(w, h, x, z) {
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, curtainMat); m.position.set(x, 2.84 - h/2, z); m.userData.basePos = new Float32Array(pos.array); m.userData.wasMoving = false; scene.add(m); return m;
 }
-const leftCurtain = buildCurtain(0.68, 2.08, -2.76, -3.38);
-const rightCurtain = buildCurtain(0.72, 2.08, -0.52, -3.36);
+const leftCurtain = buildCurtain(0.68, 2.08, -2.76, -3.91);
+const rightCurtain = buildCurtain(0.72, 2.08, -0.52, -3.91);
 
 // Furniture (Bed, Nightstand, CatBed, Wardrobe, Shelf, Fridge, Bin)
 const bedG = new THREE.Group(); bedG.position.set(-4.35,0,-2.05);
@@ -7356,7 +7355,7 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (wx >= 2.52 && wx <= 4.38 && wz >= -3.32 && wz <= -2.52) return DESK_Y + PC_H + 0.04;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.27;
   if (wx >= -0.62 && wx <= 4.52 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
-  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.62) return 1.11;
+  if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.11;
   if (wx >= -5.42 && wx <= -3.30 && wz >= -3.72 && wz <= -0.38) return 0.72;
   if (Math.hypot(wx + 4.35, wz - 0.72) <= 0.65) return 0.09;
   return 0.0;
