@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """
 Bundler for Toxic Speedrunner 3D builds:
-  - 3d_game_dev.html        (Modular PC Dev build, DEV_MODE = true)
   - 3d_mobile.html          (Standalone compiled Mobile Dev build, DEV_MODE = true)
-  - 3d_standalone.html      (Standalone compiled PC build, DEV_MODE = false)
-  - 3d_dev_standalone.html  (Standalone compiled PC Dev build, DEV_MODE = true)
+  - 3d_standalone.html      (Standalone compiled build without dev kit, DEV_MODE = false)
 """
 import base64
 import os
@@ -12,7 +10,7 @@ import re
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-INPUT_HTML = os.path.join(ROOT, "3d_game.html")
+INPUT_HTML = os.path.join(ROOT, "src", "3d_game.template.html")
 THREE_CJS_CACHE = "/tmp/three.cjs"
 THREE_CJS_URL = "https://unpkg.com/three@0.160.0/build/three.cjs"
 
@@ -122,9 +120,6 @@ def main():
     with open(INPUT_HTML, "r", encoding="utf-8") as f:
         raw_html = f.read()
 
-    # 1. Modular PC Dev build (3d_game_dev.html)
-    write_output("3d_game_dev.html", set_dev_flag(raw_html, True, "[DEV MODE]"))
-
     # Prepare embedded assets for standalone builds
     three_script = ensure_three_cjs()
     font_map = {
@@ -143,14 +138,13 @@ def main():
         ]
     }
 
-    # 2. Standalone PC Normal build (3d_standalone.html)
+    # 1. Standalone Normal build without dev kit (3d_standalone.html)
     standalone_normal = compile_standalone(set_dev_flag(raw_html, False), three_script, audio_map, font_map, logo_uri)
     write_output("3d_standalone.html", standalone_normal)
 
-    # 3. Standalone Mobile Dev build (3d_mobile.html) & Standalone PC Dev build (3d_dev_standalone.html)
+    # 2. Standalone Mobile Dev build (3d_mobile.html)
     standalone_dev = compile_standalone(set_dev_flag(raw_html, True, "[DEV MODE]"), three_script, audio_map, font_map, logo_uri)
     write_output("3d_mobile.html", standalone_dev)
-    write_output("3d_dev_standalone.html", standalone_dev)
 
 
 if __name__ == "__main__":
