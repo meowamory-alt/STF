@@ -3345,7 +3345,7 @@ renderer.setSize(initW, initH);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.24;
 renderer.domElement.id = 'game3DCanvas';
 document.getElementById('game3DCanvas').replaceWith(renderer.domElement);
 
@@ -3381,9 +3381,38 @@ function makeRugTexture(bg, a1, a2) {
 }
 function makeBacklightTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 192;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,18,128,96,126);
-  gr.addColorStop(0,'rgba(255,255,255,0.88)'); gr.addColorStop(0.5,'rgba(255,255,255,0.34)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,14,128,96,128);
+  gr.addColorStop(0,'rgba(255,255,255,0.92)');
+  gr.addColorStop(0.32,'rgba(255,255,255,0.52)');
+  gr.addColorStop(0.68,'rgba(255,255,255,0.16)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0,0,256,192); return new THREE.CanvasTexture(c);
+}
+function makeWallWashTex() {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,0,128);
+  gr.addColorStop(0,'rgba(255,255,255,0.72)');
+  gr.addColorStop(0.20,'rgba(255,255,255,0.34)');
+  gr.addColorStop(0.55,'rgba(255,255,255,0.10)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,32,128); return new THREE.CanvasTexture(c);
+}
+function makeSoftHaloTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,4,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,0.78)');
+  gr.addColorStop(0.35,'rgba(255,255,255,0.30)');
+  gr.addColorStop(0.7,'rgba(255,255,255,0.08)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
+}
+function makeEdgeGlowTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,0,64);
+  gr.addColorStop(0,'rgba(255,255,255,0.68)');
+  gr.addColorStop(0.35,'rgba(255,255,255,0.28)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,256,64); return new THREE.CanvasTexture(c);
 }
 function makeTrimTex(c0, c1, c2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 16;
@@ -3400,24 +3429,63 @@ function makePosterTex(bg, acc, t1, t2) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-const hemiLight = new THREE.HemisphereLight('#a5b4fc', '#0b1120', 0.42); scene.add(hemiLight);
-const ceilingLight = new THREE.PointLight('#fff4d6', 24, 18, 1.35); ceilingLight.position.set(0, WALL_H - 0.55, 0);
-ceilingLight.castShadow = true; ceilingLight.shadow.mapSize.set(1024, 1024); scene.add(ceilingLight);
-const sconceLight = new THREE.PointLight('#fde68a', 4.5, 9, 1.5); sconceLight.position.set(4.8, 2.75, -3.55); scene.add(sconceLight);
-const lampLight = new THREE.PointLight('#fdba74', 3.6, 5.5, 1.5); lampLight.position.set(-2.9, 1.05, -3.45); scene.add(lampLight);
-const monitorLight = new THREE.PointLight('#38bdf8', 3.2, 5.2, 1.5); monitorLight.position.set(1.5, 1.65, -2.85); scene.add(monitorLight);
-const moonLight = new THREE.SpotLight('#93c5fd', 7.5, 14, Math.PI * 0.36, 0.72, 1.15);
-moonLight.position.set(-1.65, 2.8, -6.5); moonLight.target.position.set(-1.1, 0, -1.2); scene.add(moonLight); scene.add(moonLight.target);
-const lightningLight = new THREE.PointLight('#e0f2fe', 0, 26, 1.0); lightningLight.position.set(-1.65, 2.5, -5.0); scene.add(lightningLight);
+// Centralized Lighting Rig — see LIGHTING_GUIDE.md (Budget: <= 12 total lights, 1 shadow caster, 0 shadows on RGB)
+const LIGHT_RIG = {
+  lights: [],
+  addPoint(category, color, intensity, distance, decay, x, y, z, allowShadow = false) {
+    const l = new THREE.PointLight(color, intensity, distance, decay);
+    l.position.set(x, y, z);
+    // Strict invariant: RGB lights never cast shadows
+    l.castShadow = (category === 'key') && !!allowShadow;
+    if (l.castShadow) l.shadow.mapSize.set(1024, 1024);
+    scene.add(l);
+    this.lights.push({ category, light: l });
+    return l;
+  },
+  applyTheme(th) {
+    if (!th) return;
+    coveGlowFrontMat.color.set(th.accent);
+    coveGlowRearMat.color.set(th.accent2);
+    coveWashBackLight.color.set(th.accent);
+    coveWashRoomLight.color.set(th.accent2);
+    deskUnderglowLight.color.set(th.accent);
+    deskEdgeGlowMat.color.set(th.accent);
+    deskBackAmbientMat.color.set(th.accent2);
+  }
+};
 
-const wallMat = new THREE.MeshStandardMaterial({ color: '#101728', roughness: 0.92 });
-const ceilMat = new THREE.MeshStandardMaterial({ color: '#0c1220', roughness: 0.96 });
-const trimMat = new THREE.MeshStandardMaterial({ color: '#1f2940', roughness: 0.85 });
-const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), roughness: 0.80 });
-const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.96 });
-const deskMat = new THREE.MeshStandardMaterial({ color: '#162036', roughness: 0.52, metalness: 0.18 });
+const hemiLight = new THREE.HemisphereLight('#a9baf0', '#35231b', 0.56);
+scene.add(hemiLight);
+const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe6c2', 15.0, 19, 1.28, 0, WALL_H - 0.55, 0, true);
+const sconceLight = LIGHT_RIG.addPoint('practical', '#ffcf7d', 6.2, 10.5, 1.35, 4.75, 2.72, -3.50);
+const lampLight = LIGHT_RIG.addPoint('practical', '#ffaa5a', 7.2, 8.5, 1.30, -2.90, 1.08, -3.38);
+const monitorLight = LIGHT_RIG.addPoint('rgb', '#38bdf8', 3.8, 7.0, 1.32, 1.45, 1.58, -2.72);
+const coveWashBackLight = LIGHT_RIG.addPoint('rgb', '#22d3ee', 5.8, 12.5, 1.22, 0, 2.95, -2.45);
+const coveWashRoomLight = LIGHT_RIG.addPoint('rgb', '#a855f7', 5.2, 13.0, 1.22, 0.15, 2.95, 2.30);
+const deskUnderglowLight = LIGHT_RIG.addPoint('rgb', '#22d3ee', 4.8, 6.8, 1.35, 1.75, 0.56, -2.02);
+const moonLight = new THREE.SpotLight('#9ec5fe', 6.8, 14, Math.PI * 0.36, 0.72, 1.15);
+moonLight.castShadow = false;
+moonLight.position.set(-1.65, 2.8, -6.5); moonLight.target.position.set(-1.1, 0, -1.2); scene.add(moonLight); scene.add(moonLight.target);
+const lightningLight = LIGHT_RIG.addPoint('weather', '#e0f2fe', 0, 26, 1.0, -1.65, 2.5, -5.0);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: '#101728', roughness: 0.86 });
+const ceilMat = new THREE.MeshStandardMaterial({ color: '#0c1220', roughness: 0.94 });
+const trimMat = new THREE.MeshStandardMaterial({ color: '#1f2940', roughness: 0.82 });
+const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodFloorTexture('#171d2c'), roughness: 0.62 });
+const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture('#0b1120', '#22d3ee', '#a855f7'), roughness: 0.94 });
+const deskMat = new THREE.MeshStandardMaterial({ color: '#162036', roughness: 0.48, metalness: 0.20 });
 const deskTrimMat = new THREE.MeshBasicMaterial({ map: makeTrimTex('#22d3ee', '#a855f7', '#22d3ee') });
 const coveLedMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+const coveGlowTex = makeWallWashTex();
+const coveGlowFrontMat = new THREE.MeshBasicMaterial({ map: coveGlowTex, color: '#22d3ee', transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const coveGlowRearMat = new THREE.MeshBasicMaterial({ map: coveGlowTex, color: '#a855f7', transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const deskEdgeGlowMat = new THREE.MeshBasicMaterial({ map: makeEdgeGlowTex(), color: '#22d3ee', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const softHaloTex = makeSoftHaloTex();
+const lampHaloMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#ffaa5a', transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const sconceHaloMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#ffcf7d', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const kbGlowMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#38bdf8', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
+const mouseGlowMat = new THREE.MeshBasicMaterial({ map: softHaloTex, color: '#38bdf8', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
+const deskBackAmbientMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color: '#22d3ee', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
 const bedFrameMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.78 });
 const bedBlanketMat = new THREE.MeshStandardMaterial({ color: '#4338ca', roughness: 0.92 });
 const bedHemMat = new THREE.MeshStandardMaterial({ color: '#6366f1', roughness: 0.88 });
@@ -3466,6 +3534,16 @@ addBox(10.9, 0.025, 0.03, coveLedMat, 0, WALL_H-0.12, -3.88, scene, false, false
 addBox(10.9, 0.025, 0.03, coveLedMat, 0, WALL_H-0.12,  3.88, scene, false, false);
 addBox(0.03, 0.025, 7.75, coveLedMat, -5.48, WALL_H-0.12, 0, scene, false, false);
 addBox(0.03, 0.025, 7.75, coveLedMat,  5.48, WALL_H-0.12, 0, scene, false, false);
+// Zero-cost additive cove wall-wash gradients (back wash stops at y=2.71 above window top 2.70)
+const coveWashH = 0.72, coveWashY = WALL_H - 0.12 - coveWashH / 2;
+const cwBack = new THREE.Mesh(new THREE.PlaneGeometry(11.1, coveWashH), coveGlowFrontMat);
+cwBack.position.set(0, coveWashY, -3.965); scene.add(cwBack);
+const cwFront = new THREE.Mesh(new THREE.PlaneGeometry(11.1, coveWashH), coveGlowRearMat);
+cwFront.rotation.y = Math.PI; cwFront.position.set(0, coveWashY, 3.965); scene.add(cwFront);
+const cwLeft = new THREE.Mesh(new THREE.PlaneGeometry(7.9, coveWashH), coveGlowFrontMat);
+cwLeft.rotation.y = Math.PI / 2; cwLeft.position.set(-5.565, coveWashY, 0); scene.add(cwLeft);
+const cwRight = new THREE.Mesh(new THREE.PlaneGeometry(7.9, coveWashH), coveGlowRearMat);
+cwRight.rotation.y = -Math.PI / 2; cwRight.position.set(5.565, coveWashY, 0); scene.add(cwRight);
 
 // Ceiling Fan + Dome
 const cfGroup = new THREE.Group(); cfGroup.position.set(0, WALL_H, 0);
@@ -3501,6 +3579,8 @@ makeSwitch(4.96, 1.26, -3.96, 0);
 makeSwitch(5.55, 1.26, 0.42, -Math.PI/2);
 const sconceBulbMat = new THREE.MeshStandardMaterial({ color:'#fef08a', emissive:'#fde047', emissiveIntensity:2.2 });
 const scb = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.19,0.16,12), sconceBulbMat); scb.position.set(4.90,2.86,-3.86); scene.add(scb);
+const sconceHalo = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), sconceHaloMat);
+sconceHalo.position.set(4.90, 2.84, -3.93); scene.add(sconceHalo);
 
 // Skyline, Moon, Rain, Puddle
 const skyC = document.createElement('canvas'); skyC.width = 256; skyC.height = 256;
@@ -3577,6 +3657,8 @@ const nsG = new THREE.Group(); nsG.position.set(-2.90,0,-3.48);
 addBox(0.56,0.56,0.48,new THREE.MeshStandardMaterial({ color:'#272030' }),0,0.28,0,nsG);
 const lampShadeMat = new THREE.MeshStandardMaterial({ color:'#ffedd5', emissive:'#fb923c', emissiveIntensity:1.5, side:THREE.DoubleSide });
 const lsh = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.18,0.24,14,1,true), lampShadeMat); lsh.position.y = 0.86; nsG.add(lsh);
+const lampHalo = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.45), lampHaloMat);
+lampHalo.position.set(0, 0.92, -0.34); nsG.add(lampHalo);
 scene.add(nsG); addCollider(-2.90,-3.48,0.56,0.48);
 tagObj(nsG, 'lamp', () => `E / Click: Bedside Lamp (${game.lampOn?'OFF':'ON'})`);
 
@@ -3631,6 +3713,12 @@ const thScr = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.30), new THREE.MeshB
 const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(5.55,0.02,2.55), rugMat); rugMesh.position.set(1.92,0.01,-1.65); rugMesh.receiveShadow = true; scene.add(rugMesh);
 addBox(5.10,0.09,1.82,deskMat,1.95,DESK_Y-0.045,-2.92);
 addBox(5.10,0.036,0.025,deskTrimMat,1.95,DESK_Y-0.045,-2.00,scene,false,false);
+// Zero-cost additive desk RGB lip & rug bounce wash (y=0.024 clears rug top y=0.02)
+const deskEdgeGlowLip = new THREE.Mesh(new THREE.PlaneGeometry(5.18, 0.44), deskEdgeGlowMat);
+deskEdgeGlowLip.position.set(1.95, DESK_Y - 0.28, -2.01); scene.add(deskEdgeGlowLip);
+const deskEdgeGlowFloor = new THREE.Mesh(new THREE.PlaneGeometry(5.40, 1.15), deskEdgeGlowMat);
+deskEdgeGlowFloor.rotation.x = -Math.PI / 2;
+deskEdgeGlowFloor.position.set(1.95, 0.024, -1.78); scene.add(deskEdgeGlowFloor);
 [[-0.44,-3.65],[-0.44,-2.18],[4.34,-3.65],[4.34,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
 addCollider(1.95,-2.92,5.10,1.82);
 
@@ -3670,8 +3758,10 @@ const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.105), new THREE.Mes
 acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
-const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.75, depthWrite:false, blending:THREE.AdditiveBlending });
-const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.75,1.85), backlightMat); backlightPlane.position.set(1.52,1.72,-3.98); backlightPlane.visible = false; scene.add(backlightPlane);
+const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.68, depthWrite:false, blending:THREE.AdditiveBlending });
+const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.7), backlightMat); backlightPlane.position.set(1.42, 1.72, -3.935); backlightPlane.visible = false; scene.add(backlightPlane);
+const deskBackAmbientPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.0), deskBackAmbientMat);
+deskBackAmbientPlane.position.set(1.15, 1.58, -3.938); scene.add(deskBackAmbientPlane);
 
 const mmC = document.createElement('canvas'); mmC.width = 320; mmC.height = 192;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC); mmTex.colorSpace = THREE.SRGBColorSpace;
@@ -3965,10 +4055,18 @@ function makeMouseModel() {
 const kbG = makeKeyboardModel();
 kbG.position.set(0.60, DESK_Y + 0.016, -2.46);
 scene.add(kbG);
+const kbGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.56), kbGlowMat);
+kbGlowPlane.rotation.x = -Math.PI / 2;
+kbGlowPlane.position.set(0.60, DESK_Y + 0.0175, -2.46);
+scene.add(kbGlowPlane);
 
 const mouseG = makeMouseModel();
 mouseG.position.set(1.36, DESK_Y + 0.016, -2.46);
 scene.add(mouseG);
+const mouseGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.44), mouseGlowMat);
+mouseGlowPlane.rotation.x = -Math.PI / 2;
+mouseGlowPlane.position.set(1.36, DESK_Y + 0.0175, -2.46);
+scene.add(mouseGlowPlane);
 
 const kbWire = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color:'#1e293b', linewidth:2 }));
 scene.add(kbWire);
@@ -5108,6 +5206,7 @@ function applyTheme(id) {
   deskMat.color.set(th.desk);
   if (deskTrimMat.map) deskTrimMat.map.dispose(); deskTrimMat.map = makeTrimTex(th.deskTrim0, th.accent, th.deskTrim1); deskTrimMat.needsUpdate = true;
   coveLedMat.color.set(th.accent);
+  LIGHT_RIG.applyTheme(th);
   bedFrameMat.color.set(th.bed); bedBlanketMat.color.set(th.bedBlanket); bedHemMat.color.set(th.bedHem); curtainMat.color.set(th.curtain);
   syncThemeButtons(th.id);
 }
@@ -6329,24 +6428,33 @@ function animateCurtain(mesh, time, wf, isRight) {
 
 function updatePeripheralVisuals(time) {
   const kbHue = (time * 0.09) % 1;
+  const powered = !(window.powerState && powerState.totalMoney <= 0) && game.pcOn;
   if (kbG.userData && kbG.userData.rgbRimMat) {
-    if (peripherals.keyboardPlugged) {
-      kbG.userData.rgbRimMat.color.setHSL(kbHue, 0.90, 0.55);
-      kbG.userData.rgbGlowMat.color.setHSL((kbHue + 0.08) % 1, 0.85, 0.42);
+    if (peripherals.keyboardPlugged && powered) {
+      kbG.userData.rgbRimMat.color.setHSL(kbHue, 0.88, 0.56);
+      kbG.userData.rgbGlowMat.color.setHSL((kbHue + 0.08) % 1, 0.84, 0.44);
       kbG.userData.statusLeds.forEach((m, idx) => m.color.set(idx === 0 ? '#38bdf8' : '#22c55e'));
+      kbGlowPlane.visible = true;
+      kbGlowMat.color.setHSL(kbHue, 0.88, 0.56);
+      kbGlowMat.opacity = game.lightOn ? 0.24 : 0.36;
     } else {
       kbG.userData.rgbRimMat.color.set('#1e293b');
       kbG.userData.rgbGlowMat.color.set('#090d16');
       kbG.userData.statusLeds.forEach(m => m.color.set('#0f172a'));
+      kbGlowPlane.visible = false;
     }
   }
   if (mouseG.userData && mouseG.userData.rgbMat) {
-    if (peripherals.mousePlugged) {
-      mouseG.userData.rgbMat.color.setHSL((kbHue + 0.25) % 1, 0.95, 0.55);
-      mouseG.userData.wheelRgbMat.color.setHSL((kbHue + 0.25) % 1, 0.95, 0.60);
+    if (peripherals.mousePlugged && powered) {
+      mouseG.userData.rgbMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.56);
+      mouseG.userData.wheelRgbMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.60);
+      mouseGlowPlane.visible = true;
+      mouseGlowMat.color.setHSL((kbHue + 0.25) % 1, 0.90, 0.56);
+      mouseGlowMat.opacity = game.lightOn ? 0.22 : 0.34;
     } else {
       mouseG.userData.rgbMat.color.set('#1e293b');
       mouseG.userData.wheelRgbMat.color.set('#1e293b');
+      mouseGlowPlane.visible = false;
     }
   }
   const kbPort = peripherals.cords && peripherals.cords.keyboard ? peripherals.cords.keyboard.port : 0;
@@ -6723,14 +6831,35 @@ function animate() {
     cm.depthWrite = !isChairFaded;
     cm.opacity = isChairFaded ? chairOpacity : 1.0;
   }
-  game.lightFade += ((game.lightOn ? 1.0 : 0.05) - game.lightFade) * Math.min(1, dt * 6);
-  ceilingLight.intensity = 24 * game.lightFade;
-  sconceLight.intensity = 4.5 * game.lightFade;
-  hemiLight.intensity = (0.08 + 0.34 * game.lightFade) * (1 - (weatherState.cloudCover || 0) * 0.42);
-  domeMat.emissiveIntensity = game.lightOn ? 2.0 : 0.04;
-  sconceBulbMat.emissiveIntensity = game.lightOn ? 2.2 : 0.04;
-  lampLight.intensity = game.lampOn ? 3.8 : 0.0;
-  lampShadeMat.emissiveIntensity = game.lampOn ? 1.55 : 0.06;
+  const isBlackout = !!(window.powerState && powerState.totalMoney <= 0);
+  const targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
+  game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * 6);
+  ceilingLight.intensity = 15.0 * game.lightFade;
+  sconceLight.intensity = 6.2 * game.lightFade;
+  sconceHalo.visible = !isBlackout && game.lightOn;
+  sconceHaloMat.opacity = 0.34 * game.lightFade;
+  const cloudDimCur = weatherState.cloudCover || 0;
+  hemiLight.intensity = isBlackout
+    ? Math.max(0.10, 0.16 * (1 - cloudDimCur * 0.45))
+    : (0.24 + 0.32 * game.lightFade) * (1 - cloudDimCur * 0.30);
+  domeMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 1.85 : 0.04;
+  sconceBulbMat.emissiveIntensity = (!isBlackout && game.lightOn) ? 2.0 : 0.04;
+  const lampActive = !isBlackout && game.lampOn;
+  lampLight.intensity = lampActive ? 7.2 : 0.0;
+  lampHalo.visible = lampActive;
+  lampHaloMat.opacity = lampActive ? (0.36 + 0.03 * Math.sin(t * 2.2)) : 0;
+  lampShadeMat.emissiveIntensity = lampActive ? 1.65 : 0.06;
+  // Cozy dual-tone RGB cove & under-desk washes boost gracefully when ceiling light is OFF
+  const ledBoost = isBlackout ? 0 : (game.lightOn ? 1.0 : 1.32);
+  const ledPulse = 0.94 + 0.06 * Math.sin(t * 1.4);
+  coveWashBackLight.intensity = 5.8 * ledBoost * ledPulse;
+  coveWashRoomLight.intensity = 5.2 * ledBoost * (0.94 + 0.06 * Math.sin(t * 1.4 + 2.1));
+  deskUnderglowLight.intensity = 4.8 * ledBoost * ledPulse;
+  coveGlowFrontMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.42 : 0.62) * ledPulse;
+  coveGlowRearMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.40 : 0.58) * ledPulse;
+  deskEdgeGlowMat.opacity = isBlackout ? 0 : (game.lightOn ? 0.30 : 0.48) * ledPulse;
+  cwBack.visible = cwFront.visible = cwLeft.visible = cwRight.visible = !isBlackout;
+  deskEdgeGlowLip.visible = deskEdgeGlowFloor.visible = !isBlackout;
   if (game.ceilFanOn) cfBlades.rotation.y += dt * 4.2;
   game.fridgeProg += ((game.fridgeOpen ? 1 : 0) - game.fridgeProg) * Math.min(1, dt * 6);
   fPivot.rotation.y = game.fridgeProg * 1.45;
@@ -6779,14 +6908,27 @@ function animate() {
   // PC RGB, Heat, Fans (shared showcasePC asset)
   const hue = (t * 0.14) % 1;
   const activeRig = getRigMetrics();
-  showcasePC.updateAnimation(dt, t, game.pcOn, game.pcHeat > 0.35 ? 'red' : 'wave');
-  const stressHeat = Math.max(game.pcHeat, (activeRig.overloaded && game.pcOn) ? 0.24 : 0);
+  const pcLit = !isBlackout && game.pcOn;
+  showcasePC.updateAnimation(dt, t, pcLit, game.pcHeat > 0.35 ? 'red' : 'wave');
+  const stressHeat = Math.max(game.pcHeat, (activeRig.overloaded && pcLit) ? 0.24 : 0);
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
-  const monLit = game.pcOn && game.plugs.mainMon && !game.monFallen;
-  monitorLight.intensity = monLit ? 3.2 : 0.1;
-  backlightPlane.visible = !!(game.pcBuild.backlight && game.pcOn);
-  if (backlightPlane.visible) { backlightMat.color.setHSL((hue+0.35)%1, 0.95, 0.62); monitorLight.color.setHSL((hue+0.35)%1, 0.7, 0.65); }
-  else monitorLight.color.set('#38bdf8');
+  const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
+  backlightPlane.visible = !!(game.pcBuild.backlight && pcLit);
+  deskBackAmbientPlane.visible = pcLit && !backlightPlane.visible;
+  if (backlightPlane.visible) {
+    const blHue = (hue + 0.35) % 1;
+    backlightMat.color.setHSL(blHue, 0.88, 0.58);
+    backlightMat.opacity = (game.lightOn ? 0.62 : 0.80) * ledPulse;
+    monitorLight.color.setHSL(blHue, 0.82, 0.60);
+    monitorLight.intensity = (game.lightOn ? 5.8 : 7.4) * ledPulse;
+  } else if (monLit) {
+    monitorLight.color.set('#5cc8ff');
+    monitorLight.intensity = game.lightOn ? 3.8 : 4.8;
+    deskBackAmbientMat.opacity = game.lightOn ? 0.24 : 0.38;
+  } else {
+    monitorLight.intensity = 0.08;
+    deskBackAmbientMat.opacity = 0;
+  }
 
   // Live main monitor + right HUD tachometer every frame; chat/thermo/vitals at 20Hz
   drawMainMon(t);

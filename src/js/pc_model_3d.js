@@ -391,9 +391,16 @@ function createShowcasePC(THREE, opts = {}) {
   frontGlass.position.set(PC_W / 2 - 0.005, 0, (TRAY_Z + GLASS_Z) / 2);
   pcGroup.add(frontGlass);
 
-  const underglowLight = new THREE.PointLight('#22d3ee', 0, 3.2, 1.8);
-  underglowLight.position.set(0, -PC_H / 2 - 0.08, 0);
+  // Shadowless RGB lights (see LIGHTING_GUIDE.md — never enable castShadow on RGB lights)
+  const underglowLight = new THREE.PointLight('#22d3ee', 0, 6.2, 1.30);
+  underglowLight.castShadow = false;
+  underglowLight.position.set(0.25, -PC_H / 2 + 0.10, GLASS_Z + 0.28);
   pcGroup.add(underglowLight);
+
+  const chamberLight = new THREE.PointLight('#a855f7', 0, 4.5, 1.40);
+  chamberLight.castShadow = false;
+  chamberLight.position.set(0.08, 0.12, 0.22);
+  pcGroup.add(chamberLight);
 
   const pcInternals = new THREE.Group();
   pcGroup.add(pcInternals);
@@ -869,11 +876,24 @@ function createShowcasePC(THREE, opts = {}) {
         if (r.mat.emissive) r.mat.emissive.set(hex);
       }
     }
-    if (hasUnderglow && pcOn && rgbMode !== 'off') {
-      underglowLight.intensity = 4.2;
-      if (rgbMode === 'wave') underglowLight.color.setHSL(((t * 0.28 + 0.75) % 1 + 1) % 1, 0.92, 0.58);
-      else underglowLight.color.set(palette[rgbMode] || '#22d3ee');
+    const hasAnyRgb = rgbMats.length > 0;
+    if (hasAnyRgb && pcOn && rgbMode !== 'off') {
+      const rgbFactor = Math.min(1.0, 0.35 + (rgbMats.length / 18) * 0.65);
+      const ambientBoost = hasUnderglow ? 1.18 : 1.0;
+      chamberLight.intensity = (4.0 * rgbFactor) * ambientBoost;
+      underglowLight.intensity = (4.6 * rgbFactor) * ambientBoost;
+      if (rgbMode === 'wave') {
+        const hSpill = ((t * 0.22 + 0.62) % 1 + 1) % 1;
+        const hInner = ((t * 0.22 + 0.14) % 1 + 1) % 1;
+        underglowLight.color.setHSL(hSpill, 0.88, 0.56);
+        chamberLight.color.setHSL(hInner, 0.88, 0.58);
+      } else {
+        const hex = palette[rgbMode] || '#22d3ee';
+        underglowLight.color.set(hex);
+        chamberLight.color.set(hex);
+      }
     } else {
+      chamberLight.intensity = 0;
       underglowLight.intensity = 0;
     }
   }
@@ -885,6 +905,8 @@ function createShowcasePC(THREE, opts = {}) {
     heatGlowMat,
     spinningFans,
     rgbMats,
+    chamberLight,
+    underglowLight,
     rebuild,
     setGlassVisible,
     updateAnimation,
