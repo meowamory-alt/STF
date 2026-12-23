@@ -78284,12 +78284,17 @@ const bballChargeBar = document.getElementById('bball-charge-bar');
 const bballChargePct = document.getElementById('bball-charge-pct');
 function syncChargeMeterUI() {
   if (!bballChargeWrap) return;
-  const show = bball.grabbed && bballCharge.active;
+  const bShow = bball.grabbed && bballCharge.active;
+  const dShow = !!(typeof heldDart !== 'undefined' && heldDart && typeof dartCharge !== 'undefined' && dartCharge.active);
+  const show = bShow || dShow;
   bballChargeWrap.classList.toggle('show', show);
   if (show) {
-    const pct = Math.round(bballCharge.value * 100);
+    const val = dShow ? dartCharge.value : bballCharge.value;
+    const pct = Math.round(val * 100);
     if (bballChargeBar) bballChargeBar.style.width = `${pct}%`;
     if (bballChargePct) bballChargePct.textContent = `${pct}%`;
+    const hdrSpan = bballChargeWrap.querySelector('.bball-charge-hdr span');
+    if (hdrSpan) hdrSpan.textContent = dShow ? '🎯 THROW POWER' : '🏀 SHOT POWER';
   }
 }
 bballG.position.set(bball.x, bball.y, bball.z);
@@ -78567,6 +78572,451 @@ function updateBasketballPhysics(dt, t) {
   if (Math.abs(b.vz) < 0.015) b.vz = 0;
   bballG.position.set(b.x, b.y, b.z);
   updateNetAnimation(dt, t);
+}
+
+// ---------------- REGULATION DARTBOARD & 3 STEEL-TIP DARTS ----------------
+// Standard WDF/PDC bristle dartboard dimensions (meters)
+const DART_BOARD_R = 0.2255;       // 45.1 cm outer diameter
+const DART_BOARD_DEPTH = 0.038;    // 3.8 cm thick sisal cylinder
+const DART_R_BULL_IN = 0.00635;    // 12.7 mm double bull diameter
+const DART_R_BULL_OUT = 0.0159;    // 31.8 mm outer bull diameter
+const DART_R_TRIPLE_IN = 0.099;    // 99 mm inner treble wire
+const DART_R_TRIPLE_OUT = 0.107;   // 107 mm outer treble wire (8 mm ring)
+const DART_R_DOUBLE_IN = 0.162;    // 162 mm inner double wire
+const DART_R_DOUBLE_OUT = 0.170;   // 170 mm outer double wire (8 mm ring)
+const DART_Y = 1.38;               // cleanly below basketball hoop net (net bottom ~1.76m)
+const DART_Z_LOCAL = 0.025;        // front face of dartboard in hoopG local space
+const DART_SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+function makeDartboardTexture() {
+  const S = 1024, C = S / 2;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  const px = r => (r / DART_BOARD_R) * C;
+
+  // Black sisal surround base
+  g.fillStyle = '#111215';
+  g.beginPath(); g.arc(C, C, C, 0, Math.PI * 2); g.fill();
+
+  const sectorAngle = (Math.PI * 2) / 20;
+  for (let i = 0; i < 20; i++) {
+    // Sector 0 (20) centered straight up (-PI/2)
+    const a0 = -Math.PI / 2 - sectorAngle / 2 + i * sectorAngle;
+    const a1 = a0 + sectorAngle;
+    const isEven = i % 2 === 0;
+    const bedCol = isEven ? '#141518' : '#e6dcc2';
+    const ringCol = isEven ? '#d62828' : '#1b7f46';
+
+    // Double ring
+    g.fillStyle = ringCol;
+    g.beginPath(); g.arc(C, C, px(DART_R_DOUBLE_OUT), a0, a1);
+    g.arc(C, C, px(DART_R_DOUBLE_IN), a1, a0, true); g.closePath(); g.fill();
+
+    // Outer single bed
+    g.fillStyle = bedCol;
+    g.beginPath(); g.arc(C, C, px(DART_R_DOUBLE_IN), a0, a1);
+    g.arc(C, C, px(DART_R_TRIPLE_OUT), a1, a0, true); g.closePath(); g.fill();
+
+    // Treble ring
+    g.fillStyle = ringCol;
+    g.beginPath(); g.arc(C, C, px(DART_R_TRIPLE_OUT), a0, a1);
+    g.arc(C, C, px(DART_R_TRIPLE_IN), a1, a0, true); g.closePath(); g.fill();
+
+    // Inner single bed
+    g.fillStyle = bedCol;
+    g.beginPath(); g.arc(C, C, px(DART_R_TRIPLE_IN), a0, a1);
+    g.arc(C, C, px(DART_R_BULL_OUT), a1, a0, true); g.closePath(); g.fill();
+  }
+
+  // Subtle sisal bristle grain noise across the board
+  for (let i = 0; i < 4200; i++) {
+    const a = (i * 2.399963) % (Math.PI * 2);
+    const rr = Math.sqrt((i % 997) / 997) * C * 0.98;
+    const x = C + Math.cos(a) * rr, y = C + Math.sin(a) * rr;
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    g.fillRect(x, y, 2.2, 2.2);
+  }
+
+  // Outer bull (green) & Inner bullseye (red)
+  g.fillStyle = '#1b7f46';
+  g.beginPath(); g.arc(C, C, px(DART_R_BULL_OUT), 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#d62828';
+  g.beginPath(); g.arc(C, C, px(DART_R_BULL_IN), 0, Math.PI * 2); g.fill();
+
+  // Crisp bent-wire style upright numbers on the surround ring
+  g.fillStyle = '#f1f5f9';
+  g.font = 'bold 54px "Arial", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const numR = px(0.197);
+  for (let i = 0; i < 20; i++) {
+    const ang = -Math.PI / 2 + i * sectorAngle;
+    const nx = C + Math.cos(ang) * numR;
+    const ny = C + Math.sin(ang) * numR;
+    g.strokeStyle = 'rgba(0,0,0,0.7)';
+    g.lineWidth = 4;
+    g.strokeText(String(DART_SECTORS[i]), nx, ny);
+    g.fillText(String(DART_SECTORS[i]), nx, ny);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const dartboardG = new THREE.Group();
+dartboardG.position.set(0, DART_Y, DART_Z_LOCAL);
+
+// Corner mounting arm linking dartboard back into the front-left room corner
+addBox(0.08, 0.34, 0.56, hoopSteelMat, 0, 0, -DART_BOARD_DEPTH - 0.27, dartboardG);
+[-0.14, 0.14].forEach(sx => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.66), hoopSteelMat);
+  b.position.set(sx, 0, -DART_BOARD_DEPTH - 0.24);
+  b.rotation.y = sx < 0 ? -0.52 : 0.52;
+  dartboardG.add(b);
+});
+
+// Outer sisal bristle cylinder + front regulation printed face
+const dbEdgeMat = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.96, metalness: 0.02 });
+const dbFaceMat = new THREE.MeshStandardMaterial({ map: makeDartboardTexture(), roughness: 0.94, metalness: 0.0 });
+const dbCylinder = new THREE.Mesh(
+  new THREE.CylinderGeometry(DART_BOARD_R, DART_BOARD_R, DART_BOARD_DEPTH, 64),
+  [dbEdgeMat, dbFaceMat, dbEdgeMat]
+);
+dbCylinder.rotation.x = Math.PI / 2;
+dbCylinder.position.z = -DART_BOARD_DEPTH / 2;
+dbCylinder.castShadow = true;
+dbCylinder.receiveShadow = true;
+dartboardG.add(dbCylinder);
+
+// Brushed chrome steel clamping band around board circumference
+const dbWireMat = new THREE.MeshStandardMaterial({ color: '#d4d8df', metalness: 0.88, roughness: 0.22 });
+const dbClampBand = new THREE.Mesh(new THREE.TorusGeometry(DART_BOARD_R + 0.002, 0.005, 8, 64), dbWireMat);
+dbClampBand.position.z = -DART_BOARD_DEPTH / 2;
+dartboardG.add(dbClampBand);
+
+// 3D raised steel wire spider (6 concentric rings + 20 radial sector dividers)
+[DART_R_BULL_IN, DART_R_BULL_OUT, DART_R_TRIPLE_IN, DART_R_TRIPLE_OUT, DART_R_DOUBLE_IN, DART_R_DOUBLE_OUT].forEach(rr => {
+  const ringWire = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.00125, 6, 64), dbWireMat);
+  ringWire.position.z = 0.0016;
+  dartboardG.add(ringWire);
+});
+// Outer number-ring wire hoop
+const numWire = new THREE.Mesh(new THREE.TorusGeometry(0.197, 0.0014, 6, 64), dbWireMat);
+numWire.position.z = 0.0018;
+dartboardG.add(numWire);
+const spiderLen = DART_R_DOUBLE_OUT - DART_R_BULL_OUT;
+const spiderGeo = new THREE.CylinderGeometry(0.0011, 0.0011, spiderLen, 6);
+for (let i = 0; i < 20; i++) {
+  const ang = -Math.PI / 2 - Math.PI / 20 + i * (Math.PI * 2 / 20);
+  const w = new THREE.Mesh(spiderGeo, dbWireMat);
+  const midR = (DART_R_BULL_OUT + DART_R_DOUBLE_OUT) * 0.5;
+  w.position.set(Math.cos(ang) * midR, -Math.sin(ang) * midR, 0.0016);
+  w.rotation.z = -ang + Math.PI / 2;
+  dartboardG.add(w);
+}
+
+// Small sleek wall-mounted 3-dart holder rack on the right edge of the dartboard
+const dartRackG = new THREE.Group();
+dartRackG.position.set(0.305, -0.09, -0.012);
+addBox(0.13, 0.028, 0.042, new THREE.MeshStandardMaterial({ color: '#1e1b18', roughness: 0.72 }), 0, 0, 0, dartRackG);
+addBox(0.132, 0.008, 0.044, hoopAlumMat, 0, 0.016, 0, dartRackG);
+dartboardG.add(dartRackG);
+
+hoopG.add(dartboardG);
+
+// Tag dartboard so looking at it with empty hands retrieves any stuck/racked darts
+tagObj(dartboardG, 'dartboard', () => {
+  if (heldDart) return 'Hold LMB: Charge Throw • Q/RMB: Drop';
+  const stuck = darts.some(d => d.state === 'STUCK');
+  const racked = darts.some(d => d.state === 'RACK');
+  if (stuck) return 'E / Click: Pull Dart from Board';
+  if (racked) return 'E / Click: Grab Dart';
+  return 'Regulation Dartboard';
+});
+
+// Accurately modeled steel-tip dart builder (+Z = forward steel tip, -Z = tail flights)
+function makeDartModel(accentHex) {
+  const g = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.92, roughness: 0.16 });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: '#c4b89b', metalness: 0.82, roughness: 0.34 });
+  const gripMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.65, roughness: 0.55 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.12 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.36, metalness: 0.18 });
+  const flightMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.32, metalness: 0.08, side: THREE.DoubleSide });
+  const flightStripeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, side: THREE.DoubleSide });
+
+  // 1. Needle steel point (0.048 .. 0.080 along +Z)
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0014, 0.032, 10), steelMat);
+  tip.rotation.x = Math.PI / 2;
+  tip.position.z = 0.064;
+  g.add(tip);
+
+  // 2. Knurled brass/tungsten contoured barrel (-0.005 .. 0.048)
+  const profile = [
+    new THREE.Vector2(0.0020, 0.0),
+    new THREE.Vector2(0.0036, 0.006),
+    new THREE.Vector2(0.0044, 0.018),
+    new THREE.Vector2(0.0045, 0.034),
+    new THREE.Vector2(0.0038, 0.046),
+    new THREE.Vector2(0.0026, 0.053)
+  ];
+  const barrel = new THREE.Mesh(new THREE.LatheGeometry(profile, 16), barrelMat);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.z = -0.005;
+  barrel.castShadow = true;
+  g.add(barrel);
+
+  // Grip grooves & colored identification rings around barrel
+  [0.008, 0.018, 0.028].forEach((gz, idx) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0044, 0.00055, 6, 16), idx === 1 ? accentMat : gripMat);
+    ring.position.z = gz;
+    g.add(ring);
+  });
+
+  // 3. Slim tapered nylon shaft / stem (-0.048 .. -0.005) + chrome collar
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.004, 12), steelMat);
+  collar.rotation.x = Math.PI / 2; collar.position.z = -0.007; g.add(collar);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0016, 0.044, 10), shaftMat);
+  shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.027; shaft.castShadow = true; g.add(shaft);
+
+  // 4. Classic 4-wing crossed standard diamond flights (-0.090 .. -0.044)
+  const fShape = new THREE.Shape();
+  fShape.moveTo(0.0, 0.0);
+  fShape.lineTo(-0.018, 0.018);
+  fShape.lineTo(-0.042, 0.014);
+  fShape.lineTo(-0.046, 0.0);
+  fShape.lineTo(-0.042, -0.014);
+  fShape.lineTo(-0.018, -0.018);
+  fShape.closePath();
+  const fGeo = new THREE.ShapeGeometry(fShape);
+  const fPlaneA = new THREE.Mesh(fGeo, flightMat);
+  fPlaneA.rotation.y = Math.PI / 2;
+  fPlaneA.position.z = -0.044;
+  fPlaneA.castShadow = true;
+  const fPlaneB = fPlaneA.clone();
+  fPlaneB.rotation.x = Math.PI / 2;
+  g.add(fPlaneA, fPlaneB);
+
+  // Crisp subtle white stripe on each flight wing
+  const sGeo = new THREE.PlaneGeometry(0.006, 0.030);
+  const stA = new THREE.Mesh(sGeo, flightStripeMat);
+  stA.position.set(0.0006, 0, -0.072);
+  stA.rotation.y = Math.PI / 2;
+  const stB = stA.clone();
+  stB.rotation.x = Math.PI / 2;
+  g.add(stA, stB);
+
+  // Forgiving invisible click/pick hitbox cylinder
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.024, 0.19, 8),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  hitMesh.rotation.x = Math.PI / 2;
+  hitMesh.position.z = -0.005;
+  g.add(hitMesh);
+
+  return g;
+}
+
+const dartColors = ['#ef4444', '#0ea5e9', '#10b981'];
+const dartNames = ['Red Dart', 'Blue Dart', 'Green Dart'];
+const darts = [];
+let heldDart = null;
+const dartCharge = { active: false, value: 0 };
+
+function placeDartOnRack(d) {
+  d.state = 'RACK';
+  d.vx = d.vy = d.vz = 0;
+  const slotX = 0.270 + d.idx * 0.035;
+  const localPos = new THREE.Vector3(slotX, DART_Y - 0.068, DART_Z_LOCAL - 0.012);
+  // Stand straight up vertically with tip pointing slightly down into rack hole
+  const worldPos = hoopLocalToWorldXZ(localPos.x, localPos.z);
+  d.x = worldPos.x; d.y = localPos.y; d.z = worldPos.z;
+  d.mesh.position.set(d.x, d.y, d.z);
+  d.mesh.rotation.set(Math.PI / 2, 0, 0);
+}
+
+for (let i = 0; i < 3; i++) {
+  const mesh = makeDartModel(dartColors[i]);
+  const d = {
+    idx: i,
+    name: dartNames[i],
+    mesh,
+    state: 'RACK', // RACK | HELD | FLYING | STUCK | FLOOR
+    x: 0, y: 0, z: 0,
+    prevX: 0, prevY: 0, prevZ: 0,
+    vx: 0, vy: 0, vz: 0,
+    flightAge: 0
+  };
+  placeDartOnRack(d);
+  scene.add(mesh);
+  tagObj(mesh, 'dart', () => {
+    if (heldDart === d) return 'Hold LMB: Charge Throw • Q/RMB: Drop';
+    if (d.state === 'STUCK') return `E / Click: Pull ${d.name}`;
+    return `E / Click: Grab ${d.name}`;
+  }, d);
+  darts.push(d);
+}
+
+function grabDart(d) {
+  if (!d || game.seated) return;
+  if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; syncChargeMeterUI(); }
+  if (yogaBall.grabbed) yogaBall.grabbed = false;
+  if (heldDart && heldDart !== d) placeDartOnRack(heldDart);
+  heldDart = d;
+  d.state = 'HELD';
+  d.vx = d.vy = d.vz = 0;
+  sfx.playBeep(360, 'sine', 0.05);
+  toast(`Holding ${d.name} — Hold LMB: Charge Throw • Q/RMB: Drop`, 'neutral');
+}
+
+function throwDart(power = 0.72) {
+  if (!heldDart) return;
+  const d = heldDart;
+  const p = Math.max(0.12, Math.min(1, power));
+  heldDart = null;
+  dartCharge.active = false;
+  dartCharge.value = 0;
+  syncChargeMeterUI();
+  camera.getWorldDirection(_ybDir);
+  // Much straighter & crisper than the basketball (higher speed, very low gravity)
+  const speed = 6.8 + p * 8.4;
+  d.x = camera.position.x + _ybDir.x * 0.42;
+  d.y = camera.position.y + _ybDir.y * 0.42 - 0.04;
+  d.z = camera.position.z + _ybDir.z * 0.42;
+  d.prevX = d.x; d.prevY = d.y; d.prevZ = d.z;
+  d.vx = _ybDir.x * speed;
+  d.vy = _ybDir.y * speed + 0.55;
+  d.vz = _ybDir.z * speed;
+  d.state = 'FLYING';
+  d.flightAge = 0;
+  sfx.playBeep(440 + p * 180, 'triangle', 0.05);
+}
+
+function dropDart() {
+  if (!heldDart) return;
+  const d = heldDart;
+  heldDart = null;
+  dartCharge.active = false;
+  dartCharge.value = 0;
+  syncChargeMeterUI();
+  camera.getWorldDirection(_ybDir);
+  d.vx = _ybDir.x * 0.35;
+  d.vy = -0.25;
+  d.vz = _ybDir.z * 0.35;
+  d.state = 'FLYING';
+  d.flightAge = 0;
+  sfx.playBeep(260, 'sine', 0.04);
+}
+
+function scoreDartLocal(lx, ly) {
+  const dx = lx;
+  const dy = ly - DART_Y;
+  const r = Math.hypot(dx, dy);
+  if (r <= DART_R_BULL_IN) return { label: 'BULLSEYE (50)', pts: 50 };
+  if (r <= DART_R_BULL_OUT) return { label: 'OUTER BULL (25)', pts: 25 };
+  if (r > DART_R_DOUBLE_OUT) return { label: 'MISS (0)', pts: 0 };
+  // Angle from 12 o'clock clockwise (top = 0, right = PI/2)
+  let ang = Math.atan2(dx, dy);
+  if (ang < 0) ang += Math.PI * 2;
+  const secIdx = Math.floor(((ang + Math.PI / 20) % (Math.PI * 2)) / (Math.PI * 2 / 20));
+  const baseVal = DART_SECTORS[secIdx] || 20;
+  if (r >= DART_R_TRIPLE_IN && r <= DART_R_TRIPLE_OUT) return { label: `TRIPLE ${baseVal} (${baseVal * 3})`, pts: baseVal * 3 };
+  if (r >= DART_R_DOUBLE_IN && r <= DART_R_DOUBLE_OUT) return { label: `DOUBLE ${baseVal} (${baseVal * 2})`, pts: baseVal * 2 };
+  return { label: `SINGLE ${baseVal} (${baseVal})`, pts: baseVal };
+}
+
+const _dartRight = new THREE.Vector3();
+const _dartUp = new THREE.Vector3();
+const _dartLookTarget = new THREE.Vector3();
+function updateDartsPhysics(dt) {
+  const subDt = Math.min(dt, 0.04);
+  if (heldDart) {
+    if (dartCharge.active) {
+      dartCharge.value = Math.min(1, dartCharge.value + subDt * 1.12);
+    }
+    syncChargeMeterUI();
+    camera.getWorldDirection(_ybDir);
+    _dartRight.crossVectors(_ybDir, camera.up).normalize();
+    _dartUp.crossVectors(_dartRight, _ybDir).normalize();
+    const pull = dartCharge.active ? dartCharge.value * 0.14 : 0;
+    heldDart.x = camera.position.x + _ybDir.x * (0.48 - pull) + _dartRight.x * 0.19 - _dartUp.x * 0.12;
+    heldDart.y = camera.position.y + _ybDir.y * (0.48 - pull) + _dartRight.y * 0.19 - _dartUp.y * 0.12 + pull * 0.25;
+    heldDart.z = camera.position.z + _ybDir.z * (0.48 - pull) + _dartRight.z * 0.19 - _dartUp.z * 0.12;
+    heldDart.mesh.position.set(heldDart.x, heldDart.y, heldDart.z);
+    _dartLookTarget.set(heldDart.x + _ybDir.x, heldDart.y + _ybDir.y, heldDart.z + _ybDir.z);
+    heldDart.mesh.lookAt(_dartLookTarget);
+  } else if (dartCharge.active) {
+    dartCharge.active = false; dartCharge.value = 0; syncChargeMeterUI();
+  }
+
+  for (const d of darts) {
+    if (d.state !== 'FLYING') continue;
+    const steps = 4;
+    const hdt = subDt / steps;
+    for (let s = 0; s < steps; s++) {
+      d.prevX = d.x; d.prevY = d.y; d.prevZ = d.z;
+      d.flightAge += hdt;
+      // Low gravity for straight, dart-like flight
+      d.vy -= 2.85 * hdt;
+      const drag = Math.exp(-0.08 * hdt);
+      d.vx *= drag; d.vz *= drag;
+      d.x += d.vx * hdt; d.y += d.vy * hdt; d.z += d.vz * hdt;
+
+      // Exact dartboard face intersection in hoopG local space
+      const lpPrev = worldToHoopLocalXZ(d.prevX, d.prevZ);
+      const lpNow = worldToHoopLocalXZ(d.x, d.z);
+      const boardFaceZ = DART_Z_LOCAL;
+      if (lpPrev.z >= boardFaceZ && lpNow.z <= boardFaceZ) {
+        const frac = (lpPrev.z - boardFaceZ) / Math.max(0.0001, lpPrev.z - lpNow.z);
+        const hitX = lpPrev.x + (lpNow.x - lpPrev.x) * frac;
+        const hitY = d.prevY + (d.y - d.prevY) * frac;
+        if (Math.hypot(hitX, hitY - DART_Y) <= DART_BOARD_R) {
+          // Stick tip accurately into the bristle face!
+          const stickW = hoopLocalToWorldXZ(hitX, boardFaceZ + 0.056);
+          d.x = stickW.x; d.y = hitY; d.z = stickW.z;
+          d.state = 'STUCK';
+          const vMag = Math.hypot(d.vx, d.vy, d.vz) || 1;
+          _dartLookTarget.set(d.x + d.vx / vMag, d.y + d.vy / vMag, d.z + d.vz / vMag);
+          d.mesh.position.set(d.x, d.y, d.z);
+          d.mesh.lookAt(_dartLookTarget);
+          d.vx = d.vy = d.vz = 0;
+          const res = scoreDartLocal(hitX, hitY);
+          sfx.playBeep(res.pts >= 50 ? 680 : 190, res.pts >= 50 ? 'sine' : 'triangle', 0.08);
+          toast(`🎯 ${d.name}: ${res.label}`, res.pts >= 25 ? 'bonus' : 'neutral');
+          break;
+        }
+      }
+
+      // Floor landing
+      if (d.y <= 0.022) {
+        d.y = 0.022;
+        d.vx = d.vy = d.vz = 0;
+        d.state = 'FLOOR';
+        d.mesh.position.set(d.x, d.y, d.z);
+        d.mesh.rotation.x = 0;
+        d.mesh.rotation.z = 0;
+        sfx.playBeep(140, 'triangle', 0.04);
+        break;
+      }
+
+      // Room walls — bounce gently downward & stop
+      if (d.x < ROOM_MIN_X + 0.08) { d.x = ROOM_MIN_X + 0.08; d.vx = Math.abs(d.vx) * 0.25; }
+      if (d.x > ROOM_MAX_X - 0.08) { d.x = ROOM_MAX_X - 0.08; d.vx = -Math.abs(d.vx) * 0.25; }
+      if (d.z < ROOM_MIN_Z + 0.08) { d.z = ROOM_MIN_Z + 0.08; d.vz = Math.abs(d.vz) * 0.25; }
+      if (d.z > ROOM_MAX_Z - 0.08) { d.z = ROOM_MAX_Z - 0.08; d.vz = -Math.abs(d.vz) * 0.25; }
+    }
+    if (d.state === 'FLYING') {
+      d.mesh.position.set(d.x, d.y, d.z);
+      const speed = Math.hypot(d.vx, d.vy, d.vz);
+      if (speed > 0.2) {
+        _dartLookTarget.set(d.x + d.vx, d.y + d.vy, d.z + d.vz);
+        d.mesh.lookAt(_dartLookTarget);
+      }
+    }
+  }
 }
 
 const thermoC = document.createElement('canvas'); thermoC.width = 160; thermoC.height = 96;
@@ -80530,6 +80980,8 @@ function isHitInInteractRange(hit) {
   if (kind === 'box' && ref && ref.mesh) return !game.seated && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.3);
   if (kind === 'yogaBall') return !!yogaBall.grabbed || (!game.seated && isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7));
   if (kind === 'basketball') return !!bball.grabbed || (!game.seated && isNearRoomPoint(bball.x, bball.z, 2.5));
+  if (kind === 'dart' && ref) return heldDart === ref || (!game.seated && isNearRoomPoint(ref.x, ref.z, 2.7));
+  if (kind === 'dartboard') return !!heldDart || (!game.seated && isNearRoomPoint(HOOP_X, HOOP_Z, 2.8));
   if (kind === 'cat') {
     if (!window.cat) return false;
     const isPlug = cat.state === 'PLAYING_MULTIPLUG';
@@ -80545,12 +80997,26 @@ function isHitInInteractRange(hit) {
 
 function triggerInteract(kind, ref) {
   wakeAudio();
-  if (kind === 'basketball') {
+  if (kind === 'dart' && ref) {
+    if (heldDart === ref) {
+      throwDart(0.72);
+    } else {
+      grabDart(ref);
+    }
+  } else if (kind === 'dartboard') {
+    if (heldDart) {
+      throwDart(0.72);
+    } else {
+      const targetDart = darts.find(d => d.state === 'STUCK') || darts.find(d => d.state === 'RACK');
+      if (targetDart) grabDart(targetDart);
+    }
+  } else if (kind === 'basketball') {
     if (bball.grabbed) {
       shootBasketball();
     } else {
       if (game.seated || !isNearRoomPoint(bball.x, bball.z, 2.5)) { toast('Walk closer to pick up the basketball!', 'warn'); return; }
       if (yogaBall.grabbed) yogaBall.grabbed = false;
+      if (heldDart) placeDartOnRack(heldDart), heldDart = null;
       bball.grabbed = true;
       bball.vx = bball.vy = bball.vz = 0;
       sfx.playBeep(225, 'sine', 0.06);
@@ -81108,6 +81574,12 @@ window.addEventListener('mousemove', e => {
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   updateCursorNdc(e);
+  if (heldDart && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+    dartCharge.active = true;
+    dartCharge.value = 0.08;
+    syncChargeMeterUI();
+    return;
+  }
   if (bball.grabbed && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
     bballCharge.active = true;
     bballCharge.value = 0.08;
@@ -81124,12 +81596,17 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointerup', e => {
   if (e.button === 2) {
-    if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
+    if (heldDart && game.started && !game.paused && !game.over) dropDart();
+    else if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
     return;
   }
   if (e.button !== 0) return;
   isDragging = false;
   updateCursorNdc(e);
+  if (dartCharge.active) {
+    throwDart(dartCharge.value);
+    return;
+  }
   if (bballCharge.active) {
     shootBasketball(bballCharge.value);
     return;
@@ -81143,6 +81620,10 @@ window.addEventListener('pointerup', e => {
     return;
   }
   if (e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
+    if (heldDart && isLocked) {
+      throwDart(0.72);
+      return;
+    }
     if (bball.grabbed && isLocked) {
       shootBasketball(0.62);
       return;
@@ -81151,6 +81632,8 @@ window.addEventListener('pointerup', e => {
     const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
+    } else if (heldDart) {
+      throwDart(0.72);
     } else if (bball.grabbed) {
       shootBasketball(0.62);
     } else if (!isLocked && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
@@ -81325,7 +81808,8 @@ if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
     if (game.started && !game.paused && !game.over) {
-      if (bball.grabbed) triggerInteract('basketball');
+      if (heldDart) throwDart(0.72);
+      else if (bball.grabbed) triggerInteract('basketball');
       else if (yogaBall.grabbed) triggerInteract('yogaBall');
       else if (lookKind) triggerInteract(lookKind, lookRef);
     }
@@ -81406,10 +81890,12 @@ window.addEventListener('keydown', e => {
   }
   keys[e.code] = true;
   if ((e.code === 'KeyQ' || e.code === 'KeyG') && game.started && !game.paused && !e.repeat) {
+    if (heldDart) { dropDart(); return; }
     if (bball.grabbed) { dropBasketball(); return; }
   }
   if (e.code==='KeyE' && game.started && !game.paused) {
-    if (bball.grabbed) triggerInteract('basketball');
+    if (heldDart) throwDart(0.72);
+    else if (bball.grabbed) triggerInteract('basketball');
     else if (yogaBall.grabbed) triggerInteract('yogaBall');
     else if (lookKind) triggerInteract(lookKind, lookRef);
     else if (game.seated) setSeated(false, true);
@@ -82166,6 +82652,7 @@ function animate() {
   updateActorVisuals3d(t, dt);
   updateYogaBallPhysics(dt);
   updateBasketballPhysics(dt, t);
+  updateDartsPhysics(dt);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
