@@ -5102,9 +5102,9 @@ for (let i = 0; i < 20; i++) {
 
 // Small sleek wall-mounted 3-dart holder rack on the right edge of the dartboard
 const dartRackG = new THREE.Group();
-dartRackG.position.set(0.305, -0.09, -0.012);
-addBox(0.13, 0.028, 0.042, new THREE.MeshStandardMaterial({ color: '#1e1b18', roughness: 0.72 }), 0, 0, 0, dartRackG);
-addBox(0.132, 0.008, 0.044, hoopAlumMat, 0, 0.016, 0, dartRackG);
+dartRackG.position.set(0.312, -0.09, -0.012);
+addBox(0.16, 0.028, 0.046, new THREE.MeshStandardMaterial({ color: '#1e1b18', roughness: 0.72 }), 0, 0, 0, dartRackG);
+addBox(0.162, 0.008, 0.048, hoopAlumMat, 0, 0.016, 0, dartRackG);
 dartboardG.add(dartRackG);
 
 hoopG.add(dartboardG);
@@ -5123,81 +5123,136 @@ tagObj(dartboardG, 'dartboard', () => {
 function makeDartModel(accentHex) {
   const g = new THREE.Group();
   const steelMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.92, roughness: 0.16 });
-  const barrelMat = new THREE.MeshStandardMaterial({ color: '#c4b89b', metalness: 0.82, roughness: 0.34 });
-  const gripMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.65, roughness: 0.55 });
-  const shaftMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.12 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.36, metalness: 0.18 });
-  const flightMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.32, metalness: 0.08, side: THREE.DoubleSide });
-  const flightStripeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35, side: THREE.DoubleSide });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: '#d4c3a1', metalness: 0.84, roughness: 0.30 });
+  const gripMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.50 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.38, metalness: 0.18 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.32, metalness: 0.20, emissive: accentHex, emissiveIntensity: 0.12 });
+  const flightMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    roughness: 0.26,
+    metalness: 0.12,
+    emissive: accentHex,
+    emissiveIntensity: 0.18,
+    side: THREE.DoubleSide
+  });
+  const flightTrimMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.28, metalness: 0.08 });
+  const flightDarkMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35, metalness: 0.25 });
 
-  // 1. Needle steel point (0.048 .. 0.080 along +Z)
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0014, 0.032, 10), steelMat);
+  // 1. Needle steel point (0.048 .. 0.082 along +Z)
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0017, 0.034, 12), steelMat);
   tip.rotation.x = Math.PI / 2;
-  tip.position.z = 0.064;
+  tip.position.z = 0.065;
   g.add(tip);
 
   // 2. Knurled brass/tungsten contoured barrel (-0.005 .. 0.048)
   const profile = [
-    new THREE.Vector2(0.0020, 0.0),
-    new THREE.Vector2(0.0036, 0.006),
-    new THREE.Vector2(0.0044, 0.018),
-    new THREE.Vector2(0.0045, 0.034),
-    new THREE.Vector2(0.0038, 0.046),
-    new THREE.Vector2(0.0026, 0.053)
+    new THREE.Vector2(0.0022, 0.0),
+    new THREE.Vector2(0.0038, 0.006),
+    new THREE.Vector2(0.0049, 0.018),
+    new THREE.Vector2(0.0050, 0.034),
+    new THREE.Vector2(0.0041, 0.046),
+    new THREE.Vector2(0.0028, 0.053)
   ];
-  const barrel = new THREE.Mesh(new THREE.LatheGeometry(profile, 16), barrelMat);
+  const barrel = new THREE.Mesh(new THREE.LatheGeometry(profile, 18), barrelMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.z = -0.005;
   barrel.castShadow = true;
   g.add(barrel);
 
   // Grip grooves & colored identification rings around barrel
-  [0.008, 0.018, 0.028].forEach((gz, idx) => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0044, 0.00055, 6, 16), idx === 1 ? accentMat : gripMat);
+  [0.007, 0.016, 0.025, 0.034].forEach((gz, idx) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0049, 0.00062, 6, 18), idx % 2 === 1 ? accentMat : gripMat);
     ring.position.z = gz;
     g.add(ring);
   });
 
-  // 3. Slim tapered nylon shaft / stem (-0.048 .. -0.005) + chrome collar
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.004, 12), steelMat);
+  // 3. Slim tapered nylon shaft / stem (-0.046 .. -0.005) + chrome collar & flight ferrule
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0029, 0.0029, 0.0045, 12), steelMat);
   collar.rotation.x = Math.PI / 2; collar.position.z = -0.007; g.add(collar);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0016, 0.044, 10), shaftMat);
-  shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.027; shaft.castShadow = true; g.add(shaft);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0019, 0.042, 12), shaftMat);
+  shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.026; shaft.castShadow = true; g.add(shaft);
+  // Flight slot ferrule ring where the 4 wings mount
+  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.0030, 0.0026, 0.009, 12), steelMat);
+  ferrule.rotation.x = Math.PI / 2; ferrule.position.z = -0.045; g.add(ferrule);
 
-  // 4. Classic 4-wing crossed standard diamond flights (-0.090 .. -0.044)
+  // 4. True 3D crossed 4-wing standard PDC diamond flights (-0.097 .. -0.044)
+  // Shape lies in XY: x = axial length (0 at front -> -0.053 at tail), y = radial wing span
   const fShape = new THREE.Shape();
   fShape.moveTo(0.0, 0.0);
-  fShape.lineTo(-0.018, 0.018);
-  fShape.lineTo(-0.042, 0.014);
-  fShape.lineTo(-0.046, 0.0);
-  fShape.lineTo(-0.042, -0.014);
-  fShape.lineTo(-0.018, -0.018);
+  fShape.lineTo(-0.016, 0.016);
+  fShape.quadraticCurveTo(-0.026, 0.024, -0.036, 0.021);
+  fShape.lineTo(-0.050, 0.012);
+  fShape.quadraticCurveTo(-0.053, 0.0, -0.050, -0.012);
+  fShape.lineTo(-0.036, -0.021);
+  fShape.quadraticCurveTo(-0.026, -0.024, -0.016, -0.016);
   fShape.closePath();
-  const fGeo = new THREE.ShapeGeometry(fShape);
-  const fPlaneA = new THREE.Mesh(fGeo, flightMat);
-  fPlaneA.rotation.y = Math.PI / 2;
-  fPlaneA.position.z = -0.044;
-  fPlaneA.castShadow = true;
-  const fPlaneB = fPlaneA.clone();
-  fPlaneB.rotation.x = Math.PI / 2;
-  g.add(fPlaneA, fPlaneB);
 
-  // Crisp subtle white stripe on each flight wing
-  const sGeo = new THREE.PlaneGeometry(0.006, 0.030);
-  const stA = new THREE.Mesh(sGeo, flightStripeMat);
-  stA.position.set(0.0006, 0, -0.072);
-  stA.rotation.y = Math.PI / 2;
-  const stB = stA.clone();
-  stB.rotation.x = Math.PI / 2;
-  g.add(stA, stB);
+  const fGeo = new THREE.ExtrudeGeometry(fShape, {
+    depth: 0.0018,
+    bevelEnabled: true,
+    bevelThickness: 0.0005,
+    bevelSize: 0.0004,
+    bevelSegments: 1,
+    curveSegments: 8
+  });
+  fGeo.translate(0, 0, -0.0009); // center thickness around Z=0
+
+  // Crisp chevron-like accent stripe extruded slightly proud on both faces of each wing
+  const sShape = new THREE.Shape();
+  sShape.moveTo(-0.024, 0.018);
+  sShape.lineTo(-0.033, 0.019);
+  sShape.lineTo(-0.042, 0.013);
+  sShape.lineTo(-0.042, -0.013);
+  sShape.lineTo(-0.033, -0.019);
+  sShape.lineTo(-0.024, -0.018);
+  sShape.lineTo(-0.032, 0.0);
+  sShape.closePath();
+  const sGeo = new THREE.ExtrudeGeometry(sShape, { depth: 0.0029, bevelEnabled: false });
+  sGeo.translate(0, 0, -0.00145);
+
+  const flightsGroup = new THREE.Group();
+  flightsGroup.position.z = -0.044;
+
+  // Build two orthogonal wing pairs wrapped in separate Z-rotation groups (avoids Euler collapse)
+  [0, Math.PI / 2].forEach(ang => {
+    const pairG = new THREE.Group();
+    pairG.rotation.z = ang;
+
+    const wing = new THREE.Mesh(fGeo, flightMat);
+    // rotation.y = -PI/2 maps local -X (flight tail) to -Z (rear of dart), thickness along X
+    wing.rotation.y = -Math.PI / 2;
+    wing.castShadow = true;
+    wing.receiveShadow = true;
+    pairG.add(wing);
+
+    const stripe = new THREE.Mesh(sGeo, flightTrimMat);
+    stripe.rotation.y = -Math.PI / 2;
+    pairG.add(stripe);
+
+    flightsGroup.add(pairG);
+  });
+
+  // Central flight spine running down the cross-junction for crisp 3D depth
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0018, 0.052, 8), flightDarkMat);
+  spine.rotation.x = Math.PI / 2;
+  spine.position.z = -0.026;
+  flightsGroup.add(spine);
+
+  // Rear aluminum flight protector cap
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.0035, 8), steelMat);
+  cap.rotation.x = Math.PI / 2;
+  cap.position.z = -0.052;
+  flightsGroup.add(cap);
+
+  g.add(flightsGroup);
 
   // Forgiving invisible click/pick hitbox cylinder
   const hitMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.024, 0.19, 8),
+    new THREE.CylinderGeometry(0.028, 0.028, 0.20, 8),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
   );
   hitMesh.rotation.x = Math.PI / 2;
-  hitMesh.position.z = -0.005;
+  hitMesh.position.z = -0.008;
   g.add(hitMesh);
 
   return g;
@@ -5212,13 +5267,13 @@ const dartCharge = { active: false, value: 0 };
 function placeDartOnRack(d) {
   d.state = 'RACK';
   d.vx = d.vy = d.vz = 0;
-  const slotX = 0.270 + d.idx * 0.035;
+  const slotX = 0.264 + d.idx * 0.048;
   const localPos = new THREE.Vector3(slotX, DART_Y - 0.068, DART_Z_LOCAL - 0.012);
-  // Stand straight up vertically with tip pointing slightly down into rack hole
+  // Stand straight up vertically with tip pointing down into rack hole & crossed flights visible above
   const worldPos = hoopLocalToWorldXZ(localPos.x, localPos.z);
   d.x = worldPos.x; d.y = localPos.y; d.z = worldPos.z;
   d.mesh.position.set(d.x, d.y, d.z);
-  d.mesh.rotation.set(Math.PI / 2, 0, 0);
+  d.mesh.rotation.set(Math.PI / 2, 0, Math.PI / 4);
 }
 
 for (let i = 0; i < 3; i++) {
