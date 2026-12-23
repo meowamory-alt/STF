@@ -1027,6 +1027,7 @@
           campRoastAcc: 0,
           bouncedWallInAir: false,
           lastPlatformId: 1,
+          launchPlatId: 1,
           squashX: 1,
           squashY: 1,
           skidTickTimer: 0,
@@ -1037,9 +1038,9 @@
         platforms: [],
         perks: [],
         activePerks: {
-          rocket: 0,   // 1-charge next-jump boost (or instant midair kick if falling)
+          rocket: 0,   // 1-charge next-jump boost (stored cleanly, no auto midair jump)
           midair: 0,   // seconds of midair steering
-          feather: 0,  // seconds of fall resistance (low gravity + half slide)
+          feather: 0,  // 1-time anti-fall save (returns you to launch platform if you miss)
           grip: 0,     // seconds of zero slope/seesaw slide
           frost: 0,    // seconds of frozen crumbling ledges
           surge: 0     // seconds of 2x score & 2x bank Flow bonus
@@ -1208,7 +1209,7 @@
       const PERK_DEFS = {
         rocket:  { icon: '🚀', label: 'ROCKET',  color: '#fb923c', glow: 'rgba(251,146,60,0.55)',  dur: 0,  chat: '🚀 ROCKET BOOST READY!' },
         midair:  { icon: '🧭', label: 'AIR CTRL', color: '#38bdf8', glow: 'rgba(56,189,248,0.55)',  dur: 8,  chat: '🧭 Midair steering unlocked!' },
-        feather: { icon: '🪶', label: 'FEATHER',  color: '#a7f3d0', glow: 'rgba(52,211,153,0.55)',  dur: 9,  chat: '🪶 Fall resistance active!' },
+        feather: { icon: '🪶', label: 'FEATHER',  color: '#a7f3d0', glow: 'rgba(52,211,153,0.55)',  dur: 0,  chat: '🪶 Anti-fall ready (1 use)!' },
         grip:    { icon: '🧲', label: 'GRIP',     color: '#fbbf24', glow: 'rgba(251,191,36,0.55)',  dur: 9,  chat: '🧲 Zero slope slide!' },
         frost:   { icon: '❄️', label: 'FROST',    color: '#67e8f9', glow: 'rgba(103,232,249,0.55)', dur: 10, chat: '❄️ Crumbling ledges frozen!' },
         surge:   { icon: '⚡', label: '2× SURGE', color: '#e879f9', glow: 'rgba(232,121,249,0.55)', dur: 10, chat: '⚡ 2× SCORE & BANK SURGE!' }
@@ -1223,7 +1224,11 @@
           const d = PERK_DEFS.rocket;
           html += `<div class="perk-pill" style="border-color:${d.color};color:${d.color}">${d.icon} ${d.label} ×${ap.rocket}</div>`;
         }
-        ['midair', 'feather', 'grip', 'frost', 'surge'].forEach(k => {
+        if (ap.feather > 0) {
+          const d = PERK_DEFS.feather;
+          html += `<div class="perk-pill" style="border-color:${d.color};color:${d.color}">${d.icon} ${d.label} ×${ap.feather}</div>`;
+        }
+        ['midair', 'grip', 'frost', 'surge'].forEach(k => {
           if (ap[k] > 0) {
             const d = PERK_DEFS[k];
             html += `<div class="perk-pill" style="border-color:${d.color};color:${d.color}">${d.icon} ${d.label} ${ap[k].toFixed(1)}s</div>`;
@@ -1240,12 +1245,20 @@
 
         let pick;
         const r = Math.random();
-        if ((pl.type === 'slope' || pl.type === 'seesaw') && r < 0.45) {
+        if ((pl.type === 'slope' || pl.type === 'seesaw') && r < 0.42) {
           pick = 'grip';
-        } else if (pl.type === 'glass' && r < 0.42) {
+        } else if (pl.type === 'glass' && r < 0.12) {
           pick = 'frost';
         } else {
-          const pool = ['rocket', 'midair', 'feather', 'grip', 'frost', 'surge'];
+          // Frost is intentionally rare compared to other perks
+          const pool = [
+            'rocket', 'rocket', 'rocket',
+            'midair', 'midair', 'midair',
+            'feather', 'feather', 'feather',
+            'grip', 'grip',
+            'surge', 'surge', 'surge',
+            'frost'
+          ];
           pick = pool[Math.floor(Math.random() * pool.length)];
         }
 
@@ -1560,6 +1573,7 @@
         b.campRoastAcc = 0;
         b.bouncedWallInAir = false;
         b.lastPlatformId = startPlat.id;
+        b.launchPlatId = startPlat.id;
         b.squashX = 1;
         b.squashY = 1;
         b.trail = [];
@@ -1632,6 +1646,7 @@
         }
         const rad = (b.aimDeg - 90) * (Math.PI / 180);
 
+        b.launchPlatId = launchedId;
         b.onPlatform = null;
         b.ignorePlatId = launchedId;
         b.ignorePlatTimer = 0.09;
@@ -1734,8 +1749,7 @@
             const isPerfect = pl.type !== 'rooftop' && Math.abs(lx) <= pl.hw * 0.30;
             const impactFactor = clamp(Math.hypot(b.vx, b.vy) / 300, 0.35, 2.0);
             const slopeKick = Math.sin(angle) * impactFactor * 95;
-            const featherMult = (state.activePerks && state.activePerks.feather > 0) ? 0.45 : 1.0;
-            const rawSlide = (vt * 0.68 + slopeKick) * featherMult;
+            const rawSlide = vt * 0.68 + slopeKick;
 
             if (pl.type === 'sticky') {
               b.tangentVel = 0;
@@ -2137,9 +2151,7 @@
                              ((input.keyLeft || input.btnLeftPtr !== null) ? 1 : 0);
               if (airDir !== 0) b.vx = clamp(b.vx + airDir * 420 * subDt, -340, 340);
             }
-            // Feather Fall perk: softer gravity while descending
-            const gravScale = (state.activePerks && state.activePerks.feather > 0 && b.vy > 0) ? 0.58 : 1.0;
-            b.vy += GRAVITY * gravScale * subDt;
+            b.vy += GRAVITY * subDt;
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
             b.spinAngle += (b.vx * subDt) / (BALL_R * 1.4);
@@ -2206,7 +2218,7 @@
         // Active perk timers + pickup collision
         if (state.activePerks) {
           let perkDirty = false;
-          ['midair', 'feather', 'grip', 'frost', 'surge'].forEach(k => {
+          ['midair', 'grip', 'frost', 'surge'].forEach(k => {
             if (state.activePerks[k] > 0) {
               state.activePerks[k] = Math.max(0, state.activePerks[k] - dt);
               perkDirty = true;
@@ -2223,14 +2235,13 @@
               pk.collected = true;
               const def = PERK_DEFS[pk.type];
               if (pk.type === 'rocket') {
-                if (!b.onPlatform && b.vy > -120) {
-                  // Instant midair save burst if grabbed while falling!
-                  b.vy = Math.min(b.vy, -460);
-                  spawnPopup(pk.x, pk.y - 18, '🚀 AIR BOOST!', def.color, 15);
-                } else {
-                  state.activePerks.rocket = Math.min(2, state.activePerks.rocket + 1);
-                  spawnPopup(pk.x, pk.y - 18, '🚀 ROCKET READY!', def.color, 14);
-                }
+                // Always store as next-jump charge (never auto-jump midair)
+                state.activePerks.rocket = Math.min(2, state.activePerks.rocket + 1);
+                spawnPopup(pk.x, pk.y - 18, '🚀 ROCKET READY!', def.color, 14);
+              } else if (pk.type === 'feather') {
+                // 1-time anti-fall charge (no timer)
+                state.activePerks.feather = 1;
+                spawnPopup(pk.x, pk.y - 18, '🪶 FEATHER READY!', def.color, 14);
               } else {
                 state.activePerks[pk.type] = Math.max(state.activePerks[pk.type], def.dur);
                 spawnPopup(pk.x, pk.y - 18, `${def.icon} ${def.label} (${def.dur}s)`, def.color, 14);
@@ -2240,6 +2251,48 @@
               postChat(def.chat, 'PerkDrop', def.color);
               syncPerkHud();
             }
+          }
+        }
+        // Feather Fall 1-time anti-fall save: returns you safely to the platform you jumped from when missed
+        if (!b.onPlatform && b.vy > 0 && state.activePerks && state.activePerks.feather > 0) {
+          const lpId = b.launchPlatId || b.lastPlatformId;
+          const lp = state.platforms.find(pl => pl.id === lpId);
+          if (lp && b.y > lp.cy + 145) {
+            state.activePerks.feather = 0;
+            syncPerkHud();
+            spawnParticles(b.x, b.y, '#a7f3d0', 16, 175);
+            if (lp.collapsed) {
+              lp.collapsed = false;
+              lp.touched = false;
+              lp.holdTimer = lp.maxHold;
+            }
+            if (lp.hasTimeout && lp.touched && lp.holdTimer < lp.maxHold) {
+              lp.crumbleFreeze = Math.max(lp.crumbleFreeze || 0, 2.0);
+              lp.leftDecayTimer = 0;
+            }
+            const ang = Number.isFinite(lp.angle) ? lp.angle : 0;
+            const ly = -(lp.hh + BALL_R);
+            b.localX = 0;
+            b.tangentVel = 0;
+            b.gripTimer = 0.25;
+            b.x = lp.cx - ly * Math.sin(ang);
+            b.y = lp.cy + ly * Math.cos(ang);
+            b.vx = 0;
+            b.vy = 0;
+            b.onPlatform = lp;
+            b.ignorePlatId = -1;
+            b.ignorePlatTimer = 0;
+            b.isCharging = false;
+            b.charge = 0;
+            b.overchargeHold = 0;
+            b.trail = [];
+            chargeFillBg.style.height = '0%';
+            chargeBtnTxt.textContent = '⚡ HOLD TO CHARGE';
+            SFX.stopCharge();
+            SFX.perfect();
+            spawnParticles(b.x, b.y + BALL_R, '#a7f3d0', 20, 190);
+            spawnPopup(b.x, b.y - 26, '🪶 SAVED!', '#a7f3d0', 15);
+            postChat('🪶 Feather Fall returned you to the ledge!', 'PerkDrop', '#a7f3d0');
           }
         }
         if (state.crumbleShards) {
