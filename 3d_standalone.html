@@ -78286,15 +78286,16 @@ function syncChargeMeterUI() {
   if (!bballChargeWrap) return;
   const bShow = bball.grabbed && bballCharge.active;
   const dShow = !!(typeof heldDart !== 'undefined' && heldDart && typeof dartCharge !== 'undefined' && dartCharge.active);
-  const show = bShow || dShow;
+  const rShow = !!(typeof heldRing !== 'undefined' && heldRing && typeof ringCharge !== 'undefined' && ringCharge.active);
+  const show = bShow || dShow || rShow;
   bballChargeWrap.classList.toggle('show', show);
   if (show) {
-    const val = dShow ? dartCharge.value : bballCharge.value;
+    const val = rShow ? ringCharge.value : (dShow ? dartCharge.value : bballCharge.value);
     const pct = Math.round(val * 100);
     if (bballChargeBar) bballChargeBar.style.width = `${pct}%`;
     if (bballChargePct) bballChargePct.textContent = `${pct}%`;
     const hdrSpan = bballChargeWrap.querySelector('.bball-charge-hdr span');
-    if (hdrSpan) hdrSpan.textContent = dShow ? '🎯 THROW POWER' : '🏀 SHOT POWER';
+    if (hdrSpan) hdrSpan.textContent = rShow ? '⭕ RING POWER' : (dShow ? '🎯 THROW POWER' : '🏀 SHOT POWER');
   }
 }
 bballG.position.set(bball.x, bball.y, bball.z);
@@ -78862,8 +78863,10 @@ for (let i = 0; i < 3; i++) {
 
 function grabDart(d) {
   if (!d || game.seated) return;
+  if (!requireEmptyHandsForPickup(d.name)) return;
   if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; syncChargeMeterUI(); }
   if (yogaBall.grabbed) yogaBall.grabbed = false;
+  if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
   if (heldDart && heldDart !== d) placeDartOnRack(heldDart);
   heldDart = d;
   d.state = 'HELD';
@@ -79015,6 +79018,402 @@ function updateDartsPhysics(dt) {
         _dartLookTarget.set(d.x + d.vx, d.y + d.vy, d.z + d.vz);
         d.mesh.lookAt(_dartLookTarget);
       }
+    }
+  }
+}
+
+// ---------------- RING TOSS GAME (BED-SIDE WALL: 30° INCLINED, HORIZONTAL, VERTICAL FLOOR + 6 RINGS) ----------------
+const RING_MAJOR_R = 0.074;     // 14.8 cm centerline radius -> 17.6 cm outer dia, 12.0 cm inner hole
+const RING_TUBE_R = 0.014;      // 2.8 cm thick rope/rubber grip ring
+const RING_PEG_R = 0.014;       // 2.8 cm dia hardwood/brass peg bar
+const RING_WALL_X = ROOM_MIN_X + 0.016; // flush to left bed-side wall (-5.584)
+const RING_Z = -0.30;           // clear of bed (ends -1.10) & corner hoop (starts ~1.45)
+
+// Define the 3 target bars in world space for exact 3D segment catch physics
+const ringTossBars = [
+  {
+    id: 'inclined',
+    label: '30° Inclined Bar',
+    start: new THREE.Vector3(RING_WALL_X + 0.025, 1.66, RING_Z),
+    dir: new THREE.Vector3(Math.cos(Math.PI / 6), Math.sin(Math.PI / 6), 0).normalize(),
+    len: 0.34,
+    vertical: false,
+    inclined: true,
+    caught: []
+  },
+  {
+    id: 'horizontal',
+    label: 'Horizontal Bar',
+    start: new THREE.Vector3(RING_WALL_X + 0.025, 1.16, RING_Z),
+    dir: new THREE.Vector3(1, 0, 0),
+    len: 0.34,
+    vertical: false,
+    inclined: false,
+    caught: []
+  },
+  {
+    id: 'vertical',
+    label: 'Floor Post',
+    start: new THREE.Vector3(ROOM_MIN_X + 0.56, 0.055, RING_Z),
+    dir: new THREE.Vector3(0, 1, 0),
+    len: 0.62,
+    vertical: true,
+    inclined: false,
+    caught: []
+  }
+];
+ringTossBars.forEach(bar => {
+  bar.end = bar.start.clone().addScaledVector(bar.dir, bar.len);
+});
+
+const ringTossG = new THREE.Group();
+const rtWoodMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#3b281c'), roughness: 0.72, metalness: 0.04 });
+const rtTrimMat = new THREE.MeshStandardMaterial({ color: '#1c1512', roughness: 0.78, metalness: 0.06 });
+const rtPegMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#8a623f'), roughness: 0.58, metalness: 0.06 });
+const rtSteelMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.76, roughness: 0.32 });
+const rtBrassMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.86, roughness: 0.24 });
+
+function buildWallBarFixture(bar) {
+  const g = new THREE.Group();
+  g.position.set(RING_WALL_X, bar.start.y, bar.start.z);
+
+  // Beveled dark-walnut wall backplate
+  addBox(0.028, 0.22, 0.22, rtWoodMat, 0.014, 0, 0, g, true, true);
+  addBox(0.018, 0.24, 0.24, rtTrimMat, 0.008, 0, 0, g, false, true);
+  // 4 brass corner mounting screws
+  [[-0.085, -0.085], [-0.085, 0.085], [0.085, -0.085], [0.085, 0.085]].forEach(([sy, sz]) => {
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 8), rtBrassMat);
+    screw.rotation.z = Math.PI / 2;
+    screw.position.set(0.030, sy, sz);
+    g.add(screw);
+  });
+
+  // Circular steel mounting collar flange
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.020, 20), rtSteelMat);
+  flange.rotation.z = Math.PI / 2;
+  flange.position.set(0.034, 0, 0);
+  flange.castShadow = true;
+  g.add(flange);
+
+  // Oriented peg bar + brass ferrule collar + rounded stopper tip
+  const pegPivot = new THREE.Group();
+  pegPivot.position.set(0.025, 0, 0);
+  // Local +Y of Cylinder points along bar.dir after rotation.z
+  pegPivot.rotation.z = bar.inclined ? -(Math.PI / 2 - Math.PI / 6) : -Math.PI / 2;
+
+  const peg = new THREE.Mesh(new THREE.CylinderGeometry(RING_PEG_R, RING_PEG_R + 0.001, bar.len, 20), rtPegMat);
+  peg.position.y = bar.len / 2;
+  peg.castShadow = true; peg.receiveShadow = true;
+  pegPivot.add(peg);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(RING_PEG_R + 0.006, RING_PEG_R + 0.007, 0.026, 18), rtBrassMat);
+  collar.position.y = 0.022;
+  pegPivot.add(collar);
+
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(RING_PEG_R + 0.005, 16, 14), rtBrassMat);
+  tip.position.y = bar.len;
+  tip.castShadow = true;
+  pegPivot.add(tip);
+
+  g.add(pegPivot);
+  return g;
+}
+
+ringTossG.add(buildWallBarFixture(ringTossBars[0])); // 30° inclined upper wall bar
+ringTossG.add(buildWallBarFixture(ringTossBars[1])); // straight horizontal lower wall bar
+
+// Bar 3: Vertical floor stand post
+const floorBarG = new THREE.Group();
+floorBarG.position.set(ringTossBars[2].start.x, 0, ringTossBars[2].start.z);
+const fbRubber = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.212, 0.014, 28), rtTrimMat);
+fbRubber.position.y = 0.007; fbRubber.receiveShadow = true; floorBarG.add(fbRubber);
+const fbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.182, 0.198, 0.036, 28), rtWoodMat);
+fbBase.position.y = 0.032; fbBase.castShadow = true; fbBase.receiveShadow = true; floorBarG.add(fbBase);
+const fbFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.022, 20), rtSteelMat);
+fbFlange.position.y = 0.056; fbFlange.castShadow = true; floorBarG.add(fbFlange);
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 8), rtBrassMat);
+  bolt.position.set(Math.cos(a) * 0.135, 0.052, Math.sin(a) * 0.135);
+  floorBarG.add(bolt);
+}
+const fbPeg = new THREE.Mesh(new THREE.CylinderGeometry(RING_PEG_R, RING_PEG_R + 0.002, ringTossBars[2].len, 20), rtPegMat);
+fbPeg.position.y = 0.055 + ringTossBars[2].len / 2;
+fbPeg.castShadow = true; fbPeg.receiveShadow = true; floorBarG.add(fbPeg);
+const fbTip = new THREE.Mesh(new THREE.SphereGeometry(RING_PEG_R + 0.006, 16, 14), rtBrassMat);
+fbTip.position.y = 0.055 + ringTossBars[2].len; fbTip.castShadow = true; floorBarG.add(fbTip);
+ringTossG.add(floorBarG);
+
+// Sleek wooden ring storage tray placed right beside the vertical floor post
+const ringTrayPos = { x: ROOM_MIN_X + 0.56, z: RING_Z + 0.52 };
+const ringTrayG = new THREE.Group();
+ringTrayG.position.set(ringTrayPos.x, 0, ringTrayPos.z);
+addBox(0.32, 0.026, 0.30, rtWoodMat, 0, 0.013, 0, ringTrayG, true, true);
+addBox(0.33, 0.016, 0.02, rtTrimMat, 0, 0.032, -0.145, ringTrayG);
+addBox(0.33, 0.016, 0.02, rtTrimMat, 0, 0.032,  0.145, ringTrayG);
+addBox(0.02, 0.016, 0.28, rtTrimMat, -0.155, 0.032, 0, ringTrayG);
+addBox(0.02, 0.016, 0.28, rtTrimMat,  0.155, 0.032, 0, ringTrayG);
+// Short brass storage dowel in center of tray for neatly stacked rings
+const trayPin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.20, 14), rtBrassMat);
+trayPin.position.y = 0.12; trayPin.castShadow = true; ringTrayG.add(trayPin);
+ringTossG.add(ringTrayG);
+
+scene.add(ringTossG);
+
+// Procedural braided rope/rubber ring texture & bump map
+function makeRingRopeBump() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 64);
+  for (let x = -64; x < 192; x += 8) {
+    g.strokeStyle = '#bcbcbc'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 28, 64); g.stroke();
+    g.strokeStyle = '#4e4e4e'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + 4, 0); g.lineTo(x + 32, 64); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2);
+  return t;
+}
+const ringRopeBump = makeRingRopeBump();
+
+function makeTossRingModel(colorHex) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    bumpMap: ringRopeBump,
+    bumpScale: 0.004,
+    roughness: 0.62,
+    metalness: 0.06
+  });
+  const wrapMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.55, metalness: 0.08 });
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(RING_MAJOR_R, RING_TUBE_R, 14, 32), bodyMat);
+  torus.rotation.x = Math.PI / 2; // lies flat horizontally in local XZ plane
+  torus.castShadow = true; torus.receiveShadow = true;
+  g.add(torus);
+  // Subtle brass ferrule join collar & white tape band for authentic look
+  const band = new THREE.Mesh(new THREE.TorusGeometry(RING_TUBE_R + 0.0012, 0.0032, 8, 16), rtBrassMat);
+  band.position.set(RING_MAJOR_R, 0, 0); band.rotation.x = Math.PI / 2;
+  g.add(band);
+  const tape = new THREE.Mesh(new THREE.TorusGeometry(RING_TUBE_R + 0.0010, 0.0028, 8, 16), wrapMat);
+  tape.position.set(-RING_MAJOR_R, 0, 0); tape.rotation.x = Math.PI / 2;
+  g.add(tape);
+  // Forgiving invisible pick disk hitbox
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(RING_MAJOR_R + 0.025, RING_MAJOR_R + 0.025, 0.04, 14),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  g.add(hitMesh);
+  return g;
+}
+
+const tossRingColors = ['#ef4444', '#ef4444', '#0ea5e9', '#0ea5e9', '#f59e0b', '#f59e0b'];
+const tossRingNames = ['Red Ring', 'Red Ring', 'Blue Ring', 'Blue Ring', 'Gold Ring', 'Gold Ring'];
+const tossRings = [];
+let heldRing = null;
+const ringCharge = { active: false, value: 0 };
+
+function placeRingOnTray(r) {
+  r.state = 'TRAY';
+  r.barId = null;
+  r.vx = r.vy = r.vz = 0;
+  r.x = ringTrayPos.x;
+  r.z = ringTrayPos.z;
+  r.y = 0.042 + r.idx * 0.029;
+  r.mesh.position.set(r.x, r.y, r.z);
+  r.mesh.rotation.set(0, r.idx * 0.65, 0);
+  // Remove from any bar caught list
+  ringTossBars.forEach(b => { b.caught = b.caught.filter(item => item !== r); });
+}
+
+for (let i = 0; i < 6; i++) {
+  const mesh = makeTossRingModel(tossRingColors[i]);
+  const r = {
+    idx: i,
+    name: tossRingNames[i],
+    mesh,
+    state: 'TRAY', // TRAY | HELD | FLYING | CAUGHT | FLOOR
+    barId: null,
+    x: 0, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    spinY: 0
+  };
+  placeRingOnTray(r);
+  scene.add(mesh);
+  tagObj(mesh, 'ring', () => {
+    if (heldRing === r) return 'Hold LMB: Charge Toss • Q/RMB: Drop';
+    if (r.state === 'CAUGHT') return `E / Click: Remove ${r.name}`;
+    return `E / Click: Grab ${r.name}`;
+  }, r);
+  tossRings.push(r);
+}
+
+function grabRing(r) {
+  if (!r || game.seated) return;
+  if (!requireEmptyHandsForPickup(r.name)) return;
+  if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; }
+  if (yogaBall.grabbed) yogaBall.grabbed = false;
+  if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
+  if (heldRing && heldRing !== r) placeRingOnTray(heldRing);
+  ringTossBars.forEach(b => { b.caught = b.caught.filter(item => item !== r); });
+  heldRing = r;
+  r.state = 'HELD';
+  r.barId = null;
+  r.vx = r.vy = r.vz = 0;
+  syncChargeMeterUI();
+  sfx.playBeep(330, 'sine', 0.05);
+  toast(`Holding ${r.name} — Hold LMB: Charge Toss • Q/RMB: Drop`, 'neutral');
+}
+
+function throwRing(power = 0.65) {
+  if (!heldRing) return;
+  const r = heldRing;
+  const p = Math.max(0.10, Math.min(1, power));
+  heldRing = null;
+  ringCharge.active = false;
+  ringCharge.value = 0;
+  syncChargeMeterUI();
+  camera.getWorldDirection(_ybDir);
+  const speed = 3.2 + p * 6.0;
+  r.x = camera.position.x + _ybDir.x * 0.45;
+  r.y = camera.position.y + _ybDir.y * 0.45 - 0.08;
+  r.z = camera.position.z + _ybDir.z * 0.45;
+  r.vx = _ybDir.x * speed;
+  r.vy = Math.max(1.5, _ybDir.y * speed + 1.65 + p * 2.15);
+  r.vz = _ybDir.z * speed;
+  r.spinY = 8.5 + p * 7.5;
+  r.state = 'FLYING';
+  sfx.playBeep(320 + p * 140, 'sine', 0.06);
+}
+
+function dropRing() {
+  if (!heldRing) return;
+  const r = heldRing;
+  heldRing = null;
+  ringCharge.active = false;
+  ringCharge.value = 0;
+  syncChargeMeterUI();
+  camera.getWorldDirection(_ybDir);
+  r.vx = _ybDir.x * 0.35;
+  r.vy = -0.2;
+  r.vz = _ybDir.z * 0.35;
+  r.spinY = 1.2;
+  r.state = 'FLYING';
+  sfx.playBeep(210, 'sine', 0.045);
+}
+
+const _rtTmp = new THREE.Vector3();
+function updateRingTossPhysics(dt) {
+  const subDt = Math.min(dt, 0.04);
+  if (heldRing) {
+    if (ringCharge.active) {
+      ringCharge.value = Math.min(1, ringCharge.value + subDt * 1.05);
+    }
+    syncChargeMeterUI();
+    camera.getWorldDirection(_ybDir);
+    _dartRight.crossVectors(_ybDir, camera.up).normalize();
+    _dartUp.crossVectors(_dartRight, _ybDir).normalize();
+    const pull = ringCharge.active ? ringCharge.value * 0.16 : 0;
+    heldRing.x = camera.position.x + _ybDir.x * (0.56 - pull) + _dartRight.x * 0.14 - _dartUp.x * 0.14;
+    heldRing.y = camera.position.y + _ybDir.y * (0.56 - pull) + _dartRight.y * 0.14 - _dartUp.y * 0.14 + pull * 0.12;
+    heldRing.z = camera.position.z + _ybDir.z * (0.56 - pull) + _dartRight.z * 0.14 - _dartUp.z * 0.14;
+    heldRing.mesh.position.set(heldRing.x, heldRing.y, heldRing.z);
+    heldRing.mesh.rotation.set(0.18 - pull * 0.6, player.yaw, 0);
+  } else if (ringCharge.active) {
+    ringCharge.active = false; ringCharge.value = 0; syncChargeMeterUI();
+  }
+
+  for (const r of tossRings) {
+    if (r.state !== 'FLYING') continue;
+    const steps = 3;
+    const hdt = subDt / steps;
+    for (let s = 0; s < steps; s++) {
+      r.vy -= 8.8 * hdt;
+      const drag = Math.exp(-0.22 * hdt);
+      r.vx *= drag; r.vz *= drag;
+      r.x += r.vx * hdt; r.y += r.vy * hdt; r.z += r.vz * hdt;
+
+      // Exact bar-catch check against all 3 bars (30° inclined, horizontal wall, vertical floor)
+      let caughtOnBar = null;
+      for (const bar of ringTossBars) {
+        _rtTmp.set(r.x - bar.start.x, r.y - bar.start.y, r.z - bar.start.z);
+        const axial = _rtTmp.dot(bar.dir);
+        if (axial >= 0.02 && axial <= bar.len + 0.02) {
+          const px = bar.start.x + bar.dir.x * axial;
+          const py = bar.start.y + bar.dir.y * axial;
+          const pz = bar.start.z + bar.dir.z * axial;
+          const perp = Math.hypot(r.x - px, r.y - py, r.z - pz);
+          if (perp <= RING_MAJOR_R - 0.008) {
+            caughtOnBar = bar;
+            break;
+          }
+        }
+      }
+      if (caughtOnBar) {
+        r.state = 'CAUGHT';
+        r.barId = caughtOnBar.id;
+        r.vx = r.vy = r.vz = 0;
+        const slotIdx = caughtOnBar.caught.length;
+        caughtOnBar.caught.push(r);
+        if (caughtOnBar.vertical) {
+          // Stack neatly around the vertical floor post base
+          r.x = caughtOnBar.start.x;
+          r.z = caughtOnBar.start.z;
+          r.y = 0.064 + slotIdx * 0.029;
+          r.mesh.position.set(r.x, r.y, r.z);
+          r.mesh.rotation.set(0, slotIdx * 0.8, 0);
+        } else if (caughtOnBar.inclined) {
+          // Slide down to rest against the 30° inclined wall flange
+          const dAlong = 0.065 + slotIdx * 0.032;
+          r.x = caughtOnBar.start.x + caughtOnBar.dir.x * dAlong;
+          r.y = caughtOnBar.start.y + caughtOnBar.dir.y * dAlong - (RING_MAJOR_R - RING_PEG_R) * 0.82;
+          r.z = caughtOnBar.start.z + caughtOnBar.dir.z * dAlong;
+          r.mesh.position.set(r.x, r.y, r.z);
+          r.mesh.rotation.set(0, 0, Math.PI / 2 - 0.25);
+        } else {
+          // Hang straight down vertically around the straight horizontal wall bar
+          const dAlong = 0.09 + slotIdx * 0.036;
+          r.x = caughtOnBar.start.x + dAlong;
+          r.y = caughtOnBar.start.y - (RING_MAJOR_R - RING_PEG_R);
+          r.z = caughtOnBar.start.z;
+          r.mesh.position.set(r.x, r.y, r.z);
+          r.mesh.rotation.set(0, 0, Math.PI / 2);
+        }
+        if (typeof sfx !== 'undefined' && sfx.playBeep) {
+          sfx.playBeep(520, 'triangle', 0.07);
+          setTimeout(() => sfx.playBeep(700, 'sine', 0.08), 65);
+        }
+        toast(`⭕ RINGED ${r.name} on ${caughtOnBar.label}!`, 'bonus');
+        break;
+      }
+
+      // Floor landing
+      if (r.y <= RING_TUBE_R) {
+        r.y = RING_TUBE_R;
+        if (Math.abs(r.vy) > 0.65) {
+          r.vy = Math.abs(r.vy) * 0.34;
+          r.vx *= 0.62; r.vz *= 0.62;
+          r.spinY *= 0.5;
+        } else {
+          r.vx = r.vy = r.vz = 0;
+          r.state = 'FLOOR';
+          r.mesh.position.set(r.x, r.y, r.z);
+          r.mesh.rotation.set(0, r.mesh.rotation.y, 0);
+          break;
+        }
+      }
+
+      // Wall bounces
+      if (r.x < ROOM_MIN_X + RING_MAJOR_R) { r.x = ROOM_MIN_X + RING_MAJOR_R; r.vx = Math.abs(r.vx) * 0.42; }
+      if (r.x > ROOM_MAX_X - RING_MAJOR_R) { r.x = ROOM_MAX_X - RING_MAJOR_R; r.vx = -Math.abs(r.vx) * 0.42; }
+      if (r.z < ROOM_MIN_Z + RING_MAJOR_R) { r.z = ROOM_MIN_Z + RING_MAJOR_R; r.vz = Math.abs(r.vz) * 0.42; }
+      if (r.z > ROOM_MAX_Z - RING_MAJOR_R) { r.z = ROOM_MAX_Z - RING_MAJOR_R; r.vz = -Math.abs(r.vz) * 0.42; }
+    }
+    if (r.state === 'FLYING') {
+      r.mesh.position.set(r.x, r.y, r.z);
+      r.mesh.rotation.y += r.spinY * subDt;
+      r.mesh.rotation.x = Math.max(-0.28, Math.min(0.28, r.vy * 0.04));
+      r.mesh.rotation.z = 0;
     }
   }
 }
@@ -79535,7 +79934,7 @@ scene.add(remoteG); tagObj(remoteG, 'ac', () =>
   `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
 const wirelessDockG = new THREE.Group();
-wirelessDockG.position.set(2.30, DESK_Y + 0.02, -2.46);
+wirelessDockG.position.set(2.30, DESK_Y + 0.02, -2.36);
 const dockBodyMat = new THREE.MeshStandardMaterial({ color:'#111827', metalness:0.65, roughness:0.35 });
 const dockRgbMat = new THREE.MeshBasicMaterial({ color:'#22d3ee' });
 addBox(0.30,0.045,0.36,dockBodyMat,0,0,0,wirelessDockG);
@@ -80917,6 +81316,30 @@ function handleUsbPortClick(port) {
   toast('No unplugged device ready for this USB port.', 'neutral');
 }
 
+function isHoldingController() {
+  if (!window.peripherals) return false;
+  const store = window.storeManager;
+  if (store && store.wirelessControllerEquipped && !peripherals.spareControllerActive) {
+    return !store.wirelessDocked && !!peripherals.holdingGamepad;
+  }
+  return !!peripherals.holdingGamepad && !peripherals.wiredControllerSnapped;
+}
+
+function requireEmptyHandsForPickup(itemName = 'that') {
+  if (isHoldingController()) {
+    toast(`Dock the controller first (tap controller or press H) to carry ${itemName}!`, 'warn');
+    return false;
+  }
+  return true;
+}
+
+function dockHeldItemIfAny() {
+  if (typeof heldRing !== 'undefined' && heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; syncChargeMeterUI(); }
+  if (typeof heldDart !== 'undefined' && heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; syncChargeMeterUI(); }
+  if (typeof bball !== 'undefined' && bball.grabbed) { dropBasketball(); }
+  if (typeof yogaBall !== 'undefined' && yogaBall.grabbed) { yogaBall.grabbed = false; }
+}
+
 function toggleControllerPlacement() {
   if (peripherals.wiredControllerSnapped) {
     toast('The snapped controller is unusable. Click the spare controller by the PC.', 'warn');
@@ -80924,36 +81347,35 @@ function toggleControllerPlacement() {
   }
   const store = window.storeManager;
   if (store && store.wirelessControllerEquipped && !peripherals.spareControllerActive) {
-    if (store.wirelessDocked && !store.wirelessCharging) store.pickUpWirelessController();
-    else if (!store.wirelessDocked) store.dockWirelessController();
+    if (store.wirelessDocked && !store.wirelessCharging) {
+      dockHeldItemIfAny();
+      store.pickUpWirelessController();
+    } else if (!store.wirelessDocked) {
+      store.dockWirelessController();
+      setSeated(false);
+    }
     return;
   }
   if (peripherals.holdingGamepad) {
-    if (!peripherals.gamepadPlugged && !peripherals.spareControllerActive) {
-      if (Math.hypot(player.x - 2.30, player.z + 2.46) > 2.2) {
-        toast('Return close to the desk before reconnecting the pulled controller.', 'warn');
-        return;
-      }
-      peripherals.plugDevice('gamepad', 3);
-      setSeated(true);
-      sfx.plug();
-      return;
-    }
     peripherals.holdingGamepad = false;
     peripherals.wiredControllerOnTable = true;
     setSeated(false);
     sfx.switchClick();
-    toast('🎮 Controller placed between remote & PC. Return close and click it to resume.', 'neutral');
+    toast('🎮 Controller docked on desk! Your hands are now free.', 'neutral');
     return;
   }
   const padX = peripherals.wiredControllerOnTable ? 2.30 : 2.52;
-  const padZ = peripherals.wiredControllerOnTable ? -2.46 : -2.72;
-  if (Math.hypot(player.x - padX, player.z - padZ) > 2.2) {
-    toast('Get closer to the controller before picking it up.', 'warn');
+  const padZ = peripherals.wiredControllerOnTable ? -2.36 : -2.72;
+  if (Math.hypot(player.x - padX, player.z - padZ) > 2.6) {
+    toast('Walk closer to the desk to pick up the controller.', 'warn');
     return;
   }
+  dockHeldItemIfAny();
   peripherals.holdingGamepad = true;
   peripherals.wiredControllerOnTable = false;
+  if (!peripherals.gamepadPlugged && !peripherals.spareControllerActive) {
+    peripherals.plugDevice('gamepad', 3);
+  }
   setSeated(true);
   sfx.plug();
 }
@@ -80966,6 +81388,7 @@ function isHitInInteractRange(hit) {
   if (!hit || !hit.object || !hit.object.userData) return false;
   const { iKind: kind, iLabel: labelFn, iRef: ref } = hit.object.userData;
   if (labelFn && labelFn() === '') return false;
+  if (kind === 'controller' && isHoldingController()) return true;
   if (kind === 'light') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
   if (kind === 'lamp') return !game.seated && isNearRoomPoint(-2.90, -3.48, 2.3);
   if (kind === 'ac') return game.seated || isNearRoomPoint(1.94, -2.46, 2.6);
@@ -80982,6 +81405,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'basketball') return !!bball.grabbed || (!game.seated && isNearRoomPoint(bball.x, bball.z, 2.5));
   if (kind === 'dart' && ref) return heldDart === ref || (!game.seated && isNearRoomPoint(ref.x, ref.z, 2.7));
   if (kind === 'dartboard') return !!heldDart || (!game.seated && isNearRoomPoint(HOOP_X, HOOP_Z, 2.8));
+  if (kind === 'ring' && ref) return heldRing === ref || (!game.seated && isNearRoomPoint(ref.x, ref.z, 2.7));
   if (kind === 'cat') {
     if (!window.cat) return false;
     const isPlug = cat.state === 'PLAYING_MULTIPLUG';
@@ -80990,14 +81414,20 @@ function isHitInInteractRange(hit) {
   if (kind === 'sister') return !!(window.sister && isNearRoomPoint(game.sis.x, game.sis.z, 2.55));
   if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
-    return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.4);
+    return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
   return hit.distance <= 2.6;
 }
 
 function triggerInteract(kind, ref) {
   wakeAudio();
-  if (kind === 'dart' && ref) {
+  if (kind === 'ring' && ref) {
+    if (heldRing === ref) {
+      throwRing(0.65);
+    } else {
+      grabRing(ref);
+    }
+  } else if (kind === 'dart' && ref) {
     if (heldDart === ref) {
       throwDart(0.72);
     } else {
@@ -81015,8 +81445,10 @@ function triggerInteract(kind, ref) {
       shootBasketball();
     } else {
       if (game.seated || !isNearRoomPoint(bball.x, bball.z, 2.5)) { toast('Walk closer to pick up the basketball!', 'warn'); return; }
+      if (!requireEmptyHandsForPickup('the basketball')) return;
       if (yogaBall.grabbed) yogaBall.grabbed = false;
-      if (heldDart) placeDartOnRack(heldDart), heldDart = null;
+      if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
+      if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
       bball.grabbed = true;
       bball.vx = bball.vy = bball.vz = 0;
       sfx.playBeep(225, 'sine', 0.06);
@@ -81033,7 +81465,10 @@ function triggerInteract(kind, ref) {
       toast('Threw the yoga ball!', 'neutral');
     } else {
       if (game.seated || !isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7)) { toast('Walk closer to grab the yoga ball!', 'warn'); return; }
+      if (!requireEmptyHandsForPickup('the yoga ball')) return;
       if (bball.grabbed) bball.grabbed = false;
+      if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
+      if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
       yogaBall.grabbed = true;
       yogaBall.vx = yogaBall.vy = yogaBall.vz = 0;
       sfx.playBeep(210, 'sine', 0.06);
@@ -81574,6 +82009,12 @@ window.addEventListener('mousemove', e => {
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   updateCursorNdc(e);
+  if (heldRing && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+    ringCharge.active = true;
+    ringCharge.value = 0.08;
+    syncChargeMeterUI();
+    return;
+  }
   if (heldDart && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
     dartCharge.active = true;
     dartCharge.value = 0.08;
@@ -81596,13 +82037,18 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointerup', e => {
   if (e.button === 2) {
-    if (heldDart && game.started && !game.paused && !game.over) dropDart();
+    if (heldRing && game.started && !game.paused && !game.over) dropRing();
+    else if (heldDart && game.started && !game.paused && !game.over) dropDart();
     else if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
     return;
   }
   if (e.button !== 0) return;
   isDragging = false;
   updateCursorNdc(e);
+  if (ringCharge.active) {
+    throwRing(ringCharge.value);
+    return;
+  }
   if (dartCharge.active) {
     throwDart(dartCharge.value);
     return;
@@ -81620,6 +82066,10 @@ window.addEventListener('pointerup', e => {
     return;
   }
   if (e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
+    if (heldRing && isLocked) {
+      throwRing(0.65);
+      return;
+    }
     if (heldDart && isLocked) {
       throwDart(0.72);
       return;
@@ -81632,6 +82082,8 @@ window.addEventListener('pointerup', e => {
     const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
+    } else if (heldRing) {
+      throwRing(0.65);
     } else if (heldDart) {
       throwDart(0.72);
     } else if (bball.grabbed) {
@@ -81808,7 +82260,8 @@ if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
     if (game.started && !game.paused && !game.over) {
-      if (heldDart) throwDart(0.72);
+      if (heldRing) throwRing(0.65);
+      else if (heldDart) throwDart(0.72);
       else if (bball.grabbed) triggerInteract('basketball');
       else if (yogaBall.grabbed) triggerInteract('yogaBall');
       else if (lookKind) triggerInteract(lookKind, lookRef);
@@ -81889,12 +82342,18 @@ window.addEventListener('keydown', e => {
     return;
   }
   keys[e.code] = true;
+  if (e.code === 'KeyH' && game.started && !game.paused && !e.repeat) {
+    toggleControllerPlacement();
+    return;
+  }
   if ((e.code === 'KeyQ' || e.code === 'KeyG') && game.started && !game.paused && !e.repeat) {
+    if (heldRing) { dropRing(); return; }
     if (heldDart) { dropDart(); return; }
     if (bball.grabbed) { dropBasketball(); return; }
   }
   if (e.code==='KeyE' && game.started && !game.paused) {
-    if (heldDart) throwDart(0.72);
+    if (heldRing) throwRing(0.65);
+    else if (heldDart) throwDart(0.72);
     else if (bball.grabbed) triggerInteract('basketball');
     else if (yogaBall.grabbed) triggerInteract('yogaBall');
     else if (lookKind) triggerInteract(lookKind, lookRef);
@@ -82272,7 +82731,7 @@ function updatePeripheralVisuals(time) {
         scene.add(activeControllerG);
       }
       const onDesk = peripherals.wiredControllerOnTable || snapped;
-      activeControllerG.position.set(onDesk ? 2.30 : 2.52, DESK_Y + 0.075, onDesk ? -2.46 : -2.72);
+      activeControllerG.position.set(onDesk ? 2.30 : 2.52, DESK_Y + 0.075, onDesk ? -2.36 : -2.72);
       activeControllerG.rotation.set(0, -0.08, onDesk ? 0 : -0.04);
     }
     const acCol = snapped ? '#ef4444' : (wirelessActive ? '#38bdf8' : '#10b981');
@@ -82653,6 +83112,7 @@ function animate() {
   updateYogaBallPhysics(dt);
   updateBasketballPhysics(dt, t);
   updateDartsPhysics(dt);
+  updateRingTossPhysics(dt);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
