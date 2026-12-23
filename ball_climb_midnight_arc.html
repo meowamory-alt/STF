@@ -212,6 +212,36 @@
 
     .chat-u { font-weight: 800; margin-right: 4px; }
 
+    /* ACTIVE PERKS HUD */
+    #perk-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 21;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: min(74vw, 340px);
+      pointer-events: none;
+    }
+    .perk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: rgba(8, 13, 28, 0.84);
+      border: 1.5px solid var(--cyan);
+      color: #f8fafc;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
     /* GINGER TOAST */
     #ginger-toast {
       position: absolute;
@@ -555,6 +585,7 @@
 
     <!-- MAIN CANVAS VIEWPORT -->
     <main id="viewport-wrap">
+      <div id="perk-hud" aria-live="polite"></div>
       <div id="ginger-toast">🐱 Ginger pawed your aim!</div>
       <canvas id="game-canvas"></canvas>
 
@@ -827,6 +858,7 @@
       const ctx = canvas.getContext('2d');
       const chatOverlay = document.getElementById('chat-overlay');
       const gingerToast = document.getElementById('ginger-toast');
+      const perkHud = document.getElementById('perk-hud');
 
       const hudHearts = document.getElementById('hud-hearts');
       const hudScore = document.getElementById('hud-score');
@@ -1003,6 +1035,15 @@
         },
 
         platforms: [],
+        perks: [],
+        activePerks: {
+          rocket: 0,   // 1-charge next-jump boost (or instant midair kick if falling)
+          midair: 0,   // seconds of midair steering
+          feather: 0,  // seconds of fall resistance (low gravity + half slide)
+          grip: 0,     // seconds of zero slope/seesaw slide
+          frost: 0,    // seconds of frozen crumbling ledges
+          surge: 0     // seconds of 2x score & 2x bank Flow bonus
+        },
         nextPlatId: 1,
         highestPlatformY: 0,
         lastSide: 0,
@@ -1164,6 +1205,67 @@
       // =========================================================================
       // 6. BOUNDED PLATFORM GENERATOR (7 Architectural Types, NO floor numbers)
       // =========================================================================
+      const PERK_DEFS = {
+        rocket:  { icon: '🚀', label: 'ROCKET',  color: '#fb923c', glow: 'rgba(251,146,60,0.55)',  dur: 0,  chat: '🚀 ROCKET BOOST READY!' },
+        midair:  { icon: '🧭', label: 'AIR CTRL', color: '#38bdf8', glow: 'rgba(56,189,248,0.55)',  dur: 8,  chat: '🧭 Midair steering unlocked!' },
+        feather: { icon: '🪶', label: 'FEATHER',  color: '#a7f3d0', glow: 'rgba(52,211,153,0.55)',  dur: 9,  chat: '🪶 Fall resistance active!' },
+        grip:    { icon: '🧲', label: 'GRIP',     color: '#fbbf24', glow: 'rgba(251,191,36,0.55)',  dur: 9,  chat: '🧲 Zero slope slide!' },
+        frost:   { icon: '❄️', label: 'FROST',    color: '#67e8f9', glow: 'rgba(103,232,249,0.55)', dur: 10, chat: '❄️ Crumbling ledges frozen!' },
+        surge:   { icon: '⚡', label: '2× SURGE', color: '#e879f9', glow: 'rgba(232,121,249,0.55)', dur: 10, chat: '⚡ 2× SCORE & BANK SURGE!' }
+      };
+
+      function syncPerkHud() {
+        if (!perkHud) return;
+        const ap = state.activePerks;
+        if (!ap) return;
+        let html = '';
+        if (ap.rocket > 0) {
+          const d = PERK_DEFS.rocket;
+          html += `<div class="perk-pill" style="border-color:${d.color};color:${d.color}">${d.icon} ${d.label} ×${ap.rocket}</div>`;
+        }
+        ['midair', 'feather', 'grip', 'frost', 'surge'].forEach(k => {
+          if (ap[k] > 0) {
+            const d = PERK_DEFS[k];
+            html += `<div class="perk-pill" style="border-color:${d.color};color:${d.color}">${d.icon} ${d.label} ${ap[k].toFixed(1)}s</div>`;
+          }
+        });
+        perkHud.innerHTML = html;
+      }
+
+      function maybeSpawnPerkForPlatform(pl, genIdx) {
+        if (!pl || pl.type === 'rooftop' || genIdx < 2) return;
+        // ~24-36% spawn rate, context-aware so perks appear where they matter most
+        const chance = (pl.type === 'slope' || pl.type === 'seesaw' || pl.type === 'glass') ? 0.36 : 0.24;
+        if (Math.random() > chance) return;
+
+        let pick;
+        const r = Math.random();
+        if ((pl.type === 'slope' || pl.type === 'seesaw') && r < 0.45) {
+          pick = 'grip';
+        } else if (pl.type === 'glass' && r < 0.42) {
+          pick = 'frost';
+        } else {
+          const pool = ['rocket', 'midair', 'feather', 'grip', 'frost', 'surge'];
+          pick = pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        const isPower = (pick === 'rocket' || pick === 'midair' || pick === 'surge');
+        const offsetX = isPower ? (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 26) : (Math.random() - 0.5) * 24;
+        const px = clamp(pl.cx + offsetX, PLAY_L + 28, PLAY_R - 28);
+        const py = pl.cy - (isPower ? (46 + Math.random() * 22) : (32 + Math.random() * 12));
+
+        state.perks.push({
+          id: state.nextPlatId * 100 + Math.floor(Math.random() * 99),
+          type: pick,
+          x: px,
+          y: py,
+          baseY: py,
+          r: 13,
+          phase: Math.random() * Math.PI * 2,
+          collected: false
+        });
+      }
+
       function createPlatform(opts) {
         const angle = Number.isFinite(opts.angle) ? opts.angle : 0;
         const hasTimeout = opts.type === 'standard' || opts.type === 'glass';
@@ -1201,6 +1303,7 @@
 
       function initPlatforms() {
         state.platforms = [];
+        state.perks = [];
         state.nextPlatId = 1;
         state.highestPlatformY = 0;
         state.lastSide = 0;
@@ -1285,11 +1388,13 @@
             }
           }
 
-          state.platforms.push(createPlatform({
+          const newPl = createPlatform({
             cx, cy: nextY, w, type, angle,
             moveRange, moveSpeed, movePhase: Math.random() * Math.PI * 2,
             maxSeesawRad, seesawTiltSpd
-          }));
+          });
+          state.platforms.push(newPl);
+          maybeSpawnPerkForPlatform(newPl, genIdx);
           state.highestPlatformY = nextY;
         }
       }
@@ -1354,7 +1459,7 @@
       }
 
       function addPot(base) {
-        const mult = mods.ac16 ? 1.15 : 1.0;
+        const mult = (mods.ac16 ? 1.15 : 1.0) * (state.activePerks && state.activePerks.surge > 0 ? 2.0 : 1.0);
         const gained = Math.round(base * state.flowMult * mult);
         state.unbankedPot += gained;
         const total = state.bankedScore + state.unbankedPot;
@@ -1428,6 +1533,8 @@
         state.particles = [];
         state.crumbleShards = [];
         state.popups = [];
+        state.activePerks = { rocket: 0, midair: 0, feather: 0, grip: 0, frost: 0, surge: 0 };
+        syncPerkHud();
         state.windStreaks = [];
         state.gingerTimer = 5.5;
 
@@ -1515,7 +1622,14 @@
         const upY = -Math.cos(plAngle);
 
         const pct = Number.isFinite(b.charge) ? clamp(b.charge, 0.08, 1.0) : 0.25;
-        const spd = MIN_LAUNCH_SPD + pct * (MAX_LAUNCH_SPD - MIN_LAUNCH_SPD);
+        const hasRocket = state.activePerks && state.activePerks.rocket > 0;
+        const spd = (MIN_LAUNCH_SPD + pct * (MAX_LAUNCH_SPD - MIN_LAUNCH_SPD)) * (hasRocket ? 1.38 : 1.0);
+        if (hasRocket) {
+          state.activePerks.rocket = Math.max(0, state.activePerks.rocket - 1);
+          syncPerkHud();
+          spawnPopup(b.x, b.y - 26, '🚀 BOOST!', '#fb923c', 15);
+          spawnParticles(b.x, b.y + BALL_R, '#fb923c', 20, 220);
+        }
         const rad = (b.aimDeg - 90) * (Math.PI / 180);
 
         b.onPlatform = null;
@@ -1620,7 +1734,8 @@
             const isPerfect = pl.type !== 'rooftop' && Math.abs(lx) <= pl.hw * 0.30;
             const impactFactor = clamp(Math.hypot(b.vx, b.vy) / 300, 0.35, 2.0);
             const slopeKick = Math.sin(angle) * impactFactor * 95;
-            const rawSlide = vt * 0.68 + slopeKick;
+            const featherMult = (state.activePerks && state.activePerks.feather > 0) ? 0.45 : 1.0;
+            const rawSlide = (vt * 0.68 + slopeKick) * featherMult;
 
             if (pl.type === 'sticky') {
               b.tangentVel = 0;
@@ -1655,11 +1770,12 @@
             }
 
             if (b.bouncedWallInAir && isNewPlat) {
-              bumpFlow(1.0);
+              const bankFlow = (state.activePerks && state.activePerks.surge > 0) ? 2.0 : 1.0;
+              bumpFlow(bankFlow);
               const pts = addPot(250);
               SFX.bank();
               spawnParticles(b.x, b.y, '#38bdf8', 20, 220);
-              spawnPopup(b.x, b.y - 44, `BANK SHOT +1.0x (+${pts})`, '#38bdf8', 16);
+              spawnPopup(b.x, b.y - 44, `BANK SHOT +${bankFlow.toFixed(1)}x (+${pts})`, '#38bdf8', 16);
               postChat('WALL BANK SHOT! 🔥');
             } else if (isNewPlat) {
               bumpFlow(0.15);
@@ -1776,7 +1892,9 @@
           } else if (pl.touched && pl.hasTimeout) {
             if (b.onPlatform === pl) {
               pl.leftDecayTimer = 0;
-              if (pl.crumbleFreeze > 0) {
+              if (state.activePerks && state.activePerks.frost > 0) {
+                // Frost Touch keeps crumbling platforms solid
+              } else if (pl.crumbleFreeze > 0) {
                 pl.crumbleFreeze = Math.max(0, pl.crumbleFreeze - dt);
               } else {
                 pl.holdTimer -= dt;
@@ -1931,7 +2049,11 @@
           const pl = b.onPlatform;
           const angle = Number.isFinite(pl.angle) ? pl.angle : 0;
 
-          if (pl.type === 'slope' || pl.type === 'seesaw') {
+          if ((state.activePerks && state.activePerks.grip > 0) && (pl.type === 'slope' || pl.type === 'seesaw')) {
+            // Grip Boots: zero downhill slide on angled & seesaw platforms
+            b.tangentVel *= Math.exp(-12 * dt);
+            if (Math.abs(b.tangentVel) < 0.8) b.tangentVel = 0;
+          } else if (pl.type === 'slope' || pl.type === 'seesaw') {
             const acFactor = mods.ac16 ? 0.65 : 1.0;
             const gripFactor = b.gripTimer > 0 ? 0.35 : 1.0;
             const chargeFactor = b.isCharging ? 0.82 : 1.0;
@@ -2009,7 +2131,15 @@
           const subDt = dt / SUBSTEPS;
           for (let s = 0; s < SUBSTEPS; s++) {
             if (mods.wind) b.vx += state.windForce * subDt;
-            b.vy += GRAVITY * subDt;
+            // Midair Control perk: steer left/right while airborne
+            if (state.activePerks && state.activePerks.midair > 0) {
+              const airDir = ((input.keyRight || input.btnRightPtr !== null) ? 1 : 0) -
+                             ((input.keyLeft || input.btnLeftPtr !== null) ? 1 : 0);
+              if (airDir !== 0) b.vx = clamp(b.vx + airDir * 420 * subDt, -340, 340);
+            }
+            // Feather Fall perk: softer gravity while descending
+            const gravScale = (state.activePerks && state.activePerks.feather > 0 && b.vy > 0) ? 0.58 : 1.0;
+            b.vy += GRAVITY * gravScale * subDt;
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
             b.spinAngle += (b.vx * subDt) / (BALL_R * 1.4);
@@ -2073,6 +2203,45 @@
         state.camY += (targetCamY - state.camY) * Math.min(1, dt * 6.5);
 
         // 8. VFX Update
+        // Active perk timers + pickup collision
+        if (state.activePerks) {
+          let perkDirty = false;
+          ['midair', 'feather', 'grip', 'frost', 'surge'].forEach(k => {
+            if (state.activePerks[k] > 0) {
+              state.activePerks[k] = Math.max(0, state.activePerks[k] - dt);
+              perkDirty = true;
+            }
+          });
+          if (perkDirty) syncPerkHud();
+        }
+        if (state.perks && state.perks.length) {
+          for (let i = 0; i < state.perks.length; i++) {
+            const pk = state.perks[i];
+            if (pk.collected) continue;
+            pk.y = pk.baseY + Math.sin(state.time * 3.2 + pk.phase) * 5;
+            if (Math.hypot(b.x - pk.x, b.y - pk.y) <= BALL_R + pk.r + 5) {
+              pk.collected = true;
+              const def = PERK_DEFS[pk.type];
+              if (pk.type === 'rocket') {
+                if (!b.onPlatform && b.vy > -120) {
+                  // Instant midair save burst if grabbed while falling!
+                  b.vy = Math.min(b.vy, -460);
+                  spawnPopup(pk.x, pk.y - 18, '🚀 AIR BOOST!', def.color, 15);
+                } else {
+                  state.activePerks.rocket = Math.min(2, state.activePerks.rocket + 1);
+                  spawnPopup(pk.x, pk.y - 18, '🚀 ROCKET READY!', def.color, 14);
+                }
+              } else {
+                state.activePerks[pk.type] = Math.max(state.activePerks[pk.type], def.dur);
+                spawnPopup(pk.x, pk.y - 18, `${def.icon} ${def.label} (${def.dur}s)`, def.color, 14);
+              }
+              spawnParticles(pk.x, pk.y, def.color, 16, 185);
+              SFX.perfect();
+              postChat(def.chat, 'PerkDrop', def.color);
+              syncPerkHud();
+            }
+          }
+        }
         if (state.crumbleShards) {
           for (let i = state.crumbleShards.length - 1; i >= 0; i--) {
             const sh = state.crumbleShards[i];
@@ -2399,6 +2568,45 @@
           const pl = state.platforms[i];
           if (pl.cy < viewTopY - 60 || pl.cy > viewBotY + 60) continue;
           drawPlatform(pl);
+        }
+
+        // Consumable Floating Perk Orbs
+        if (state.perks) {
+          for (let i = 0; i < state.perks.length; i++) {
+            const pk = state.perks[i];
+            if (pk.collected || pk.y < viewTopY - 60 || pk.y > viewBotY + 60) continue;
+            const def = PERK_DEFS[pk.type];
+            ctx.save();
+            ctx.translate(pk.x, pk.y);
+            // Rotating halo ring
+            ctx.save();
+            ctx.rotate(state.time * 2.2 + pk.phase);
+            ctx.strokeStyle = def.color;
+            ctx.globalAlpha = 0.72;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, pk.r + 4, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            // Soft glowing core orb
+            ctx.fillStyle = 'rgba(8, 13, 28, 0.88)';
+            ctx.strokeStyle = def.color;
+            ctx.lineWidth = 2;
+            ctx.shadowColor = def.color;
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(0, 0, pk.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            // Icon
+            ctx.font = '13px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(def.icon, 0, 1);
+            ctx.restore();
+          }
         }
 
         // Wind Streaks
@@ -2903,7 +3111,8 @@
 
         const rad = (b.aimDeg - 90) * (Math.PI / 180);
         const pct = b.isCharging ? Math.max(0.12, b.charge) : 0.45;
-        const spd = MIN_LAUNCH_SPD + pct * (MAX_LAUNCH_SPD - MIN_LAUNCH_SPD);
+        const boostMult = (state.activePerks && state.activePerks.rocket > 0) ? 1.38 : 1.0;
+        const spd = (MIN_LAUNCH_SPD + pct * (MAX_LAUNCH_SPD - MIN_LAUNCH_SPD)) * boostMult;
         const vx0 = Math.cos(rad) * spd;
         const vy0 = Math.sin(rad) * spd;
 
