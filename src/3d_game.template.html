@@ -2077,6 +2077,34 @@
       transform: translate(0px, 0px);
       pointer-events: none;
     }
+    #mobileThrowBtn {
+      display: none;
+      position: absolute;
+      left: 34px;
+      bottom: 186px;
+      width: 136px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(234, 88, 12, 0.88);
+      border: 2px solid rgba(253, 186, 116, 0.9);
+      color: #fff7ed;
+      font-size: 18px;
+      line-height: 1.05;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.42);
+    }
+    #mobileThrowBtn.show { display: flex; }
+    #mobileThrowBtn.charging, #mobileThrowBtn:active {
+      background: rgba(249, 115, 22, 0.98);
+      border-color: #fef08a;
+      box-shadow: 0 0 22px rgba(251, 146, 60, 0.75);
+      transform: scale(0.97);
+    }
     #mobile-actions {
       position: absolute;
       right: 312px;
@@ -2638,6 +2666,7 @@
   </div>
   </div>
   <div id="mobile-controls" aria-label="Touch Controls">
+    <button type="button" class="mobile-btn" id="mobileThrowBtn" aria-label="Hold to throw">HOLD: THROW</button>
     <div id="mobile-joystick" aria-label="Move Joystick">
       <div id="mobile-joystick-knob"></div>
     </div>
@@ -7729,7 +7758,6 @@ function toggleControllerPlacement() {
   if (!peripherals.gamepadPlugged && !peripherals.spareControllerActive) {
     peripherals.plugDevice('gamepad', 3);
   }
-  setSeated(true);
   sfx.plug();
 }
 
@@ -8362,23 +8390,25 @@ window.addEventListener('mousemove', e => {
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   updateCursorNdc(e);
-  if (heldRing && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
-    ringCharge.active = true;
-    ringCharge.value = 0.08;
-    syncChargeMeterUI();
-    return;
-  }
-  if (heldDart && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
-    dartCharge.active = true;
-    dartCharge.value = 0.08;
-    syncChargeMeterUI();
-    return;
-  }
-  if (bball.grabbed && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
-    bballCharge.active = true;
-    bballCharge.value = 0.08;
-    syncChargeMeterUI();
-    return;
+  if (e.pointerType !== 'touch') {
+    if (heldRing && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+      ringCharge.active = true;
+      ringCharge.value = 0.08;
+      syncChargeMeterUI();
+      return;
+    }
+    if (heldDart && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+      dartCharge.active = true;
+      dartCharge.value = 0.08;
+      syncChargeMeterUI();
+      return;
+    }
+    if (bball.grabbed && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+      bballCharge.active = true;
+      bballCharge.value = 0.08;
+      syncChargeMeterUI();
+      return;
+    }
   }
   isDragging = true;
   didPetThisDrag = false;
@@ -8398,17 +8428,19 @@ window.addEventListener('pointerup', e => {
   if (e.button !== 0) return;
   isDragging = false;
   updateCursorNdc(e);
-  if (ringCharge.active) {
-    throwRing(ringCharge.value);
-    return;
-  }
-  if (dartCharge.active) {
-    throwDart(dartCharge.value);
-    return;
-  }
-  if (bballCharge.active) {
-    shootBasketball(bballCharge.value);
-    return;
+  if (e.pointerType !== 'touch') {
+    if (ringCharge.active) {
+      throwRing(ringCharge.value);
+      return;
+    }
+    if (dartCharge.active) {
+      throwDart(dartCharge.value);
+      return;
+    }
+    if (bballCharge.active) {
+      shootBasketball(bballCharge.value);
+      return;
+    }
   }
   if (e.pointerType !== 'touch' && pcRgbHold.active && pcRgbHold.source === 'mouse') {
     finishPcRgbPress('mouse', Math.hypot(e.clientX - pcRgbHold.startX, e.clientY - pcRgbHold.startY));
@@ -8418,7 +8450,7 @@ window.addEventListener('pointerup', e => {
     didPetThisDrag = false;
     return;
   }
-  if (e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
+  if (e.pointerType !== 'touch' && e.target===renderer.domElement && !game.paused && !game.over && Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<=5) {
     if (heldRing && isLocked) {
       throwRing(0.65);
       return;
@@ -8609,6 +8641,82 @@ if (joyEl) {
 const mobileInteractBtn = document.getElementById('mobileInteractBtn');
 const mobileSitBtn = document.getElementById('mobileSitBtn');
 const mobileCrouchBtn = document.getElementById('mobileCrouchBtn');
+const mobileThrowBtn = document.getElementById('mobileThrowBtn');
+let throwTouchId = null;
+let mobileYogaThrowPending = false;
+function finishMobileThrow(e) {
+  if (throwTouchId !== null && e && e.changedTouches) {
+    let matched = false;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === throwTouchId) { matched = true; break; }
+    }
+    if (!matched) return;
+  }
+  throwTouchId = null;
+  if (mobileThrowBtn) mobileThrowBtn.classList.remove('charging');
+  if (!game.started || game.paused || game.over) {
+    mobileYogaThrowPending = false;
+    return;
+  }
+  if (ringCharge.active) {
+    throwRing(ringCharge.value);
+    return;
+  }
+  if (dartCharge.active) {
+    throwDart(dartCharge.value);
+    return;
+  }
+  if (bballCharge.active) {
+    shootBasketball(bballCharge.value);
+    return;
+  }
+  if (mobileYogaThrowPending && yogaBall.grabbed) {
+    mobileYogaThrowPending = false;
+    triggerInteract('yogaBall');
+    return;
+  }
+  mobileYogaThrowPending = false;
+}
+if (mobileThrowBtn) {
+  mobileThrowBtn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!game.started || game.paused || game.over || isStoreOrInvOpen() || isUrgentOverlayOpen()) return;
+    if (throwTouchId !== null) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    throwTouchId = touch.identifier;
+    if (heldRing) {
+      ringCharge.active = true;
+      ringCharge.value = 0.08;
+      mobileThrowBtn.classList.add('charging');
+      syncChargeMeterUI();
+    } else if (heldDart) {
+      dartCharge.active = true;
+      dartCharge.value = 0.08;
+      mobileThrowBtn.classList.add('charging');
+      syncChargeMeterUI();
+    } else if (bball.grabbed) {
+      bballCharge.active = true;
+      bballCharge.value = 0.08;
+      mobileThrowBtn.classList.add('charging');
+      syncChargeMeterUI();
+    } else if (yogaBall.grabbed) {
+      mobileYogaThrowPending = true;
+      mobileThrowBtn.classList.add('charging');
+    }
+  }, { passive: false });
+  mobileThrowBtn.addEventListener('touchend', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    finishMobileThrow(e);
+  }, { passive: false });
+  mobileThrowBtn.addEventListener('touchcancel', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    finishMobileThrow(e);
+  }, { passive: false });
+}
 if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
@@ -9250,6 +9358,22 @@ function animate() {
       }
       if (mobileSitBtn) {
         mobileSitBtn.textContent = game.seated ? 'STAND' : 'SIT';
+      }
+      if (mobileThrowBtn) {
+        const canThrow = !isPeeBreak && !!(heldRing || heldDart || bball.grabbed || yogaBall.grabbed);
+        mobileThrowBtn.classList.toggle('show', canThrow);
+        if (!canThrow) {
+          mobileThrowBtn.classList.remove('charging');
+          if (throwTouchId === null) mobileYogaThrowPending = false;
+        } else if (heldRing) {
+          mobileThrowBtn.textContent = ringCharge.active ? 'RELEASE TO TOSS' : 'HOLD: TOSS RING';
+        } else if (heldDart) {
+          mobileThrowBtn.textContent = dartCharge.active ? 'RELEASE TO THROW' : 'HOLD: THROW DART';
+        } else if (bball.grabbed) {
+          mobileThrowBtn.textContent = bballCharge.active ? 'RELEASE TO SHOOT' : 'HOLD: SHOOT BALL';
+        } else if (yogaBall.grabbed) {
+          mobileThrowBtn.textContent = 'THROW BALL';
+        }
       }
     }
 
