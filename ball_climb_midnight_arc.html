@@ -408,7 +408,7 @@
     #control-dock {
       z-index: 30;
       display: grid;
-      grid-template-columns: auto 1fr auto 1.25fr;
+      grid-template-columns: 1fr 1fr 1.35fr;
       align-items: stretch;
       gap: 8px;
       padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
@@ -526,23 +526,34 @@
       opacity: 0.84;
     }
 
+    #restore-save-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 2px solid #fb7185;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffe4e6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(244, 63, 94, 0.45);
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    #restore-save-btn.hidden { display: none; }
+    #restore-save-btn:active { transform: translateX(-50%) scale(0.96); }
+
     @media (max-width: 720px) {
       #control-dock {
         grid-template-columns: 1fr 1fr 1.35fr;
-        grid-template-rows: auto auto;
-      }
-      #aim-slider-pad {
-        order: -1;
-        grid-column: 1 / -1;
-        min-height: 38px;
       }
       .btn-aim { padding: 10px 6px; min-width: 0; }
-      #chat-overlay {
-        width: 175px;
-        max-height: 88px;
-        right: 6px;
-        bottom: 6px;
-      }
     }
   </style>
 </head>
@@ -573,11 +584,6 @@
       </div>
 
       <div class="sandbox-chips">
-        <button id="pill-ac" class="chip" title="35% slower slope/seesaw drift + +15% score">❄️ 16°C AC</button>
-        <button id="pill-gpu" class="chip" title="Extends aim arc preview 35% → 55%">🖥️ GPU</button>
-        <button id="pill-thermal" class="chip" title="Subtle aim flicker">🔥 82°C</button>
-        <button id="pill-wind" class="chip" title="Gentle drifting mid-air wind">🌬️ Wind</button>
-        <button id="pill-ginger" class="chip" title="Playful cat aim nudge">🐱 Ginger</button>
         <button id="btn-mute" class="chip" title="Toggle Audio">🔊</button>
         <button id="btn-pause-top" class="chip pause-chip" title="Leave Chair / Pause (P)">🪑 Pause</button>
       </div>
@@ -586,11 +592,8 @@
     <!-- MAIN CANVAS VIEWPORT -->
     <main id="viewport-wrap">
       <div id="perk-hud" aria-live="polite"></div>
-      <div id="ginger-toast">🐱 Ginger pawed your aim!</div>
+      <button type="button" id="restore-save-btn" class="hidden" aria-label="Restore checkpoint for 1 life">♥ RESTORE SAVE (-1 ♥)</button>
       <canvas id="game-canvas"></canvas>
-
-      <!-- Compact Live Stream Chat Corner -->
-      <div id="chat-overlay" aria-live="polite"></div>
 
       <!-- START OVERLAY -->
       <div id="overlay-start" class="overlay">
@@ -685,11 +688,6 @@
         <span class="btn-main">◀ AIM</span>
         <span class="btn-sub">A / ◀</span>
       </button>
-      <div id="aim-slider-pad" aria-label="Aim Angle Slider">
-        <div class="slider-track-line"></div>
-        <div id="slider-thumb"></div>
-        <span id="slider-readout">AIM • 0°</span>
-      </div>
       <button id="btn-aim-right" class="deck-btn btn-aim">
         <span class="btn-main">AIM ▶</span>
         <span class="btn-sub">D / ▶</span>
@@ -856,9 +854,8 @@
       const viewportWrap = document.getElementById('viewport-wrap');
       const canvas = document.getElementById('game-canvas');
       const ctx = canvas.getContext('2d');
-      const chatOverlay = document.getElementById('chat-overlay');
-      const gingerToast = document.getElementById('ginger-toast');
       const perkHud = document.getElementById('perk-hud');
+      const restoreSaveBtn = document.getElementById('restore-save-btn');
 
       const hudHearts = document.getElementById('hud-hearts');
       const hudScore = document.getElementById('hud-score');
@@ -866,11 +863,7 @@
       const hudMult = document.getElementById('hud-mult');
       const hudAlt = document.getElementById('hud-alt');
 
-      const pillAc = document.getElementById('pill-ac');
-      const pillGpu = document.getElementById('pill-gpu');
-      const pillThermal = document.getElementById('pill-thermal');
-      const pillWind = document.getElementById('pill-wind');
-      const pillGinger = document.getElementById('pill-ginger');
+
       const btnMute = document.getElementById('btn-mute');
       const btnPauseTop = document.getElementById('btn-pause-top');
 
@@ -901,9 +894,7 @@
 
       const btnAimLeft = document.getElementById('btn-aim-left');
       const btnAimRight = document.getElementById('btn-aim-right');
-      const aimSliderPad = document.getElementById('aim-slider-pad');
-      const sliderThumb = document.getElementById('slider-thumb');
-      const sliderReadout = document.getElementById('slider-readout');
+
       const btnCharge = document.getElementById('btn-charge');
       const chargeFillBg = document.getElementById('charge-fill-bg');
       const chargeBtnTxt = document.getElementById('charge-btn-txt');
@@ -1037,6 +1028,9 @@
 
         platforms: [],
         perks: [],
+        lastSavePlatId: -1,
+        nextHealthPlatIdx: 35,
+        restoreOfferVisible: false,
         activePerks: {
           rocket: 0,   // 1-charge next-jump boost (stored cleanly, no auto midair jump)
           midair: 0,   // seconds of midair steering
@@ -1194,14 +1188,7 @@
         { name: 'BonkClip', color: '#fb7185' }
       ];
 
-      function postChat(msg, u = null, c = null) {
-        const pick = CHAT_USERS[Math.floor(Math.random() * CHAT_USERS.length)];
-        const div = document.createElement('div');
-        div.className = 'chat-line';
-        div.innerHTML = `<span class="chat-u" style="color:${c || pick.color};">${u || pick.name}:</span>${msg}`;
-        chatOverlay.appendChild(div);
-        while (chatOverlay.children.length > 5) chatOverlay.removeChild(chatOverlay.firstChild);
-      }
+      function postChat() {}
 
       // =========================================================================
       // 6. BOUNDED PLATFORM GENERATOR (7 Architectural Types, NO floor numbers)
@@ -1212,7 +1199,8 @@
         feather: { icon: '🪶', label: 'FEATHER',  color: '#a7f3d0', glow: 'rgba(52,211,153,0.55)',  dur: 0,  chat: '🪶 Anti-fall ready (1 use)!' },
         grip:    { icon: '🧲', label: 'GRIP',     color: '#fbbf24', glow: 'rgba(251,191,36,0.55)',  dur: 9,  chat: '🧲 Zero slope slide!' },
         frost:   { icon: '❄️', label: 'FROST',    color: '#67e8f9', glow: 'rgba(103,232,249,0.55)', dur: 10, chat: '❄️ Crumbling ledges frozen!' },
-        surge:   { icon: '⚡', label: '2× SURGE', color: '#e879f9', glow: 'rgba(232,121,249,0.55)', dur: 10, chat: '⚡ 2× SCORE & BANK SURGE!' }
+        surge:   { icon: '⚡', label: '2× SURGE', color: '#e879f9', glow: 'rgba(232,121,249,0.55)', dur: 10, chat: '⚡ 2× SCORE & BANK SURGE!' },
+        health:  { icon: '❤️', label: '+1 LIFE',  color: '#fb7185', glow: 'rgba(251,113,133,0.55)', dur: 0,  chat: '❤️ +1 LIFE!' }
       };
 
       function syncPerkHud() {
@@ -1239,6 +1227,21 @@
 
       function maybeSpawnPerkForPlatform(pl, genIdx) {
         if (!pl || pl.type === 'rooftop' || genIdx < 2) return;
+        // Guaranteed health consumable every 35-40 platforms
+        if (genIdx >= (state.nextHealthPlatIdx || 35)) {
+          state.nextHealthPlatIdx = genIdx + 35 + Math.floor(Math.random() * 6);
+          state.perks.push({
+            id: state.nextPlatId * 100 + 77,
+            type: 'health',
+            x: clamp(pl.cx, PLAY_L + 28, PLAY_R - 28),
+            y: pl.cy - 38,
+            baseY: pl.cy - 38,
+            r: 14,
+            phase: Math.random() * Math.PI * 2,
+            collected: false
+          });
+          return;
+        }
         // ~24-36% spawn rate, context-aware so perks appear where they matter most
         const chance = (pl.type === 'slope' || pl.type === 'seesaw' || pl.type === 'glass') ? 0.36 : 0.24;
         if (Math.random() > chance) return;
@@ -1305,9 +1308,9 @@
           holdTimer: 5.0,
           lastTickSec: 2,
           crumbleDropTimer: 0.15,
-          crumbleFreeze: 0,
-          leftDecayTimer: 0,
           crackSeed: Math.random() * 1000,
+          isSavePoint: !!opts.isSavePoint,
+          visited: false,
           touched: false,
           collapsed: false,
           respawnTimer: 0
@@ -1401,10 +1404,11 @@
             }
           }
 
+          const isSavePoint = (genIdx > 0 && genIdx % 20 === 0);
           const newPl = createPlatform({
             cx, cy: nextY, w, type, angle,
             moveRange, moveSpeed, movePhase: Math.random() * Math.PI * 2,
-            maxSeesawRad, seesawTiltSpd
+            maxSeesawRad, seesawTiltSpd, isSavePoint
           });
           state.platforms.push(newPl);
           maybeSpawnPerkForPlatform(newPl, genIdx);
@@ -1488,12 +1492,7 @@
         if (state.flowMult > state.peakMult) state.peakMult = state.flowMult;
       }
 
-      function syncAimUI() {
-        const deg = Math.round(state.ball.aimDeg);
-        const pct = ((state.ball.aimDeg + MAX_ANGLE_DEG) / (MAX_ANGLE_DEG * 2)) * 100;
-        sliderThumb.style.left = `${clamp(pct, 5, 95)}%`;
-        sliderReadout.textContent = `AIM • ${deg > 0 ? '+' : ''}${deg}°`;
-      }
+      function syncAimUI() {}
 
       function isChargingHeld() {
         return input.keyCharge || input.chargeBtnPtr !== null;
@@ -1579,7 +1578,10 @@
         b.trail = [];
 
         state.camY = -135;
-        chatOverlay.innerHTML = '';
+        state.lastSavePlatId = -1;
+        state.nextHealthPlatIdx = 35 + Math.floor(Math.random() * 6);
+        state.restoreOfferVisible = false;
+        if (restoreSaveBtn) restoreSaveBtn.classList.add('hidden');
         postChat('Gentle slopes & viscous seesaws active 🌙', 'StreamMod', '#38bdf8');
 
         overlayPause.classList.add('hidden');
@@ -1730,13 +1732,14 @@
           const ty = Math.sin(angle);
           const vt = b.vx * tx + b.vy * ty;
 
-          const relandedCrumbled = pl.hasTimeout && pl.touched && !pl.collapsed && pl.holdTimer < pl.maxHold && pl.leftDecayTimer > 0;
           b.onPlatform = pl;
           pl.touched = true;
-          if (relandedCrumbled) {
-            pl.crumbleFreeze = 3.0;
-            pl.leftDecayTimer = 0;
-            if (wasAir) spawnPopup(b.x, b.y - 26, '3s FREEZE', '#67e8f9', 13);
+          // Silently record invisible 20th-platform save point when reached
+          if (pl.isSavePoint) {
+            const curSave = state.platforms.find(p => p.id === state.lastSavePlatId);
+            if (!curSave || pl.cy < curSave.cy) {
+              state.lastSavePlatId = pl.id;
+            }
           }
           b.localX = clamp(lx, -pl.hw, pl.hw);
           b.squashX = 1.26;
@@ -1745,7 +1748,9 @@
           b.vy = 0;
 
           if (wasAir) {
-            const isNewPlat = pl.id !== b.lastPlatformId && pl.type !== 'rooftop';
+            const isDifferentPlat = pl.id !== b.lastPlatformId && pl.type !== 'rooftop';
+            const isFirstVisit = isDifferentPlat && !pl.visited;
+            if (isDifferentPlat) pl.visited = true;
             const isPerfect = pl.type !== 'rooftop' && Math.abs(lx) <= pl.hw * 0.30;
             const impactFactor = clamp(Math.hypot(b.vx, b.vy) / 300, 0.35, 2.0);
             const slopeKick = Math.sin(angle) * impactFactor * 95;
@@ -1762,12 +1767,11 @@
               b.gripTimer = 0.08;
               if (pl.hasTimeout) pl.holdTimer = pl.maxHold;
               SFX.perfect();
-              if (isNewPlat) {
+              if (isDifferentPlat) {
                 bumpFlow(0.5);
-                const pts = addPot(160);
+                const pts = isFirstVisit ? addPot(160) : 0;
                 spawnParticles(b.x, b.y + BALL_R, '#fbbf24', 18, 200);
-                spawnPopup(b.x, b.y - 26, `PERFECT +0.5x (+${pts})`, '#fbbf24', 15);
-                if (Math.random() < 0.55) postChat('PERFECT LANDING! ✨');
+                spawnPopup(b.x, b.y - 26, isFirstVisit ? `PERFECT +0.5x (+${pts})` : 'PERFECT +0.5x', '#fbbf24', 15);
               }
             } else if (pl.type === 'slope' || pl.type === 'seesaw') {
               // Stronger natural landing slide scaled by incoming speed & tilt angle
@@ -1783,17 +1787,16 @@
               spawnParticles(b.x, b.y + BALL_R, '#bae6fd', 7, 90);
             }
 
-            if (b.bouncedWallInAir && isNewPlat) {
+            if (b.bouncedWallInAir && isDifferentPlat) {
               const bankFlow = (state.activePerks && state.activePerks.surge > 0) ? 2.0 : 1.0;
               bumpFlow(bankFlow);
-              const pts = addPot(250);
+              const pts = isFirstVisit ? addPot(250) : 0;
               SFX.bank();
               spawnParticles(b.x, b.y, '#38bdf8', 20, 220);
-              spawnPopup(b.x, b.y - 44, `BANK SHOT +${bankFlow.toFixed(1)}x (+${pts})`, '#38bdf8', 16);
-              postChat('WALL BANK SHOT! 🔥');
-            } else if (isNewPlat) {
+              spawnPopup(b.x, b.y - 44, isFirstVisit ? `BANK SHOT +${bankFlow.toFixed(1)}x (+${pts})` : `BANK SHOT +${bankFlow.toFixed(1)}x`, '#38bdf8', 16);
+            } else if (isDifferentPlat) {
               bumpFlow(0.15);
-              addPot(55);
+              if (isFirstVisit) addPot(55);
             }
 
             b.bouncedWallInAir = false;
@@ -1899,17 +1902,12 @@
               pl.collapsed = false;
               pl.touched = false;
               pl.holdTimer = pl.maxHold;
-              pl.crumbleFreeze = 0;
-              pl.leftDecayTimer = 0;
               pl.lastTickSec = 2;
             }
           } else if (pl.touched && pl.hasTimeout) {
             if (b.onPlatform === pl) {
-              pl.leftDecayTimer = 0;
               if (state.activePerks && state.activePerks.frost > 0) {
                 // Frost Touch keeps crumbling platforms solid
-              } else if (pl.crumbleFreeze > 0) {
-                pl.crumbleFreeze = Math.max(0, pl.crumbleFreeze - dt);
               } else {
                 pl.holdTimer -= dt;
                 const dmg = 1 - Math.max(0, pl.holdTimer / pl.maxHold);
@@ -1924,21 +1922,16 @@
                 }
               }
             } else {
-              // Stay in exact cracked state for 10s after leaving; then restore cleanly
-              if (pl.leftDecayTimer <= 0) pl.leftDecayTimer = 10.0;
-              pl.leftDecayTimer -= dt;
-              if (pl.leftDecayTimer <= 0) {
-                pl.touched = false;
+              // Immediately heals as soon as player leaves; fully healed in 5.0 seconds
+              pl.holdTimer = Math.min(pl.maxHold, pl.holdTimer + (pl.maxHold / 5.0) * dt);
+              if (pl.holdTimer >= pl.maxHold) {
                 pl.holdTimer = pl.maxHold;
-                pl.crumbleFreeze = 0;
-                pl.leftDecayTimer = 0;
+                pl.touched = false;
                 pl.lastTickSec = 2;
               }
             }
             if (pl.touched && pl.holdTimer <= 0) {
               pl.collapsed = true;
-              pl.crumbleFreeze = 0;
-              pl.leftDecayTimer = 0;
               pl.respawnTimer = pl.type === 'glass' ? 4.0 : 3.5;
               spawnCrumbleShards(pl, pl.type === 'glass' ? 14 : 11, true);
               if (b.onPlatform === pl) {
@@ -2242,6 +2235,15 @@
                 // 1-time anti-fall charge (no timer)
                 state.activePerks.feather = 1;
                 spawnPopup(pk.x, pk.y - 18, '🪶 FEATHER READY!', def.color, 14);
+              } else if (pk.type === 'health') {
+                if (state.lives < MAX_LIVES) {
+                  state.lives++;
+                  spawnPopup(pk.x, pk.y - 18, '❤️ +1 LIFE!', def.color, 15);
+                } else {
+                  const bonus = addPot(300);
+                  spawnPopup(pk.x, pk.y - 18, `❤️ FULL (+${bonus})`, def.color, 14);
+                }
+                updateHUD();
               } else {
                 state.activePerks[pk.type] = Math.max(state.activePerks[pk.type], def.dur);
                 spawnPopup(pk.x, pk.y - 18, `${def.icon} ${def.label} (${def.dur}s)`, def.color, 14);
@@ -2251,6 +2253,15 @@
               postChat(def.chat, 'PerkDrop', def.color);
               syncPerkHud();
             }
+          }
+        }
+        // Invisible 20th-platform save point restore prompt when falling below latest checkpoint
+        if (restoreSaveBtn) {
+          const sp = state.lastSavePlatId > 0 ? state.platforms.find(pl => pl.id === state.lastSavePlatId) : null;
+          const showOffer = !!(sp && state.lives > 0 && b.y > sp.cy + 165);
+          if (showOffer !== state.restoreOfferVisible) {
+            state.restoreOfferVisible = showOffer;
+            restoreSaveBtn.classList.toggle('hidden', !showOffer);
           }
         }
         // Feather Fall 1-time anti-fall save: returns you safely to the platform you jumped from when missed
@@ -2266,10 +2277,7 @@
               lp.touched = false;
               lp.holdTimer = lp.maxHold;
             }
-            if (lp.hasTimeout && lp.touched && lp.holdTimer < lp.maxHold) {
-              lp.crumbleFreeze = Math.max(lp.crumbleFreeze || 0, 2.0);
-              lp.leftDecayTimer = 0;
-            }
+            if (lp.hasTimeout) { lp.holdTimer = lp.maxHold; lp.touched = false; }
             const ang = Number.isFinite(lp.angle) ? lp.angle : 0;
             const ly = -(lp.hh + BALL_R);
             b.localX = 0;
@@ -2933,7 +2941,7 @@
         ctx.save();
         const dmgProg = (pl.touched && pl.hasTimeout && !pl.collapsed)
           ? Math.max(0, Math.min(1, 1 - pl.holdTimer / pl.maxHold)) : 0;
-        const isActivelyCrumbling = dmgProg > 0 && state.ball.onPlatform === pl && !(pl.crumbleFreeze > 0);
+        const isActivelyCrumbling = dmgProg > 0 && state.ball.onPlatform === pl && !(state.activePerks && state.activePerks.frost > 0);
         const vibAmp = (isActivelyCrumbling && dmgProg > 0.25) ? (dmgProg - 0.25) * 4.4 : 0;
         const vibX = vibAmp > 0 ? (Math.random() - 0.5) * vibAmp : 0;
         const vibY = (isActivelyCrumbling && dmgProg > 0.45) ? (Math.random() - 0.5) * vibAmp * 0.7 : 0;
@@ -3145,14 +3153,7 @@
               ctx.fill();
             }
           }
-          if (pl.crumbleFreeze > 0 && state.ball.onPlatform === pl) {
-            ctx.strokeStyle = 'rgba(103,232,249,0.88)';
-            ctx.lineWidth = 2.2;
-            ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 10;
-            ctx.strokeRect(-pl.hw + 1, -pl.hh + 1, pl.w - 2, pl.h - 2);
-            ctx.shadowBlur = 0;
-          }
+
           ctx.restore();
         }
 
@@ -3299,28 +3300,7 @@
         });
       });
 
-      // Multi-touch Aim Slider
-      function setAngleFromSlider(clientX) {
-        const rect = aimSliderPad.getBoundingClientRect();
-        const ratio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-        state.ball.aimDeg = -MAX_ANGLE_DEG + ratio * (MAX_ANGLE_DEG * 2);
-        syncAimUI();
-      }
-      aimSliderPad.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        SFX.init();
-        input.sliderPtr = e.pointerId;
-        try { aimSliderPad.setPointerCapture(e.pointerId); } catch (_) {}
-        setAngleFromSlider(e.clientX);
-      });
-      aimSliderPad.addEventListener('pointermove', (e) => {
-        if (e.pointerId === input.sliderPtr) setAngleFromSlider(e.clientX);
-      });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(evt => {
-        aimSliderPad.addEventListener(evt, (e) => {
-          if (e.pointerId === input.sliderPtr) input.sliderPtr = null;
-        });
-      });
+
 
       // Direct Canvas Swipe-to-Aim (never cancels Charge!)
       canvas.addEventListener('pointerdown', (e) => {
@@ -3396,34 +3376,48 @@
         btnMute.textContent = SFX.muted ? '🔇' : '🔊';
       });
 
-      // Sandbox Chips
-      pillAc.addEventListener('click', () => {
-        SFX.click();
-        mods.ac16 = !mods.ac16;
-        pillAc.classList.toggle('on-ac', mods.ac16);
-        appShell.classList.toggle('ac-on', mods.ac16);
-      });
-      pillGpu.addEventListener('click', () => {
-        SFX.click();
-        mods.gpu = !mods.gpu;
-        pillGpu.classList.toggle('on-gpu', mods.gpu);
-      });
-      pillThermal.addEventListener('click', () => {
-        SFX.click();
-        mods.thermal = !mods.thermal;
-        pillThermal.classList.toggle('on-thermal', mods.thermal);
-        appShell.classList.toggle('thermal-on', mods.thermal);
-      });
-      pillWind.addEventListener('click', () => {
-        SFX.click();
-        mods.wind = !mods.wind;
-        pillWind.classList.toggle('on-wind', mods.wind);
-      });
-      pillGinger.addEventListener('click', () => {
-        SFX.click();
-        mods.ginger = !mods.ginger;
-        pillGinger.classList.toggle('on-ginger', mods.ginger);
-      });
+      // Invisible checkpoint restore button (consumes 1 life)
+      if (restoreSaveBtn) {
+        restoreSaveBtn.addEventListener('click', () => {
+          if (state.mode !== 'PLAYING' || state.lives <= 0) return;
+          const sp = state.platforms.find(pl => pl.id === state.lastSavePlatId);
+          if (!sp) return;
+          SFX.perfect();
+          state.lives--;
+          if (sp.collapsed) {
+            sp.collapsed = false;
+            sp.touched = false;
+            sp.holdTimer = sp.maxHold;
+          } else if (sp.hasTimeout) {
+            sp.holdTimer = sp.maxHold;
+            sp.touched = false;
+          }
+          const b = state.ball;
+          const ang = Number.isFinite(sp.angle) ? sp.angle : 0;
+          const ly = -(sp.hh + BALL_R);
+          b.localX = 0;
+          b.tangentVel = 0;
+          b.gripTimer = 0.25;
+          b.x = sp.cx - ly * Math.sin(ang);
+          b.y = sp.cy + ly * Math.cos(ang);
+          b.vx = 0; b.vy = 0;
+          b.onPlatform = sp;
+          b.ignorePlatId = -1;
+          b.ignorePlatTimer = 0;
+          b.isCharging = false;
+          b.charge = 0;
+          b.overchargeHold = 0;
+          b.trail = [];
+          chargeFillBg.style.height = '0%';
+          chargeBtnTxt.textContent = '⚡ HOLD TO CHARGE';
+          SFX.stopCharge();
+          state.restoreOfferVisible = false;
+          restoreSaveBtn.classList.add('hidden');
+          spawnParticles(b.x, b.y + BALL_R, '#fb7185', 20, 190);
+          spawnPopup(b.x, b.y - 26, `RESTORED (${state.lives} ♥ LEFT)`, '#fb7185', 14);
+          updateHUD();
+        });
+      }
 
       // =========================================================================
       // 13. ANTI-FREEZE ANIMATION LOOP
