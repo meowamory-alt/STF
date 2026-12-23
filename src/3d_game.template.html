@@ -4935,10 +4935,10 @@ function updateBasketballPhysics(dt, t) {
         b.x += ux * (minDist - dist + 0.015);
         b.z += uz * (minDist - dist + 0.015);
         const pSpeed = Math.hypot(pvx, pvz);
-        const kick = Math.max(1.8, Math.min(5.8, pSpeed * 1.3 + 1.4));
-        b.vx = ux * kick + pvx * 0.35;
-        b.vz = uz * kick + pvz * 0.35;
-        b.vy = Math.max(b.vy, 1.35 + Math.min(1.6, pSpeed * 0.3));
+        const kick = Math.max(0.85, Math.min(3.4, pSpeed * 0.95 + 0.65));
+        b.vx = ux * kick + pvx * 0.25;
+        b.vz = uz * kick + pvz * 0.25;
+        b.vy = Math.max(b.vy, 0.20 + Math.min(0.42, pSpeed * 0.14));
       }
     }
 
@@ -5269,6 +5269,7 @@ const dartCharge = { active: false, value: 0 };
 function placeDartOnRack(d) {
   d.state = 'RACK';
   d.vx = d.vy = d.vz = 0;
+  if (typeof resetDartTrail === 'function') resetDartTrail(d);
   const slotX = 0.382 + d.idx * 0.048;
   const localPos = new THREE.Vector3(slotX, DART_Y - 0.068, DART_Z_LOCAL - 0.012);
   // Stand straight up vertically with tip pointing down into rack hole & crossed flights visible above
@@ -5278,12 +5279,64 @@ function placeDartOnRack(d) {
   d.mesh.rotation.set(Math.PI / 2, 0, Math.PI / 4);
 }
 
+const DART_TRAIL_MAX = 28;
+function resetDartTrail(d) {
+  d.trailPts = [];
+  d.trailFade = 0;
+  if (d.trailLine) {
+    d.trailLine.visible = false;
+    d.trailLine.geometry.setDrawRange(0, 0);
+  }
+}
+function pushDartTrailPoint(d, x, y, z) {
+  if (!d.trailLine) return;
+  const pts = d.trailPts;
+  if (pts.length >= DART_TRAIL_MAX * 3) pts.splice(0, 3);
+  pts.push(x, y, z);
+  const posAttr = d.trailLine.geometry.getAttribute('position');
+  const colAttr = d.trailLine.geometry.getAttribute('color');
+  const count = pts.length / 3;
+  const baseC = d.trailColor;
+  for (let k = 0; k < count; k++) {
+    const f = count > 1 ? k / (count - 1) : 1; // 0 = old tail, 1 = dart head
+    posAttr.setXYZ(k, pts[k * 3], pts[k * 3 + 1], pts[k * 3 + 2]);
+    // Bright crisp head tapering smoothly into a darker faded tail
+    const g = 0.12 + f * 0.88;
+    const w = f > 0.78 ? (f - 0.78) * 1.4 : 0;
+    colAttr.setXYZ(k, Math.min(1, baseC.r * g + w), Math.min(1, baseC.g * g + w), Math.min(1, baseC.b * g + w));
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+  d.trailLine.geometry.setDrawRange(0, count);
+  d.trailLine.material.opacity = 0.88;
+  d.trailLine.visible = count >= 2;
+}
+
 for (let i = 0; i < 3; i++) {
   const mesh = makeDartModel(dartColors[i]);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DART_TRAIL_MAX * 3), 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(DART_TRAIL_MAX * 3), 3));
+  trailGeo.setDrawRange(0, 0);
+  const trailMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false
+  });
+  const trailLine = new THREE.Line(trailGeo, trailMat);
+  trailLine.frustumCulled = false;
+  trailLine.visible = false;
+  scene.add(trailLine);
+
   const d = {
     idx: i,
     name: dartNames[i],
     mesh,
+    trailLine,
+    trailColor: new THREE.Color(dartColors[i]),
+    trailPts: [],
+    trailFade: 0,
     state: 'RACK', // RACK | HELD | FLYING | STUCK | FLOOR
     x: 0, y: 0, z: 0,
     prevX: 0, prevY: 0, prevZ: 0,
@@ -5307,6 +5360,7 @@ function grabDart(d) {
   if (yogaBall.grabbed) yogaBall.grabbed = false;
   if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
   if (heldDart && heldDart !== d) placeDartOnRack(heldDart);
+  resetDartTrail(d);
   heldDart = d;
   d.state = 'HELD';
   d.vx = d.vy = d.vz = 0;
@@ -5334,6 +5388,9 @@ function throwDart(power = 0.72) {
   d.vz = _ybDir.z * speed;
   d.state = 'FLYING';
   d.flightAge = 0;
+  resetDartTrail(d);
+  d.trailFade = 0.65;
+  pushDartTrailPoint(d, d.x, d.y, d.z);
   sfx.playBeep(440 + p * 180, 'triangle', 0.05);
 }
 
@@ -5395,7 +5452,17 @@ function updateDartsPhysics(dt) {
   }
 
   for (const d of darts) {
-    if (d.state !== 'FLYING') continue;
+    if (d.state !== 'FLYING') {
+      if (d.trailFade > 0 && d.trailLine) {
+        d.trailFade -= subDt;
+        if (d.trailFade <= 0) {
+          resetDartTrail(d);
+        } else {
+          d.trailLine.material.opacity = Math.max(0, Math.min(0.88, (d.trailFade / 0.65) * 0.88));
+        }
+      }
+      continue;
+    }
     const steps = 4;
     const hdt = subDt / steps;
     for (let s = 0; s < steps; s++) {
@@ -5420,6 +5487,8 @@ function updateDartsPhysics(dt) {
           const stickW = hoopLocalToWorldXZ(hitX, boardFaceZ + 0.056);
           d.x = stickW.x; d.y = hitY; d.z = stickW.z;
           d.state = 'STUCK';
+          pushDartTrailPoint(d, d.x, d.y, d.z);
+          d.trailFade = 0.65;
           const vMag = Math.hypot(d.vx, d.vy, d.vz) || 1;
           _dartLookTarget.set(d.x + d.vx / vMag, d.y + d.vy / vMag, d.z + d.vz / vMag);
           d.mesh.position.set(d.x, d.y, d.z);
@@ -5437,6 +5506,8 @@ function updateDartsPhysics(dt) {
         d.y = 0.022;
         d.vx = d.vy = d.vz = 0;
         d.state = 'FLOOR';
+        pushDartTrailPoint(d, d.x, d.y, d.z);
+        d.trailFade = 0.55;
         d.mesh.position.set(d.x, d.y, d.z);
         d.mesh.rotation.x = 0;
         d.mesh.rotation.z = 0;
@@ -5451,6 +5522,7 @@ function updateDartsPhysics(dt) {
       if (d.z > ROOM_MAX_Z - 0.08) { d.z = ROOM_MAX_Z - 0.08; d.vz = -Math.abs(d.vz) * 0.25; }
     }
     if (d.state === 'FLYING') {
+      pushDartTrailPoint(d, d.x, d.y, d.z);
       d.mesh.position.set(d.x, d.y, d.z);
       const speed = Math.hypot(d.vx, d.vy, d.vz);
       if (speed > 0.2) {
@@ -5716,8 +5788,8 @@ const _rtTargetQ = new THREE.Quaternion();
 const _rtUp = new THREE.Vector3(0, 1, 0);
 const _rtSpinAxis = new THREE.Vector3();
 
-// Precompute ring rim local sample unit directions (16 points around XZ circle)
-const RING_RIM_SAMPLES = 16;
+// Precompute ring rim local sample unit directions (24 points around XZ circle)
+const RING_RIM_SAMPLES = 24;
 const _ringSampleCos = [];
 const _ringSampleSin = [];
 for (let i = 0; i < RING_RIM_SAMPLES; i++) {
@@ -5855,33 +5927,159 @@ function dropRing() {
   sfx.playBeep(210, 'sine', 0.045);
 }
 
+// Exact room furniture & fixture AABB colliders for sand-accurate ring/rim collision
+const RING_SOLID_BOXES = [
+  // Bed (matches collider at -4.71, -2.50, w=1.60, d=2.80)
+  { minX: -5.51, maxX: -3.91, minY: 0, maxY: 0.72, minZ: -3.90, maxZ: -1.10 },
+  // Nightstand (matches collider at -2.90, -3.48, w=0.56, d=0.48)
+  { minX: -3.18, maxX: -2.62, minY: 0, maxY: 0.62, minZ: -3.72, maxZ: -3.24 },
+  // Small wardrobe (front-right corner)
+  { minX: ROOM_MAX_X - 1.09, maxX: ROOM_MAX_X - 0.03, minY: 0, maxY: 1.92, minZ: ROOM_MAX_Z - 0.68, maxZ: ROOM_MAX_Z - 0.04 },
+  // Desk (matches collider at 1.63, -2.92, w=4.46, d=1.82)
+  { minX: -0.60, maxX: 3.86, minY: 0, maxY: 0.79, minZ: -3.83, maxZ: -2.01 },
+  // Ring storage tray (flat wooden base)
+  { minX: ringTrayPos.x - 0.165, maxX: ringTrayPos.x + 0.165, minY: 0, maxY: 0.030, minZ: ringTrayPos.z - 0.155, maxZ: ringTrayPos.z + 0.155 },
+  // Wall bar backplates (prevents any ring from entering the back side of a bar or slicing through wood plates)
+  { minX: ROOM_MIN_X, maxX: RING_WALL_X + 0.034, minY: ringTossBars[0].start.y - 0.125, maxY: ringTossBars[0].start.y + 0.125, minZ: RING_Z - 0.125, maxZ: RING_Z + 0.125 },
+  { minX: ROOM_MIN_X, maxX: RING_WALL_X + 0.034, minY: ringTossBars[1].start.y - 0.125, maxY: ringTossBars[1].start.y + 0.125, minZ: RING_Z - 0.125, maxZ: RING_Z + 0.125 }
+];
+
+const _rtUA = new THREE.Vector3();
+const _rtVA = new THREE.Vector3();
+const _rtUB = new THREE.Vector3();
+const _rtVB = new THREE.Vector3();
+const _rtNormA = new THREE.Vector3();
+const _rtNormB = new THREE.Vector3();
+const _rtPtsA = new Float32Array(RING_RIM_SAMPLES * 3);
+const _rtPtsB = new Float32Array(RING_RIM_SAMPLES * 3);
+
+function computeRingBasis(quat, normOut, uOut, vOut) {
+  normOut.set(0, 1, 0).applyQuaternion(quat).normalize();
+  if (Math.abs(normOut.y) < 0.9) _rtRef.set(0, 1, 0);
+  else _rtRef.set(1, 0, 0);
+  uOut.crossVectors(_rtRef, normOut).normalize();
+  vOut.crossVectors(normOut, uOut).normalize();
+}
+
+function fillRingRimPoints(r, u, v, outArr) {
+  for (let i = 0; i < RING_RIM_SAMPLES; i++) {
+    const cx = _ringSampleCos[i] * RING_MAJOR_R;
+    const cy = _ringSampleSin[i] * RING_MAJOR_R;
+    outArr[i * 3]     = r.x + u.x * cx + v.x * cy;
+    outArr[i * 3 + 1] = r.y + u.y * cx + v.y * cy;
+    outArr[i * 3 + 2] = r.z + u.z * cx + v.z * cy;
+  }
+}
+
+function applyRingPointImpulse(r, rx, ry, rz, nx, ny, nz, restitution, friction, torqueScale) {
+  _rtOmega.set(r.wx, r.wy, r.wz);
+  _rtRel.set(rx, ry, rz);
+  _rtCross.crossVectors(_rtOmega, _rtRel);
+  _rtVelPt.set(r.vx + _rtCross.x, r.vy + _rtCross.y, r.vz + _rtCross.z);
+  const vn = _rtVelPt.x * nx + _rtVelPt.y * ny + _rtVelPt.z * nz;
+  if (vn < 0) {
+    const j = -(1 + restitution) * vn;
+    r.vx += nx * j;
+    r.vy += ny * j;
+    r.vz += nz * j;
+    const tx = _rtVelPt.x - vn * nx;
+    const ty = _rtVelPt.y - vn * ny;
+    const tz = _rtVelPt.z - vn * nz;
+    r.vx -= tx * friction;
+    r.vy -= ty * friction;
+    r.vz -= tz * friction;
+    if (torqueScale > 0) {
+      const impX = nx * j - tx * friction * 0.35;
+      const impY = ny * j - ty * friction * 0.35;
+      const impZ = nz * j - tz * friction * 0.35;
+      r.wx += (ry * impZ - rz * impY) * torqueScale;
+      r.wy += (rz * impX - rx * impZ) * torqueScale;
+      r.wz += (rx * impY - ry * impX) * torqueScale;
+    }
+  }
+}
+
 // Check geometrically whether bar segment cleanly passes through the ring's inner hole
 function isBarThreadedInRing(r, bar) {
   _rtNorm.set(0, 1, 0).applyQuaternion(r.quat).normalize();
   const denom = _rtNorm.dot(bar.dir);
-  if (Math.abs(denom) < 0.12) return false;
+  if (Math.abs(denom) < 0.14) return false;
   _rtTmp.set(r.x - bar.start.x, r.y - bar.start.y, r.z - bar.start.z);
   const t = _rtNorm.dot(_rtTmp) / denom;
-  if (t < -0.01 || t > bar.len + 0.015) return false;
+  if (t < 0.015 || t > bar.len + 0.012) return false;
   _rtClose.copy(bar.start).addScaledVector(bar.dir, t);
   const dist = Math.hypot(_rtClose.x - r.x, _rtClose.y - r.y, _rtClose.z - r.z);
-  return dist < (RING_MAJOR_R - RING_TUBE_R * 0.5);
+  return dist < (RING_MAJOR_R - RING_TUBE_R * 0.35);
 }
 
-function resolveRingVsBar(r, bar) {
-  // Compute orthonormal basis (U, V) in the ring's XZ plane
-  _rtNorm.set(0, 1, 0).applyQuaternion(r.quat).normalize();
-  if (Math.abs(_rtNorm.y) < 0.9) _rtRef.set(0, 1, 0);
-  else _rtRef.set(1, 0, 0);
-  _rtU.crossVectors(_rtRef, _rtNorm).normalize();
-  _rtV.crossVectors(_rtNorm, _rtU).normalize();
+// Per-contact exact torus-vs-bar solver (NO averaging -> ring never sinks through inclined or horizontal bars!)
+function resolveRingVsBar(r, bar, applyImpulse = true) {
+  computeRingBasis(r.quat, _rtNorm, _rtU, _rtV);
 
-  const minDist = RING_TUBE_R + RING_PEG_R;
   let hitAny = false;
-  let maxPen = 0;
-  let avgNx = 0, avgNy = 0, avgNz = 0;
-  let avgRx = 0, avgRy = 0, avgRz = 0;
-  let hitCount = 0;
+  for (let i = 0; i < RING_RIM_SAMPLES; i++) {
+    const cxLocal = _ringSampleCos[i] * RING_MAJOR_R;
+    const cyLocal = _ringSampleSin[i] * RING_MAJOR_R;
+    const rx = _rtU.x * cxLocal + _rtV.x * cyLocal;
+    const ry = _rtU.y * cxLocal + _rtV.y * cyLocal;
+    const rz = _rtU.z * cxLocal + _rtV.z * cyLocal;
+    const sx = r.x + rx;
+    const sy = r.y + ry;
+    const sz = r.z + rz;
+
+    // Closest point on bar segment [start, end]
+    const dx = sx - bar.start.x;
+    const dy = sy - bar.start.y;
+    const dz = sz - bar.start.z;
+    let t = dx * bar.dir.x + dy * bar.dir.y + dz * bar.dir.z;
+    let effR = RING_PEG_R;
+    if (t <= 0) {
+      t = 0;
+      effR = RING_PEG_R + 0.022; // solid steel flange collar at wall/base mount
+    } else if (t < 0.044) {
+      effR = RING_PEG_R + 0.008; // brass mounting collar stop
+    } else if (t >= bar.len) {
+      t = bar.len;
+      effR = RING_PEG_R + 0.006; // rounded brass stopper tip
+    }
+
+    const cx = bar.start.x + bar.dir.x * t;
+    const cy = bar.start.y + bar.dir.y * t;
+    const cz = bar.start.z + bar.dir.z * t;
+    const px = sx - cx;
+    const py = sy - cy;
+    const pz = sz - cz;
+    const d = Math.hypot(px, py, pz);
+    const minDist = RING_TUBE_R + effR;
+
+    if (d < minDist && d > 1e-5) {
+      const pen = minDist - d;
+      const nx = px / d;
+      const ny = py / d;
+      const nz = pz / d;
+      hitAny = true;
+
+      // Full direct positional correction (prevents sinking through peg under gravity)
+      r.x += nx * pen;
+      r.y += ny * pen;
+      r.z += nz * pen;
+
+      if (applyImpulse) {
+        const rest = Math.hypot(r.vx, r.vy, r.vz) > 1.1 ? 0.24 : 0.0;
+        const fric = r.barId === bar.id ? 0.42 : 0.25;
+        applyRingPointImpulse(r, rx, ry, rz, nx, ny, nz, rest, fric, 78.0);
+      }
+    }
+  }
+  return hitAny;
+}
+
+// Rim-accurate collision against all 4 room walls, floor, ceiling, vertical post base, and furniture AABBs
+function resolveRingVsRoomAndFurniture(r, applyImpulse = true) {
+  computeRingBasis(r.quat, _rtNorm, _rtU, _rtV);
+  const minWallX = ROOM_MIN_X + 0.016; // inner left wall face (baseboard flush)
+  const vp = ringTossBars[2];
+  let onFloor = false;
 
   for (let i = 0; i < RING_RIM_SAMPLES; i++) {
     const cx = _ringSampleCos[i] * RING_MAJOR_R;
@@ -5889,83 +6087,176 @@ function resolveRingVsBar(r, bar) {
     const rx = _rtU.x * cx + _rtV.x * cy;
     const ry = _rtU.y * cx + _rtV.y * cy;
     const rz = _rtU.z * cx + _rtV.z * cy;
-    _rtSample.set(r.x + rx, r.y + ry, r.z + rz);
+    let sx = r.x + rx;
+    let sy = r.y + ry;
+    let sz = r.z + rz;
 
-    // Closest point on bar segment [start, end]
-    _rtTmp.subVectors(_rtSample, bar.start);
-    let t = _rtTmp.dot(bar.dir);
-    let effMinDist = minDist;
-    if (t < 0) t = 0;
-    else if (t >= bar.len) {
-      t = bar.len;
-      effMinDist = RING_TUBE_R + RING_PEG_R + 0.005; // brass rounded stopper tip
+    // 1. Room walls & ceiling (checked per RIM point so rings never clip behind baseboards/walls!)
+    if (sx < minWallX + RING_TUBE_R) {
+      const pen = (minWallX + RING_TUBE_R) - sx;
+      r.x += pen; sx += pen;
+      if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, 1, 0, 0, 0.24, 0.30, 55.0);
+    } else if (sx > ROOM_MAX_X - RING_TUBE_R) {
+      const pen = sx - (ROOM_MAX_X - RING_TUBE_R);
+      r.x -= pen; sx -= pen;
+      if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, -1, 0, 0, 0.28, 0.25, 55.0);
     }
-    _rtClose.copy(bar.start).addScaledVector(bar.dir, t);
-    _rtPush.subVectors(_rtSample, _rtClose);
-    const d = _rtPush.length();
-    if (d < effMinDist && d > 1e-5) {
-      const pen = effMinDist - d;
-      const nx = _rtPush.x / d;
-      const ny = _rtPush.y / d;
-      const nz = _rtPush.z / d;
-      hitAny = true;
-      hitCount++;
-      if (pen > maxPen) maxPen = pen;
-      avgNx += nx; avgNy += ny; avgNz += nz;
-      avgRx += rx; avgRy += ry; avgRz += rz;
+    if (sz < ROOM_MIN_Z + RING_TUBE_R) {
+      const pen = (ROOM_MIN_Z + RING_TUBE_R) - sz;
+      r.z += pen; sz += pen;
+      if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, 0, 0, 1, 0.28, 0.25, 55.0);
+    } else if (sz > ROOM_MAX_Z - RING_TUBE_R) {
+      const pen = sz - (ROOM_MAX_Z - RING_TUBE_R);
+      r.z -= pen; sz -= pen;
+      if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, 0, 0, -1, 0.28, 0.25, 55.0);
+    }
+    if (sy > WALL_H - RING_TUBE_R) {
+      const pen = sy - (WALL_H - RING_TUBE_R);
+      r.y -= pen; sy -= pen;
+      if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, 0, -1, 0, 0.22, 0.25, 45.0);
+    }
+
+    // 2. Floor
+    if (sy < RING_TUBE_R) {
+      const pen = RING_TUBE_R - sy;
+      r.y += pen; sy += pen;
+      onFloor = true;
+      if (applyImpulse) {
+        const rest = Math.abs(r.vy) > 0.75 ? 0.24 : 0.0;
+        applyRingPointImpulse(r, rx, ry, rz, 0, 1, 0, rest, 0.36, 48.0);
+      }
+    }
+
+    // 3. Vertical floor post wooden base cylinder (r=0.205, h=0.055)
+    const bdx = sx - vp.start.x;
+    const bdz = sz - vp.start.z;
+    const bd = Math.hypot(bdx, bdz);
+    if (bd < 0.205 + RING_TUBE_R && sy < 0.055 + RING_TUBE_R) {
+      const topPen = (0.055 + RING_TUBE_R) - sy;
+      const sidePen = (0.205 + RING_TUBE_R) - bd;
+      if (topPen <= sidePen * 1.15 || bd < 0.14) {
+        r.y += topPen; sy += topPen;
+        if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, 0, 1, 0, 0.15, 0.38, 40.0);
+      } else if (bd > 1e-5) {
+        const nx = bdx / bd, nz = bdz / bd;
+        r.x += nx * sidePen; r.z += nz * sidePen;
+        sx += nx * sidePen; sz += nz * sidePen;
+        if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, nx, 0, nz, 0.20, 0.30, 40.0);
+      }
+    }
+
+    // 4. Solid furniture & wall backplate AABBs
+    for (let bIdx = 0; bIdx < RING_SOLID_BOXES.length; bIdx++) {
+      const box = RING_SOLID_BOXES[bIdx];
+      const qx = Math.max(box.minX, Math.min(box.maxX, sx));
+      const qy = Math.max(box.minY, Math.min(box.maxY, sy));
+      const qz = Math.max(box.minZ, Math.min(box.maxZ, sz));
+      const dx = sx - qx, dy = sy - qy, dz = sz - qz;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < RING_TUBE_R) {
+        let nx = 0, ny = 0, nz = 0, pen = 0;
+        if (d > 1e-5) {
+          nx = dx / d; ny = dy / d; nz = dz / d;
+          pen = RING_TUBE_R - d;
+        } else {
+          // Rim sample penetrated inside box -> push out along nearest face (for backplates, always +X!)
+          const dMaxX = box.maxX - sx;
+          const dMinX = sx - box.minX;
+          const dMaxY = box.maxY - sy;
+          const dMaxZ = box.maxZ - sz;
+          const dMinZ = sz - box.minZ;
+          if (bIdx >= 5 || (dMaxX <= dMinX && dMaxX <= dMaxY && dMaxX <= dMaxZ && dMaxX <= dMinZ)) {
+            nx = 1; pen = dMaxX + RING_TUBE_R;
+          } else if (dMaxY <= dMaxZ && dMaxY <= dMinZ) {
+            ny = 1; pen = dMaxY + RING_TUBE_R;
+          } else if (dMaxZ <= dMinZ) {
+            nz = 1; pen = dMaxZ + RING_TUBE_R;
+          } else {
+            nz = -1; pen = dMinZ + RING_TUBE_R;
+          }
+        }
+        r.x += nx * pen; r.y += ny * pen; r.z += nz * pen;
+        sx += nx * pen; sy += ny * pen; sz += nz * pen;
+        if (applyImpulse) applyRingPointImpulse(r, rx, ry, rz, nx, ny, nz, 0.22, 0.34, 48.0);
+      }
+    }
+  }
+  return onFloor;
+}
+
+// True 3D ring-vs-ring torus collision so rings NEVER phase or tangle through each other
+function resolveRingVsRing(rA, rB, applyImpulse = true) {
+  const bDistSq = (rA.x - rB.x) ** 2 + (rA.y - rB.y) ** 2 + (rA.z - rB.z) ** 2;
+  const maxBound = (RING_MAJOR_R + RING_TUBE_R) * 2.04;
+  if (bDistSq > maxBound * maxBound) return false;
+
+  const aMovable = rA.state === 'FLYING';
+  const bMovable = rB.state === 'FLYING';
+  if (!aMovable && !bMovable) return false;
+
+  computeRingBasis(rA.quat, _rtNormA, _rtUA, _rtVA);
+  computeRingBasis(rB.quat, _rtNormB, _rtUB, _rtVB);
+  fillRingRimPoints(rA, _rtUA, _rtVA, _rtPtsA);
+  fillRingRimPoints(rB, _rtUB, _rtVB, _rtPtsB);
+
+  const minDist = RING_TUBE_R * 2.02;
+  const minDistSq = minDist * minDist;
+  let maxPen = 0;
+  let bestNx = 0, bestNy = 0, bestNz = 0;
+  let bestIx = 0, bestIy = 0, bestIz = 0;
+
+  for (let i = 0; i < RING_RIM_SAMPLES; i++) {
+    const ax = _rtPtsA[i * 3], ay = _rtPtsA[i * 3 + 1], az = _rtPtsA[i * 3 + 2];
+    for (let j = 0; j < RING_RIM_SAMPLES; j++) {
+      const bx = _rtPtsB[j * 3], by = _rtPtsB[j * 3 + 1], bz = _rtPtsB[j * 3 + 2];
+      const dx = ax - bx, dy = ay - by, dz = az - bz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < minDistSq && d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        const pen = minDist - d;
+        if (pen > maxPen) {
+          maxPen = pen;
+          bestNx = dx / d; bestNy = dy / d; bestNz = dz / d;
+          bestIx = (ax + bx) * 0.5; bestIy = (ay + by) * 0.5; bestIz = (az + bz) * 0.5;
+        }
+      }
     }
   }
 
-  if (hitAny && hitCount > 0) {
-    const inv = 1 / hitCount;
-    const nLen = Math.hypot(avgNx, avgNy, avgNz) || 1;
-    const nx = avgNx / nLen;
-    const ny = avgNy / nLen;
-    const nz = avgNz / nLen;
-    const rx = avgRx * inv;
-    const ry = avgRy * inv;
-    const rz = avgRz * inv;
+  if (maxPen <= 0) return false;
+  const wA = aMovable ? (bMovable ? 0.5 : 1.0) : 0.0;
+  const wB = bMovable ? (aMovable ? 0.5 : 1.0) : 0.0;
 
-    // Position correction (no snapping—just physically push rim outside bar)
-    r.x += nx * maxPen * 0.92;
-    r.y += ny * maxPen * 0.92;
-    r.z += nz * maxPen * 0.92;
+  rA.x += bestNx * maxPen * wA;
+  rA.y += bestNy * maxPen * wA;
+  rA.z += bestNz * maxPen * wA;
+  rB.x -= bestNx * maxPen * wB;
+  rB.y -= bestNy * maxPen * wB;
+  rB.z -= bestNz * maxPen * wB;
 
-    // Velocity at contact point: v + ω × r_arm
-    _rtOmega.set(r.wx, r.wy, r.wz);
-    _rtRel.set(rx, ry, rz);
-    _rtCross.crossVectors(_rtOmega, _rtRel);
-    _rtVelPt.set(r.vx + _rtCross.x, r.vy + _rtCross.y, r.vz + _rtCross.z);
-
-    const vn = _rtVelPt.x * nx + _rtVelPt.y * ny + _rtVelPt.z * nz;
+  if (applyImpulse) {
+    const rvx = rA.vx - rB.vx;
+    const rvy = rA.vy - rB.vy;
+    const rvz = rA.vz - rB.vz;
+    const vn = rvx * bestNx + rvy * bestNy + rvz * bestNz;
     if (vn < 0) {
-      const restitution = Math.abs(vn) > 1.2 ? 0.28 : 0.04;
-      const j = -(1 + restitution) * vn * 0.85;
-      r.vx += nx * j;
-      r.vy += ny * j;
-      r.vz += nz * j;
-
-      // Tangential friction along the wood/brass bar
-      const tx = _rtVelPt.x - vn * nx;
-      const ty = _rtVelPt.y - vn * ny;
-      const tz = _rtVelPt.z - vn * nz;
-      const fric = 0.26;
-      r.vx -= tx * fric;
-      r.vy -= ty * fric;
-      r.vz -= tz * fric;
-
-      // Physical torque from off-center rim impact (makes clipped rings wobble/deflect!)
-      const impX = nx * j - tx * fric * 0.4;
-      const impY = ny * j - ty * fric * 0.4;
-      const impZ = nz * j - tz * fric * 0.4;
-      const torqueScale = 140.0; // inverse moment of inertia factor (approx 1 / (m * R^2))
-      r.wx += (ry * impZ - rz * impY) * torqueScale;
-      r.wy += (rz * impX - rx * impZ) * torqueScale;
-      r.wz += (rx * impY - ry * impX) * torqueScale;
+      const j = -1.18 * vn * 0.5;
+      if (aMovable) {
+        rA.vx += bestNx * j * (wA * 2);
+        rA.vy += bestNy * j * (wA * 2);
+        rA.vz += bestNz * j * (wA * 2);
+      }
+      if (bMovable) {
+        rB.vx -= bestNx * j * (wB * 2);
+        rB.vy -= bestNy * j * (wB * 2);
+        rB.vz -= bestNz * j * (wB * 2);
+      }
     }
-    return true;
+    // Gentle damping so stacked rings on bars/posts rest calmly
+    if (aMovable) { rA.vx *= 0.96; rA.vy *= 0.96; rA.vz *= 0.96; rA.wx *= 0.9; rA.wy *= 0.9; rA.wz *= 0.9; }
+    if (bMovable) { rB.vx *= 0.96; rB.vy *= 0.96; rB.vz *= 0.96; rB.wx *= 0.9; rB.wy *= 0.9; rB.wz *= 0.9; }
   }
-  return false;
+  return true;
 }
 
 function updateRingTossPhysics(dt) {
@@ -5994,25 +6285,28 @@ function updateRingTossPhysics(dt) {
     ringCharge.active = false; ringCharge.value = 0; syncChargeMeterUI();
   }
 
-  for (const r of tossRings) {
-    if (r.state !== 'FLYING') continue;
-    const steps = 8;
-    const hdt = subDt / steps;
-    let activeBarId = null;
+  const flyingRings = tossRings.filter(r => r.state === 'FLYING');
+  if (!flyingRings.length) return;
 
-    for (let s = 0; s < steps; s++) {
-      // Slightly gentler gravity when flying straight like a tossed quoit/ring
+  const steps = 12;
+  const hdt = subDt / steps;
+  const ringOnBarMap = new Map();
+
+  for (let s = 0; s < steps; s++) {
+    // 1. Integrate linear & angular motion
+    for (let i = 0; i < flyingRings.length; i++) {
+      const r = flyingRings[i];
       const gAccel = r.barId ? 9.8 : 6.4;
       r.vy -= gAccel * hdt;
-      const linDrag = Math.exp(-0.18 * hdt);
-      const angDrag = Math.exp(-0.55 * hdt);
+      const linDrag = Math.exp((r.barId ? -0.95 : -0.18) * hdt);
+      const angDrag = Math.exp((r.barId ? -2.8 : -0.55) * hdt);
       r.vx *= linDrag; r.vz *= linDrag;
+      if (r.barId) r.vy *= Math.exp(-0.65 * hdt);
       r.wx *= angDrag; r.wy *= angDrag; r.wz *= angDrag;
 
-      // Clamp extreme angular velocity for numerical stability
       const wMag = Math.hypot(r.wx, r.wy, r.wz);
-      if (wMag > 18) {
-        const sc = 18 / wMag;
+      if (wMag > 16) {
+        const sc = 16 / wMag;
         r.wx *= sc; r.wy *= sc; r.wz *= sc;
       }
 
@@ -6020,80 +6314,70 @@ function updateRingTossPhysics(dt) {
       r.y += r.vy * hdt;
       r.z += r.vz * hdt;
 
-      // Integrate 3D orientation quaternion from angular velocity ω
       if (wMag > 1e-4) {
         _rtSpinAxis.set(r.wx / wMag, r.wy / wMag, r.wz / wMag);
         _rtDeltaQ.setFromAxisAngle(_rtSpinAxis, wMag * hdt);
         r.quat.premultiply(_rtDeltaQ).normalize();
       }
+    }
 
-      // 1. Real 3D rim-vs-bar collisions against all 3 bars (zero snapping!)
-      for (const bar of ringTossBars) {
-        resolveRingVsBar(r, bar);
-        if (isBarThreadedInRing(r, bar)) {
-          activeBarId = bar.id;
+    // 2. Iterative constraint solver (bars + ring-vs-ring + walls/furniture/floor)
+    for (let iter = 0; iter < 2; iter++) {
+      const doImp = (iter === 0);
+      for (let i = 0; i < flyingRings.length; i++) {
+        const r = flyingRings[i];
+        // Rim-accurate walls, floor, ceiling, post base, backplates & furniture
+        resolveRingVsRoomAndFurniture(r, doImp);
+        // Per-contact bar collisions (zero averaging, zero sinking!)
+        for (let b = 0; b < ringTossBars.length; b++) {
+          resolveRingVsBar(r, ringTossBars[b], doImp);
         }
       }
-
-      // 2. Vertical floor post wooden base collision (so threaded rings stop naturally on base)
-      const vp = ringTossBars[2];
-      const dxBase = r.x - vp.start.x;
-      const dzBase = r.z - vp.start.z;
-      const dBase = Math.hypot(dxBase, dzBase);
-      if (dBase < 0.21 + RING_MAJOR_R * 0.5 && r.y < 0.055 + RING_TUBE_R) {
-        r.y = 0.055 + RING_TUBE_R;
-        if (r.vy < 0) r.vy = Math.abs(r.vy) > 0.6 ? -r.vy * 0.25 : 0;
-        r.vx *= 0.72; r.vz *= 0.72;
-        r.wx *= 0.68; r.wy *= 0.68; r.wz *= 0.68;
-      }
-
-      // 3. Ring-on-ring vertical stacking when threaded on the vertical post
-      if (activeBarId === 'vertical') {
-        for (const other of tossRings) {
-          if (other === r || other.barId !== 'vertical') continue;
-          const distXZ = Math.hypot(r.x - other.x, r.z - other.z);
-          if (distXZ < RING_MAJOR_R * 1.1 && r.y >= other.y && r.y < other.y + RING_TUBE_R * 2.02) {
-            r.y = other.y + RING_TUBE_R * 2.02;
-            if (r.vy < 0) r.vy = 0;
-            r.vx *= 0.65; r.vz *= 0.65;
-            r.wx *= 0.6; r.wy *= 0.6; r.wz *= 0.6;
-          }
+      // Ring-vs-ring collision against ALL other rings (including tray/floor/hanging!)
+      for (let i = 0; i < tossRings.length; i++) {
+        for (let j = i + 1; j < tossRings.length; j++) {
+          const rA = tossRings[i], rB = tossRings[j];
+          if (rA.state === 'HELD' || rB.state === 'HELD') continue;
+          if (rA.state !== 'FLYING' && rB.state !== 'FLYING') continue;
+          resolveRingVsRing(rA, rB, doImp);
         }
       }
-
-      // 4. Wall backplate & room wall bounds (stop at real wall face)
-      if (r.x < ROOM_MIN_X + 0.042 + RING_TUBE_R) {
-        r.x = ROOM_MIN_X + 0.042 + RING_TUBE_R;
-        r.vx = Math.abs(r.vx) * 0.26;
-        r.wx *= 0.7; r.wy *= 0.7; r.wz *= 0.7;
-      }
-      if (r.x > ROOM_MAX_X - RING_MAJOR_R) { r.x = ROOM_MAX_X - RING_MAJOR_R; r.vx = -Math.abs(r.vx) * 0.35; }
-      if (r.z < ROOM_MIN_Z + RING_MAJOR_R) { r.z = ROOM_MIN_Z + RING_MAJOR_R; r.vz = Math.abs(r.vz) * 0.35; }
-      if (r.z > ROOM_MAX_Z - RING_MAJOR_R) { r.z = ROOM_MAX_Z - RING_MAJOR_R; r.vz = -Math.abs(r.vz) * 0.35; }
-
-      // 5. Floor landing with realistic flat settling torque
-      if (r.y <= RING_TUBE_R) {
-        r.y = RING_TUBE_R;
-        if (Math.abs(r.vy) > 0.55) {
-          r.vy = Math.abs(r.vy) * 0.30;
-          r.vx *= 0.62; r.vz *= 0.62;
-          r.wx *= 0.55; r.wy *= 0.55; r.wz *= 0.55;
-        } else {
-          r.vy = 0;
-          r.vx *= 0.80; r.vz *= 0.80;
-          r.wx *= 0.62; r.wy *= 0.62; r.wz *= 0.62;
-          // Gently flatten onto floor once resting
-          _rtNorm.set(0, 1, 0).applyQuaternion(r.quat).normalize();
-          const upDot = _rtNorm.y;
-          const targetAxis = upDot >= 0 ? _rtUp : _rtTmp2.set(0, -1, 0);
-          _rtTargetQ.setFromUnitVectors(_rtNorm, targetAxis).multiply(r.quat);
-          r.quat.slerp(_rtTargetQ, Math.min(1, hdt * 12));
+      // Final safety pass against bars & walls so ring-ring push never shoves a ring into a wall or bar!
+      for (let i = 0; i < flyingRings.length; i++) {
+        const r = flyingRings[i];
+        resolveRingVsRoomAndFurniture(r, false);
+        for (let b = 0; b < ringTossBars.length; b++) {
+          resolveRingVsBar(r, ringTossBars[b], false);
         }
       }
     }
 
-    // Track real threaded state & celebrate once cleanly ringed (no teleporting/snapping!)
+    // 3. Floor flatness settling torque
+    for (let i = 0; i < flyingRings.length; i++) {
+      const r = flyingRings[i];
+      if (r.y <= RING_TUBE_R + 0.015 && !r.barId && Math.abs(r.vy) < 0.45) {
+        _rtNorm.set(0, 1, 0).applyQuaternion(r.quat).normalize();
+        const targetAxis = _rtNorm.y >= 0 ? _rtUp : _rtTmp2.set(0, -1, 0);
+        _rtTargetQ.setFromUnitVectors(_rtNorm, targetAxis).multiply(r.quat);
+        r.quat.slerp(_rtTargetQ, Math.min(1, hdt * 12));
+        r.vx *= 0.92; r.vz *= 0.92;
+      }
+    }
+  }
+
+  // Update geometric threaded status, celebrate genuine catches & sync rendered meshes
+  for (let i = 0; i < flyingRings.length; i++) {
+    const r = flyingRings[i];
+    let activeBarId = null;
+    for (let b = 0; b < ringTossBars.length; b++) {
+      if (isBarThreadedInRing(r, ringTossBars[b])) {
+        activeBarId = ringTossBars[b].id;
+        break;
+      }
+    }
+    ringOnBarMap.set(r, activeBarId);
     r.barId = activeBarId;
+
     if (activeBarId) {
       r.onBarTime += subDt;
       const bar = ringTossBars.find(b => b.id === activeBarId);
@@ -6106,22 +6390,23 @@ function updateRingTossPhysics(dt) {
         }
         toast(`⭕ RINGED ${r.name} on ${bar.label}!`, 'bonus');
       }
-      // Subtle damping while resting on bar so rings hang/settle realistically
-      r.vx *= 0.96; r.vy *= 0.96; r.vz *= 0.96;
-      r.wx *= 0.92; r.wy *= 0.92; r.wz *= 0.92;
+      // Keep hanging rings calm & stable on inclined/horizontal bars (zero jitter or slipping off!)
+      if (!bar.vertical && Math.hypot(r.vx, r.vy, r.vz) < 0.25 && Math.hypot(r.wx, r.wy, r.wz) < 0.9) {
+        r.vx *= 0.85; r.vy *= 0.85; r.vz *= 0.85;
+        r.wx *= 0.80; r.wy *= 0.80; r.wz *= 0.80;
+      }
     } else {
       r.onBarTime = 0;
       ringTossBars.forEach(b => { b.caught = b.caught.filter(item => item !== r); });
     }
 
-    // Update rendered mesh transform from true physics state
     r.mesh.position.set(r.x, r.y, r.z);
     r.mesh.quaternion.copy(r.quat);
 
-    // Sleep once fully settled on floor (keep threaded rings live so they hang physically)
+    // Sleep once fully settled on floor (keep bar-threaded rings live so they hang physically)
     const speed = Math.hypot(r.vx, r.vy, r.vz);
     const wSpd = Math.hypot(r.wx, r.wy, r.wz);
-    if (!r.barId && r.y <= RING_TUBE_R + 0.008 && speed < 0.06 && wSpd < 0.15) {
+    if (!r.barId && r.y <= RING_TUBE_R + 0.015 && speed < 0.06 && wSpd < 0.16) {
       r.restTimer += subDt;
       if (r.restTimer > 0.35) {
         r.vx = r.vy = r.vz = 0;
