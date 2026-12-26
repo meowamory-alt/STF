@@ -63466,7 +63466,7 @@ function createBallClimbEngine(host) {      const SFX = {
       };
 
       const state = {
-        mode: 'START', // START, PLAYING, PAUSED, SECTOR_CLEAR, SAVE_PROMPT, GAMEOVER
+        mode: 'START', // START, PLAYING, PAUSED, SAVE_PROMPT, GAMEOVER
         cw: 640,
         ch: 480,
         dpr: 1,
@@ -63487,8 +63487,7 @@ function createBallClimbEngine(host) {      const SFX = {
         leftWallGlow: 0,
         rightWallGlow: 0,
 
-        bankedScore: 0,
-        unbankedPot: 0,
+        score: 0,
         bestScore: parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0,
         bestAltM: 0,
         flowMult: 1.0,
@@ -63496,8 +63495,6 @@ function createBallClimbEngine(host) {      const SFX = {
         lives: MAX_LIVES,
         peakHeightM: 0,
         highestYReached: 0,
-        nextSectorY: -SECTOR_STEP_PX,
-        sectorCount: 0,
         lastSavePlatId: null,
         saveRestoreOffered: false,
         nextWindSaveZone: 1,
@@ -64291,10 +64288,9 @@ function createBallClimbEngine(host) {      const SFX = {
       function addPot(base) {
         const mult = (state.activePerks && state.activePerks.surge > 0 ? 2.0 : 1.0);
         const gained = Math.round(base * state.flowMult * mult);
-        state.unbankedPot += gained;
-        const total = state.bankedScore + state.unbankedPot;
-        if (total > state.bestScore) {
-          state.bestScore = total;
+        state.score = (state.score || 0) + gained;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
           try { localStorage.setItem(BEST_KEY, String(state.bestScore)); } catch (_) {}
         }
         return gained;
@@ -64390,8 +64386,6 @@ function createBallClimbEngine(host) {      const SFX = {
         SFX.perfect();
         state.shake = 16;
         const bonus = addPot(bonusPts);
-        state.bankedScore += state.unbankedPot;
-        state.unbankedPot = 0;
         if (state.lives < MAX_LIVES) state.lives++;
         updateHUD();
         const py = ar.kind === 'cat' ? state.ball.y : (ar.floorY - 190);
@@ -64570,7 +64564,7 @@ function createBallClimbEngine(host) {      const SFX = {
         if (!_noLifeDeplete() && state.lives <= 0) {
           state.mode = 'GAMEOVER';
           overlayCatQa.classList.add('hidden');
-          const finalTotal = state.bankedScore + state.unbankedPot;
+          const finalTotal = state.score || 0;
           if (finalTotal > state.bestScore) {
             state.bestScore = finalTotal;
             try { localStorage.setItem(BEST_KEY, String(state.bestScore)); } catch (_) {}
@@ -66353,15 +66347,12 @@ function createBallClimbEngine(host) {      const SFX = {
         SFX.stopCharge();
         clearAllInputs();
 
-        state.bankedScore = 0;
-        state.unbankedPot = 0;
+        state.score = 0;
         state.flowMult = 1.0;
         state.peakMult = 1.0;
         state.lives = MAX_LIVES;
         state.peakHeightM = 0;
         state.highestYReached = 0;
-        state.nextSectorY = -SECTOR_STEP_PX;
-        state.sectorCount = 0;
         state.lastSavePlatId = null;
         state.saveRestoreOffered = false;
         state.nextHealthPlatIdx = 35 + Math.floor(Math.random() * 6);
@@ -67303,23 +67294,6 @@ function createBallClimbEngine(host) {      const SFX = {
         updateHUD();
       }
 
-      function openSectorChoice() {
-        SFX.perfect();
-        SFX.stopCharge();
-        clearAllInputs();
-        state.ball.isCharging = false;
-        state.ball.charge = 0;
-        state.ball.overchargeHold = 0;
-        state.sectorCount++;
-        state.nextSectorY -= SECTOR_STEP_PX;
-        state.mode = 'SECTOR_CLEAR';
-        sectorTitle.textContent = `SECTOR ${state.sectorCount} REACHED!`;
-        sectorSub.innerHTML = `Bank your <b style="color:#fbbf24;">${state.unbankedPot.toLocaleString()}</b> pot safely (+1 ♥ if below 5) or Double Down for +1.0x Flow!`;
-        sectorPot.textContent = state.unbankedPot.toLocaleString();
-        sectorMult.textContent = `${state.flowMult.toFixed(1)}x`;
-        overlaySector.classList.remove('hidden');
-      }
-
       function openSavePointPrompt() {
         SFX.stopCharge();
         clearAllInputs();
@@ -67336,7 +67310,6 @@ function createBallClimbEngine(host) {      const SFX = {
         SFX.lifeLost();
         SFX.stopCharge();
         if (!_noLifeDeplete()) state.lives--;
-        state.unbankedPot = Math.floor(state.unbankedPot * 0.5);
         state.flowMult = 1.0;
         _emitBallTrigger(prevFlow >= 1.5 ? 'flowReset' : 'lifeLost');
         state.shake = 14;
@@ -67344,7 +67317,7 @@ function createBallClimbEngine(host) {      const SFX = {
 
         if (!_noLifeDeplete() && state.lives <= 0) {
           state.mode = 'GAMEOVER';
-          const finalTotal = state.bankedScore + state.unbankedPot;
+          const finalTotal = state.score || 0;
           if (finalTotal > state.bestScore) {
             state.bestScore = finalTotal;
             try { localStorage.setItem(BEST_KEY, String(state.bestScore)); } catch (_) {}
@@ -68347,8 +68320,8 @@ function createBallClimbEngine(host) {      const SFX = {
           h += `<span class="${i < state.lives ? 'heart-on' : 'heart-off'}">♥</span>`;
         }
         hudHearts.innerHTML = h;
-        hudScore.textContent = state.bankedScore.toLocaleString();
-        hudPot.textContent = state.unbankedPot.toLocaleString();
+        hudScore.textContent = (state.score || 0).toLocaleString();
+        hudPot.textContent = '0';
         hudMult.textContent = `${state.flowMult.toFixed(1)}x`;
         hudAlt.textContent = `${state.peakHeightM}m`;
       }
@@ -68413,17 +68386,6 @@ function createBallClimbEngine(host) {      const SFX = {
       function autoClimbStep(dt) {
         if (state.mode === 'START') {
           state.mode = 'PLAYING';
-        }
-        if (state.mode === 'SECTOR_CLEAR') {
-          if (state.lives < MAX_LIVES) {
-            state.bankedScore += state.unbankedPot;
-            state.unbankedPot = 0;
-            state.lives++;
-          } else {
-            bumpFlow(1.0);
-          }
-          state.mode = 'PLAYING';
-          return;
         }
         if (state.mode === 'SAVE_PROMPT') {
           const savePlat = state.platforms.find(pl => pl.id === state.lastSavePlatId);
@@ -68529,7 +68491,7 @@ function createBallClimbEngine(host) {      const SFX = {
         targetCtx.fillText((state.bestAltM || 0) + 'm', lx, ay, maxLeftW);
 
         // Top-right: Big Score number only (no bg box, no "SCORE" text)
-        const curScore = Math.max(0, Math.floor((state.bankedScore || 0) + (state.unbankedPot || 0)));
+        const curScore = Math.max(0, Math.floor(state.score || 0));
         targetCtx.font = 'bold 42px monospace';
         targetCtx.fillStyle = '#f8fafc';
         targetCtx.textAlign = 'right';
@@ -68571,20 +68533,6 @@ function createBallClimbEngine(host) {      const SFX = {
           targetCtx.font = 'bold 15px monospace';
           targetCtx.textAlign = 'center';
           targetCtx.fillText('PRESS [E] TO PLAY (A/D AIM • SPACE JUMP)', cw / 2, ch - 31);
-          targetCtx.textAlign = 'left';
-        } else if (isActive && state.mode === 'SECTOR_CLEAR') {
-          targetCtx.fillStyle = 'rgba(8, 13, 28, 0.92)';
-          targetCtx.strokeStyle = '#34d399';
-          targetCtx.lineWidth = 2;
-          targetCtx.fillRect(cw / 2 - 235, ch / 2 - 58, 470, 116);
-          targetCtx.strokeRect(cw / 2 - 235, ch / 2 - 58, 470, 116);
-          targetCtx.textAlign = 'center';
-          targetCtx.fillStyle = '#34d399';
-          targetCtx.font = 'bold 20px monospace';
-          targetCtx.fillText('SECTOR REACHED! POT: ' + Math.floor(state.unbankedPot), cw / 2, ch / 2 - 22);
-          targetCtx.fillStyle = '#f8fafc';
-          targetCtx.font = 'bold 15px monospace';
-          targetCtx.fillText('[A] BANK SCORE (+1 ♥)   |   [D] DOUBLE DOWN (+1.0x)', cw / 2, ch / 2 + 18);
           targetCtx.textAlign = 'left';
         } else if (isActive && state.mode === 'SAVE_PROMPT') {
           targetCtx.fillStyle = 'rgba(8, 13, 28, 0.92)';
@@ -68631,7 +68579,7 @@ function createBallClimbEngine(host) {      const SFX = {
         set lives(v) { state.lives = Math.max(0, Math.min(MAX_LIVES, v)); },
         get maxLives() { return MAX_LIVES; },
         get mode() { return state.mode; },
-        get totalScore() { return Math.max(0, Math.floor((state.bankedScore || 0) + (state.unbankedPot || 0))); },
+        get totalScore() { return Math.max(0, Math.floor(state.score || 0)); },
         reset() {
           state.bestAltM = 0;
           resetRun(false);
@@ -68660,24 +68608,6 @@ function createBallClimbEngine(host) {      const SFX = {
         },
         setPlayInput(code, isDown) {
           const b = state.ball;
-          if (state.mode === 'SECTOR_CLEAR') {
-            if (isDown) {
-              if (code === 'KeyA' || code === 'ArrowLeft') {
-                SFX.perfect();
-                state.bankedScore += state.unbankedPot;
-                state.unbankedPot = 0;
-                if (state.lives < MAX_LIVES) state.lives++;
-                state.mode = 'PLAYING';
-                _emitBallTrigger('bank');
-              } else if (code === 'KeyD' || code === 'ArrowRight') {
-                SFX.bank();
-                bumpFlow(1.0);
-                state.mode = 'PLAYING';
-                _emitBallTrigger('doubledown');
-              }
-            }
-            return;
-          }
           if (state.mode === 'SAVE_PROMPT') {
             if (isDown) {
               if (code === 'Space') {
@@ -68891,7 +68821,7 @@ class InnerSpeedrunGame {
     if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 1.8);
 
     // Removed old time-based speedrunner point system & sanity score boost;
-    // score now comes directly from Ball Climb: Midnight Arc (bankedScore + unbankedPot).
+    // score now comes directly from Ball Climb: Midnight Arc (state.score).
     let simMult = 1.0;
     if (this.slowTimer > 0) simMult *= 0.50;
     if (this.stutterBurst > 0) simMult *= 0.20;
