@@ -88341,15 +88341,141 @@ function spawnLego() {
   bridge3d.syncHazards();
 }
 
+let toyCleanCounter = 0;
+const scatteredToyShowpieces = [];
+
+function clearScatteredShowpieces() {
+  while (scatteredToyShowpieces.length > 0) {
+    const sp = scatteredToyShowpieces.pop();
+    scene.remove(sp.group);
+    sp.clonedMats.forEach(m => { if (m && m.dispose) m.dispose(); });
+  }
+}
+
+function scatterToyShowpiece(lg, footX, footZ) {
+  // Turn stepped-on cluster/car into a non-interactive scattered showpiece for 6s, then slowly fade
+  untagObj(lg.mesh);
+  const group = lg.mesh;
+  const clonedMats = [];
+  group.traverse(child => {
+    if (child.isMesh && child.material) {
+      const cloned = child.material.clone();
+      cloned.transparent = true;
+      cloned.opacity = 1.0;
+      child.material = cloned;
+      clonedMats.push(cloned);
+    }
+  });
+
+  const pieces = [];
+  for (let i = 0; i < group.children.length; i++) {
+    const p = group.children[i];
+    const wx = group.position.x + p.position.x;
+    const wz = group.position.z + p.position.z;
+    let dx = wx - footX;
+    let dz = wz - footZ;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.02) {
+      const a = Math.random() * Math.PI * 2;
+      dx = Math.cos(a);
+      dz = Math.sin(a);
+    } else {
+      dx /= d;
+      dz /= d;
+    }
+    const push = 0.55 + Math.random() * 0.85;
+    pieces.push({
+      obj: p,
+      vx: dx * push + (Math.random() - 0.5) * 0.35,
+      vy: 0.75 + Math.random() * 0.85,
+      vz: dz * push + (Math.random() - 0.5) * 0.35,
+      wx: (Math.random() - 0.5) * 7.5,
+      wy: (Math.random() - 0.5) * 6.5,
+      wz: (Math.random() - 0.5) * 7.5
+    });
+  }
+
+  scatteredToyShowpieces.push({
+    group,
+    pieces,
+    clonedMats,
+    age: 0,
+    duration: 6.0,
+    fadeStart: 4.0
+  });
+}
+
+function updateScatteredToyShowpieces(dt) {
+  if (scatteredToyShowpieces.length === 0) return;
+  const safeDt = Math.min(dt, 0.05);
+  const g = 9.8;
+  for (let i = scatteredToyShowpieces.length - 1; i >= 0; i--) {
+    const sp = scatteredToyShowpieces[i];
+    sp.age += safeDt;
+    if (sp.age >= sp.duration) {
+      scene.remove(sp.group);
+      sp.clonedMats.forEach(m => { if (m && m.dispose) m.dispose(); });
+      scatteredToyShowpieces.splice(i, 1);
+      continue;
+    }
+    // Scatter & bounce physics for each individual piece in the stepped-on cluster
+    const gx = sp.group.position.x;
+    const gz = sp.group.position.z;
+    for (let j = 0; j < sp.pieces.length; j++) {
+      const pc = sp.pieces[j];
+      pc.vy -= g * safeDt;
+      pc.obj.position.x += pc.vx * safeDt;
+      pc.obj.position.y += pc.vy * safeDt;
+      pc.obj.position.z += pc.vz * safeDt;
+      if (pc.obj.position.y < 0) {
+        pc.obj.position.y = 0;
+        if (Math.abs(pc.vy) > 0.25) {
+          pc.vy = -pc.vy * 0.42;
+          pc.vx *= 0.72;
+          pc.vz *= 0.72;
+          pc.wx *= 0.70;
+          pc.wy *= 0.70;
+          pc.wz *= 0.70;
+        } else {
+          pc.vy = 0;
+          pc.vx *= Math.pow(0.08, safeDt);
+          pc.vz *= Math.pow(0.08, safeDt);
+          pc.wx *= Math.pow(0.06, safeDt);
+          pc.wy *= Math.pow(0.06, safeDt);
+          pc.wz *= Math.pow(0.06, safeDt);
+        }
+      }
+      // Keep scattered pieces inside room bounds
+      const wx = gx + pc.obj.position.x;
+      const wz = gz + pc.obj.position.z;
+      if (wx < ROOM_MIN_X + 0.08) { pc.obj.position.x = (ROOM_MIN_X + 0.08) - gx; pc.vx = Math.abs(pc.vx) * 0.5; }
+      if (wx > ROOM_MAX_X - 0.08) { pc.obj.position.x = (ROOM_MAX_X - 0.08) - gx; pc.vx = -Math.abs(pc.vx) * 0.5; }
+      if (wz < ROOM_MIN_Z + 0.08) { pc.obj.position.z = (ROOM_MIN_Z + 0.08) - gz; pc.vz = Math.abs(pc.vz) * 0.5; }
+      if (wz > ROOM_MAX_Z - 0.08) { pc.obj.position.z = (ROOM_MAX_Z - 0.08) - gz; pc.vz = -Math.abs(pc.vz) * 0.5; }
+      pc.obj.rotation.x += pc.wx * safeDt;
+      pc.obj.rotation.y += pc.wy * safeDt;
+      pc.obj.rotation.z += pc.wz * safeDt;
+    }
+    // Smooth fade during the last 2 seconds (4s -> 6s)
+    if (sp.age > sp.fadeStart) {
+      const alpha = Math.max(0, 1 - (sp.age - sp.fadeStart) / (sp.duration - sp.fadeStart));
+      for (let m = 0; m < sp.clonedMats.length; m++) {
+        sp.clonedMats[m].opacity = alpha;
+      }
+    }
+  }
+}
+
 function clearAllToyHazards() {
   if (window.hazards) hazards.items = [];
+  clearScatteredShowpieces();
   bridge3d.syncHazards();
   toast('Cleared all LEGO pieces & toy cars!', 'neutral');
 }
 
 function createHazardMesh(item) {
   const g = new THREE.Group();
-  let label = 'E / Click: Clean up LEGO piece!';
+  let label = 'E / Click: Clean up LEGO cluster!';
   if (item.kind === 'car') {
     const design = CAR_DESIGNS[Math.floor(Math.random() * CAR_DESIGNS.length)];
     const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
@@ -88358,21 +88484,21 @@ function createHazardMesh(item) {
     g.add(car);
     label = `E / Click: Pick up mini ${design} car!`;
   } else {
-    // Cluster of 2–3 distinct accurately modeled LEGO bricks so each spot looks genuinely littered
-    const pieceCount = item.kind === 'doll' ? 2 : (2 + (Math.random() < 0.5 ? 1 : 0));
+    // Richer cluster of 5–8 accurately modeled LEGO bricks treated as one single cleanable hazard
+    const pieceCount = item.kind === 'doll' ? 4 : (5 + Math.floor(Math.random() * 4));
     for (let i = 0; i < pieceCount; i++) {
       const design = LEGO_DESIGNS[Math.floor(Math.random() * LEGO_DESIGNS.length)];
       const color = LEGO_COLORS[Math.floor(Math.random() * LEGO_COLORS.length)];
       const brick = makeLegoBrickMesh(design, color);
       if (i > 0) {
-        const ang = (i / pieceCount) * Math.PI * 2 + Math.random() * 0.8;
-        const r = 0.085 + Math.random() * 0.06;
+        const ang = ((i - 1) / (pieceCount - 1)) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+        const r = 0.085 + Math.random() * 0.145;
         brick.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
       }
       brick.rotation.y = Math.random() * Math.PI * 2;
       g.add(brick);
     }
-    label = 'E / Click: Clean up LEGO bricks!';
+    label = `E / Click: Clean up LEGO cluster (${pieceCount} pcs)!`;
   }
   scene.add(g);
   const lego = { mesh: g, x: 0, z: 0, sourceItem: item, kind: item.kind };
@@ -88741,8 +88867,14 @@ function triggerInteract(kind, ref) {
     if (ref.sourceItem) hazards.items = hazards.items.filter(item => item !== ref.sourceItem);
     removeHazardMesh(ref);
     bridge3d.syncHazards();
-    if (!window.DEV_MODE) { gameState.sanity = Math.max(0, gameState.sanity - 1); }
-    sfx.switchClick(); toast('🧹 Cleaned up toy hazard! (-1 Sanity)', 'neutral');
+    toyCleanCounter += 1;
+    sfx.switchClick();
+    if (toyCleanCounter % 5 === 0) {
+      if (!window.DEV_MODE) { gameState.sanity = Math.max(0, gameState.sanity - 1); }
+      toast('🧹 Cleaned 5 toy clusters! (-1 Sanity)', 'neutral');
+    } else {
+      toast(`🧹 Cleaned up toy cluster! (${toyCleanCounter % 5}/5 → -1 Sanity)`, 'neutral');
+    }
   } else if (kind === 'box' && ref) {
     const bp = ref.mesh.position;
     if (game.seated || !isNearRoomPoint(bp.x, bp.z, 2.3)) { toast('Walk closer to the delivery box!', 'warn'); return; }
@@ -88991,6 +89123,8 @@ function startRun(mode) {
   game.drone = { state:'IDLE', timer:0, items:[], x:-1.02, y:2.02, z:-7.2 };
   game.boxes.forEach(b => { untagObj(b.mesh); scene.remove(b.mesh); }); game.boxes = [];
   game.legos.forEach(l => { untagObj(l.mesh); scene.remove(l.mesh); }); game.legos = [];
+  clearScatteredShowpieces();
+  toyCleanCounter = 0;
   if (typeof resetTennisJuggle === 'function') resetTennisJuggle();
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
   game.cat = { state:'SLEEPING', timer:10, x:-3.28, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
@@ -90243,7 +90377,9 @@ function animate() {
           player.vy = 2.4; player.onGround = false;
           toast('🧱 OUCH!! Stepped on a Lego! (-4 Sanity)', 'toxic');
           if (lg.sourceItem) hazards.items = hazards.items.filter(item => item !== lg.sourceItem);
-          removeHazardMesh(lg);
+          // Detach from active hazards & scatter as a 6s fading showpiece
+          game.legos = game.legos.filter(item => item !== lg);
+          scatterToyShowpiece(lg, player.x, player.z);
           bridge3d.syncHazards();
           break;
         }
@@ -90541,6 +90677,7 @@ function animate() {
   updateHulaHoopPhysics(dt);
   updateRingTossPhysics(dt);
   updateTennisJuggle(dt, t);
+  updateScatteredToyShowpieces(dt);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
