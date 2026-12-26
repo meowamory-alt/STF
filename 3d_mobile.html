@@ -68636,18 +68636,20 @@ function createBallClimbEngine(host) {      const SFX = {
           }
           SFX.stopCharge();
         },
+        canPhantomJump() {
+          const b = state.ball;
+          return !!(b && state.mode === 'PLAYING' && b.onPlatform);
+        },
         triggerMisfire(strong = false) {
           const b = state.ball;
-          if (!b || state.mode !== 'PLAYING') return false;
-          if (b.onPlatform || b.coyoteTimer > 0) {
-            b.aimDeg = clamp(b.aimDeg + (Math.random() - 0.5) * (strong ? 95 : 65), -68, 68);
-            b.charge = strong ? (0.35 + Math.random() * 0.55) : 0.48;
-            b.isCharging = true;
-            launchBall();
-            aiWaitTimer = 0.25;
-          } else {
-            b.vx += (Math.random() - 0.5) * (strong ? 180 : 110);
-          }
+          // Strictly require the ball to be grounded on a platform (never trigger mid-air jumps or nudges)
+          if (!b || state.mode !== 'PLAYING' || !b.onPlatform) return false;
+          // Jump in a random direction across the full launch arc (-68° to +68°)
+          b.aimDeg = (Math.random() * 2 - 1) * 68;
+          b.charge = strong ? (0.40 + Math.random() * 0.55) : (0.35 + Math.random() * 0.55);
+          b.isCharging = true;
+          launchBall();
+          aiWaitTimer = 0.25;
           return false;
         },
         render(targetCtx, isActive) {
@@ -68734,6 +68736,10 @@ class InnerSpeedrunGame {
     let pct = 0;
     for (const key in this.speedModifiers) pct += this.speedModifiers[key].pct;
     return pct;
+  }
+
+  canPhantomJump() {
+    return !!(this.engine && typeof this.engine.canPhantomJump === 'function' && this.engine.canPhantomJump());
   }
 
   triggerPhantomJump() {
@@ -73440,7 +73446,7 @@ class OrangeCat {
     const kbY = POS.keyboard ? POS.keyboard.y + POS.keyboard.h / 2 : POS.desk.y + 75;
     this.startPath([{ x: kbX, y: kbY, isJump: true, speed: 170 }], 'ON_KEYBOARD', {
       onComplete: () => {
-        this.keyTapTimer = 1.0;
+        this.keyTapTimer = 4.0;
         this.petDuration = 0;
         this.petActiveTimer = 0;
         this.petSanityAcc = 0;
@@ -74134,22 +74140,30 @@ class OrangeCat {
         } else if (peripherals.keyboardPlugged) {
           this.keyTapTimer -= dt;
           if (this.keyTapTimer <= 0) {
-            const keyboardFallbackActive = peripherals.wiredControllerSnapped && peripherals.keyboardPlugged;
-            this.keyTapTimer = keyboardFallbackActive
-              ? 0.28 + Math.random() * 0.82
-              : 1.2 + Math.random() * 1.4;
             if (typeof innerGame !== 'undefined' && innerGame && !monitorState.isFallen) {
-              const landedObstacle = keyboardFallbackActive
-                ? innerGame.triggerKeyboardInterference()
-                : innerGame.triggerPhantomJump();
-              if (landedObstacle) {
-                // Ball landed on obstacle: - life! (take sanity penalty)
-                gameState.sanity = Math.max(0, gameState.sanity - 15);
-                if (typeof sfx !== 'undefined') sfx.damage();
-                if (gameState.sanity <= 0) {
-                  gameState.triggerGameOver("Cat jumped your ball directly onto an obstacle (-Life)");
+              // Wait until the ball is grounded (can actually jump) before firing phantom jump
+              const canJump = (typeof innerGame.canPhantomJump === 'function') ? innerGame.canPhantomJump() : true;
+              if (!canJump) {
+                this.keyTapTimer = 0;
+              } else {
+                const keyboardFallbackActive = peripherals.wiredControllerSnapped && peripherals.keyboardPlugged;
+                this.keyTapTimer = keyboardFallbackActive
+                  ? 0.28 + Math.random() * 0.82
+                  : 4.0;
+                const landedObstacle = keyboardFallbackActive
+                  ? innerGame.triggerKeyboardInterference()
+                  : innerGame.triggerPhantomJump();
+                if (landedObstacle) {
+                  // Ball landed on obstacle: - life! (take sanity penalty)
+                  gameState.sanity = Math.max(0, gameState.sanity - 15);
+                  if (typeof sfx !== 'undefined') sfx.damage();
+                  if (gameState.sanity <= 0) {
+                    gameState.triggerGameOver("Cat jumped your ball directly onto an obstacle (-Life)");
+                  }
                 }
               }
+            } else {
+              this.keyTapTimer = 4.0;
             }
           }
         } else {
