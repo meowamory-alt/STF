@@ -86123,26 +86123,45 @@ function updateTennisJuggle(dt, t) {
       toast(`${n}-BALL JUGGLE CLEAR! Streak ×${juggleState.streak}`, 'good');
     }
 
-    // Smooth clockwise circular orbit with uniform angular spacing so balls never phase into each other
-    juggleState.phase += dt / (diff.cycleDur * 2.4);
-    const baseDist = 0.78;
-    const centerY = -0.02;
-    const circleR = 0.16 + n * 0.020; // guarantees >3x diameter gap even with 5 balls
-    const wobbleX = isInside ? 0 : Math.sin(t * 24) * 0.016;
-    const wobbleY = isInside ? 0 : Math.cos(t * 20) * 0.010;
-    const stepAngle = (Math.PI * 2) / n;
+    // Authentic clockwise "Shower" juggling pattern (siteswap 2n-1, 1: 31 / 51 / 71 / 91)
+    // Phase A (throwFrac): tall parabolic arch throw from Left hand -> high center apex -> Right hand
+    // Phase B (passFrac):  fast, nearly straight horizontal zip from Right hand -> Left hand
+    const SHOWER_THROW_FRAC = { 1: 0.68, 2: 0.72, 3: 0.76, 4: 0.79, 5: 0.82 };
+    const throwFrac = SHOWER_THROW_FRAC[n] || 0.76;
+    const passFrac = 1 - throwFrac;
+    juggleState.phase += dt / (diff.cycleDur * (2.0 + n * 0.16));
+    const baseDist = 0.88;
+    const handX = 0.23 + n * 0.018;
+    const handY = -0.17;
+    const peakH = 0.26 + n * 0.042;
+    const wobbleX = isInside ? 0 : Math.sin(t * 24) * 0.015;
+    const wobbleY = isInside ? 0 : Math.cos(t * 20) * 0.009;
     for (let i = 0; i < n; i++) {
       const b = heldTennisBalls[i];
-      // Negative phase = clockwise in camera XY plane (12 -> 3 -> 6 -> 9 o'clock)
-      const angle = Math.PI * 0.5 - juggleState.phase * Math.PI * 2 - i * stepAngle;
-      const x = Math.cos(angle) * circleR + wobbleX;
-      const y = centerY + Math.sin(angle) * circleR + wobbleY;
+      const u = ((juggleState.phase + i / n) % 1 + 1) % 1;
+      let x, y, z, spinSpeed;
+      if (u < throwFrac) {
+        // High throw arch: steep launch from left hand, high hang at center apex, steep drop to right hand
+        const s = u / throwFrac;
+        x = -handX + 2 * handX * s + wobbleX;
+        y = handY + peakH * (4 * s * (1 - s)) + wobbleY;
+        z = baseDist;
+        spinSpeed = 6.2;
+      } else {
+        // Quick flat pass: almost straight horizontal line from right hand back to left hand
+        const p = (u - throwFrac) / passFrac;
+        x = handX - 2 * handX * p + wobbleX;
+        y = handY + 0.016 * (4 * p * (1 - p)) + wobbleY;
+        // Pass travels slightly closer to the player so it never shares the throw plane
+        z = baseDist - 0.03 * Math.sin(p * Math.PI);
+        spinSpeed = 10.5;
+      }
       b.mesh.position.copy(camera.position)
-        .addScaledVector(_tbFwd, baseDist)
+        .addScaledVector(_tbFwd, z)
         .addScaledVector(_tbRight, x)
         .addScaledVector(_tbUp, y);
-      b.mesh.rotation.x += dt * 5.0;
-      b.mesh.rotation.z -= dt * 6.0;
+      b.mesh.rotation.x += dt * (spinSpeed * 0.7);
+      b.mesh.rotation.z -= dt * spinSpeed;
     }
 
     syncJuggleUI(isInside);
