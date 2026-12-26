@@ -56066,7 +56066,10 @@ window.THREE = module.exports;
       <div class="dev-sec">Lil Sister & Events</div>
       <div class="card-btns">
         <button class="devb" id="devSisPhone">Sis → Phone</button>
-        <button class="devb" id="devSisLego">Sis → Legos</button>
+        <button class="devb" id="devSisPlayBed">Sis → Play (Bed/Desk)</button>
+        <button class="devb" id="devSisPlayChair">Sis → Play (Chair)</button>
+        <button class="devb" id="devSisLego">Drop Legos & Cars</button>
+        <button class="devb" id="devSisClearToys">Clear Toys</button>
         <button class="devb" id="devSisAc">Sis → AC</button>
         <button class="devb" id="devDrone">Drone Delivery</button>
       </div>
@@ -70868,7 +70871,7 @@ function resolveSolidBoxCollision(entity, box) {
 class HazardManager {
   constructor() {
     this.items = [];
-    this.maxPiles = 8;
+    this.maxPiles = 16;
   }
   add(x, y, kind = 'lego') {
     if (this.items.length >= this.maxPiles) return false;
@@ -75819,7 +75822,27 @@ class LilSister {
     };
   }
 
-  _getWalkingPathToySpot() {
+  _getWalkingPathToySpot(preferZone = null) {
+    // 3D room preferred litter zones:
+    //   'bed_desk': between the bed (x<=-3.91) and the desk/table (x>=-0.60)
+    //   'chair':    right beside the gaming chair (CHAIR_POS ≈ x=1.48, z=-1.22)
+    if (typeof window !== 'undefined' && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      const roll = Math.random();
+      const zone = preferZone || (roll < 0.52 ? 'bed_desk' : (roll < 0.92 ? 'chair' : 'other'));
+      let wx, wz;
+      if (zone === 'bed_desk') {
+        wx = -2.85 + Math.random() * 1.45;  // [-2.85, -1.40] open floor between bed & table
+        wz = -1.65 + Math.random() * 1.15;  // [-1.65, -0.50]
+      } else if (zone === 'chair') {
+        const rightSide = Math.random() < 0.5;
+        wx = rightSide ? (2.10 + Math.random() * 0.72) : (0.18 + Math.random() * 0.72);
+        wz = -1.55 + Math.random() * 0.95;  // beside the chair
+      } else {
+        wx = -0.60 + Math.random() * 1.10;
+        wz = -0.35 + Math.random() * 0.85;
+      }
+      return window.bridge3d.worldToRoom(wx, wz);
+    }
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const winSpot = this._getWindowSpot();
     const chair = (typeof POS !== 'undefined' && POS.chair) ? POS.chair : { x: 680, y: 385 };
@@ -76464,13 +76487,8 @@ class LilSister {
           if (this.wanderTimer <= 0) {
             this.wanderTimer = 3.0 + Math.random() * 2.5;
             if (!droneActive && this.heldItems.length === 0 && Math.random() < 0.75) {
-              // While waiting between mischiefs, mostly sits down to play Legos (50/50 littering)
-              const spots = [
-                this._getWalkingPathToySpot(),
-                NAV.bedSide,
-                NAV.bedClear
-              ].filter(Boolean);
-              const spot = spots[Math.floor(Math.random() * spots.length)] || { x: this.x, y: this.y };
+              // While waiting between mischiefs, plays mostly between bed & table or beside the chair
+              const spot = this._getWalkingPathToySpot() || { x: this.x, y: this.y };
               this.playKind = 'lego';
               this.playIsMischief = false;
               this.speed = 88 * s;
@@ -76546,16 +76564,19 @@ class LilSister {
         }
         this.playTimer -= dt;
         if (this.playTimer <= 0) {
-          if (this.playIsMischief) {
-            // Scheduled littering mischief: always scatters toys + extra wide pile
-            if (typeof hazards !== 'undefined' && hazards) {
-              hazards.add(this.x, this.y, this.playKind);
-              const kinds = ['lego', 'car', 'doll'];
-              const extraKind = kinds[Math.floor(Math.random() * kinds.length)];
-              const ang = Math.random() * Math.PI * 2;
+          const scatterAroundSister = (count, includeCar = true) => {
+            if (typeof hazards === 'undefined' || !hazards) return 0;
+            // Lil Sister chest radius = 0.25m -> 2x chest radius = 0.50m litter radius
+            const radiusMeters = 0.50;
+            const rRoomX = (typeof ROOM !== 'undefined') ? (radiusMeters / 9.94) * ROOM.w : 44 * s;
+            const rRoomY = (typeof ROOM !== 'undefined') ? (radiusMeters / 7.04) * ROOM.h : 44 * s;
+            let dropped = 0;
+            for (let k = 0; k < count; k++) {
+              const ang = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.9;
+              const dist = 0.35 + Math.random() * 0.65; // strictly within 2x chest radius
               const tmp = {
-                x: this.x + Math.cos(ang) * 32 * s,
-                y: this.y + Math.sin(ang) * 26 * s,
+                x: this.x + Math.cos(ang) * rRoomX * dist,
+                y: this.y + Math.sin(ang) * rRoomY * dist,
                 radius: this.radius
               };
               if (typeof ROOM !== 'undefined') {
@@ -76566,8 +76587,18 @@ class LilSister {
                 if (POS.desk) resolveSolidBoxCollision(tmp, POS.desk);
                 if (POS.bed) resolveSolidBoxCollision(tmp, POS.bed);
               }
-              hazards.add(tmp.x, tmp.y, extraKind);
+              let kind = 'lego';
+              if (k === 0 && this.playKind) kind = this.playKind;
+              else if (includeCar && k === 1) kind = 'car';
+              else kind = (Math.random() < 0.36) ? 'car' : 'lego';
+              if (hazards.add(tmp.x, tmp.y, kind)) dropped++;
             }
+            return dropped;
+          };
+
+          if (this.playIsMischief) {
+            // Scheduled littering mischief: scatters accurate Legos & mini cars within 2x her chest radius
+            scatterAroundSister(3 + (Math.random() < 0.5 ? 1 : 0), true);
             if (typeof sfx !== 'undefined') {
               sfx.playBeep(360, 'triangle', 0.08);
               setTimeout(() => sfx.playBeep(520, 'sine', 0.07), 50);
@@ -76575,20 +76606,20 @@ class LilSister {
             this.mischiefCooldown = this._nextMischiefCooldown();
             this.playIsMischief = false;
             this.state = 'CHILLING';
-            this._say('Hehe oops! 🧱😜', 2.8);
+            this._say('Hehe oops! 🧱🚗', 2.8);
             if (typeof chatManager !== 'undefined' && chatManager) {
               chatManager.messages.push({
                 user: 'LilSister',
-                text: '🧱 Lil Sister scattered a bunch of Legos & toys on the path!',
+                text: '🧱 Lil Sister scattered Legos & mini cars around her play spot!',
                 color: '#f472b6'
               });
             }
           } else {
-            // Waiting-period idle Lego play: 50/50 chance of littering 1 Lego pile, keeps mischief timer running
-            const didLitter = this.happyMoodTimer <= 0 && Math.random() < 0.5;
-            if (didLitter && typeof hazards !== 'undefined' && hazards && hazards.add(this.x, this.y, 'lego')) {
+            // Waiting-period idle play: litters 2–3 Legos/mini cars within 2x her chest radius (70% chance)
+            const didLitter = Math.random() < 0.7;
+            if (didLitter && scatterAroundSister(2 + (Math.random() < 0.4 ? 1 : 0), true) > 0) {
               if (typeof sfx !== 'undefined') sfx.playBeep(380, 'triangle', 0.07);
-              this._say('Oops dropped a Lego! 🧱', 2.4);
+              this._say('Oops dropped my toys! 🧱🚗', 2.4);
             } else {
               this._say('Built a Lego tower! 🧱✨', 2.4);
             }
@@ -88015,30 +88046,331 @@ function triggerCat(kind) {
   bridge3d.syncSourceTo3d();
 }
 
+const LEGO_COLORS = ['#dc2626', '#2563eb', '#eab308', '#16a34a', '#f97316', '#84cc16', '#ec4899', '#e2e8f0'];
+const CAR_COLORS = ['#dc2626', '#2563eb', '#eab308', '#16a34a', '#f97316', '#a855f7', '#0ea5e9', '#f43f5e'];
+const LEGO_DESIGNS = ['2x4', '2x2', '1x4', 'L', 'slope', 'round'];
+const CAR_DESIGNS = ['sports', 'pickup', 'beetle', 'f1'];
+
+// Shared toy materials for accurate glossy ABS plastic, rubber tires, glass & chrome
+const _toyMatCache = {
+  rubber: new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.88, metalness: 0.06 }),
+  alloy:  new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.22, metalness: 0.88 }),
+  chrome: new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.15, metalness: 0.94 }),
+  glass:  new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.06 }),
+  head:   new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fde047', emissiveIntensity: 0.65, roughness: 0.2 }),
+  tail:   new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.55, roughness: 0.22 }),
+  trim:   new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.68, metalness: 0.20 })
+};
+
+function makeLegoPlasticMat(hex) {
+  return new THREE.MeshStandardMaterial({ color: hex, roughness: 0.22, metalness: 0.04 });
+}
+
+function addLegoStud(parent, mat, x, y, z, r = 0.0085, h = 0.0068) {
+  const stud = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), mat);
+  stud.position.set(x, y + h * 0.5, z);
+  stud.castShadow = true; stud.receiveShadow = true;
+  parent.add(stud);
+  // Subtle recessed inner ring lip on top for realistic LEGO stud read
+  const cap = new THREE.Mesh(new THREE.RingGeometry(r * 0.42, r * 0.82, 14), mat);
+  cap.rotation.x = -Math.PI * 0.5;
+  cap.position.set(x, y + h + 0.0004, z);
+  parent.add(cap);
+}
+
+// Accurate multi-design LEGO bricks (pitch = 0.028m per stud, brick height = 0.036m, rests flush at y = 0)
+function makeLegoBrickMesh(design, colorHex) {
+  const g = new THREE.Group();
+  const mat = makeLegoPlasticMat(colorHex);
+  const darkTrim = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42, metalness: 0.02 });
+  darkTrim.color.multiplyScalar(0.76);
+  const P = 0.028;  // stud pitch
+  const H = 0.036;  // brick height
+  const sr = 0.0085;
+
+  if (design === '2x4') {
+    const bw = 4 * P, bd = 2 * P;
+    addBox(bw, 0.003, bd, darkTrim, 0, 0.0015, 0, g);
+    addBox(bw - 0.0015, H - 0.003, bd - 0.0015, mat, 0, 0.003 + (H - 0.003) * 0.5, 0, g);
+    for (let ix = 0; ix < 4; ix++) {
+      for (let iz = 0; iz < 2; iz++) {
+        addLegoStud(g, mat, (ix - 1.5) * P, H, (iz - 0.5) * P, sr);
+      }
+    }
+  } else if (design === '2x2') {
+    const bw = 2 * P, bd = 2 * P;
+    addBox(bw, 0.003, bd, darkTrim, 0, 0.0015, 0, g);
+    addBox(bw - 0.0015, H - 0.003, bd - 0.0015, mat, 0, 0.003 + (H - 0.003) * 0.5, 0, g);
+    for (let ix = 0; ix < 2; ix++) {
+      for (let iz = 0; iz < 2; iz++) {
+        addLegoStud(g, mat, (ix - 0.5) * P, H, (iz - 0.5) * P, sr);
+      }
+    }
+  } else if (design === '1x4') {
+    const bw = 4 * P, bd = 1 * P;
+    addBox(bw, 0.003, bd, darkTrim, 0, 0.0015, 0, g);
+    addBox(bw - 0.0015, H - 0.003, bd - 0.0015, mat, 0, 0.003 + (H - 0.003) * 0.5, 0, g);
+    for (let ix = 0; ix < 4; ix++) {
+      addLegoStud(g, mat, (ix - 1.5) * P, H, 0, sr);
+    }
+  } else if (design === 'L') {
+    // 2x2 L-corner brick with 3 studs
+    addBox(2 * P, 0.003, P, darkTrim, 0, 0.0015, -0.5 * P, g);
+    addBox(2 * P - 0.0015, H - 0.003, P - 0.0015, mat, 0, 0.003 + (H - 0.003) * 0.5, -0.5 * P, g);
+    addBox(P, 0.003, P, darkTrim, -0.5 * P, 0.0015, 0.5 * P, g);
+    addBox(P - 0.0015, H - 0.003, P - 0.0015, mat, -0.5 * P, 0.003 + (H - 0.003) * 0.5, 0.5 * P, g);
+    addLegoStud(g, mat, -0.5 * P, H, -0.5 * P, sr);
+    addLegoStud(g, mat,  0.5 * P, H, -0.5 * P, sr);
+    addLegoStud(g, mat, -0.5 * P, H,  0.5 * P, sr);
+  } else if (design === 'slope') {
+    // 2x3 sloped roof brick (ExtrudeGeometry wedge + rear 2-stud deck)
+    const sh = new THREE.Shape();
+    const len = 3 * P, frontLip = 0.008;
+    sh.moveTo(-len * 0.5, 0);
+    sh.lineTo( len * 0.5, 0);
+    sh.lineTo( len * 0.5, frontLip);
+    sh.lineTo(-len * 0.5 + P, H);
+    sh.lineTo(-len * 0.5, H);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 2 * P - 0.001, bevelEnabled: false });
+    geo.translate(0, 0, -(P - 0.0005));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    g.add(mesh);
+    addLegoStud(g, mat, -len * 0.5 + P * 0.5, H, -0.5 * P, sr);
+    addLegoStud(g, mat, -len * 0.5 + P * 0.5, H,  0.5 * P, sr);
+  } else {
+    // 2x2 round fluted brick with waist groove & 4 studs
+    const r = P * 0.96;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H * 0.42, 22), mat);
+    base.position.y = H * 0.21; base.castShadow = true; base.receiveShadow = true; g.add(base);
+    const groove = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.88, H * 0.16, 22), darkTrim);
+    groove.position.y = H * 0.50; g.add(groove);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H * 0.42, 22), mat);
+    top.position.y = H * 0.79; top.castShadow = true; top.receiveShadow = true; g.add(top);
+    [[-0.42,-0.42],[0.42,-0.42],[-0.42,0.42],[0.42,0.42]].forEach(([ox, oz]) => {
+      addLegoStud(g, mat, ox * P, H, oz * P, sr * 0.86);
+    });
+  }
+  return g;
+}
+
+// Accurate toy wheel with rubber tire, alloy rim, center hubcap & spokes
+function addToyWheel(parent, x, z, radius = 0.025, width = 0.018) {
+  const wg = new THREE.Group();
+  wg.position.set(x, radius, z);
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), _toyMatCache.rubber);
+  tire.rotation.x = Math.PI * 0.5;
+  tire.castShadow = true; tire.receiveShadow = true;
+  wg.add(tire);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.002, 16), _toyMatCache.alloy);
+  rim.rotation.x = Math.PI * 0.5;
+  wg.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, width + 0.005, 12), _toyMatCache.trim);
+  hub.rotation.x = Math.PI * 0.5;
+  wg.add(hub);
+  const sideSign = z >= 0 ? 1 : -1;
+  for (let s = 0; s < 3; s++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.05, radius * 0.14, 0.003), _toyMatCache.trim);
+    spoke.position.z = sideSign * (width * 0.5 + 0.0018);
+    spoke.rotation.z = (s * Math.PI) / 3;
+    wg.add(spoke);
+  }
+  parent.add(wg);
+}
+
+// 4 accurately proportioned mini die-cast toy car models (rest flush on floor y = 0)
+function makeMiniCarMesh(design, colorHex) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: colorHex,
+    roughness: 0.20,
+    metalness: 0.35,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08
+  });
+
+  if (design === 'sports') {
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.135, 0.018);
+    sh.lineTo( 0.135, 0.018);
+    sh.lineTo( 0.140, 0.036);
+    sh.lineTo( 0.118, 0.052);
+    sh.lineTo( 0.055, 0.058); // low hood
+    sh.lineTo( 0.015, 0.092); // steep windshield
+    sh.lineTo(-0.058, 0.092); // sleek roof
+    sh.lineTo(-0.118, 0.062); // fastback slope
+    sh.lineTo(-0.138, 0.048);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.118, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2 });
+    geo.translate(0, 0, -0.059);
+    const body = new THREE.Mesh(geo, bodyMat);
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+    // Windshield & side glass greenhouse
+    addBox(0.058, 0.028, 0.112, _toyMatCache.glass, 0.032, 0.073, 0, g, false, false).rotation.z = -0.68;
+    addBox(0.066, 0.024, 0.129, _toyMatCache.glass, -0.022, 0.075, 0, g, false, false);
+    addBox(0.052, 0.022, 0.106, _toyMatCache.glass, -0.086, 0.074, 0, g, false, false).rotation.z = 0.44;
+    // Front chin splitter, grille, headlights
+    addBox(0.016, 0.008, 0.132, _toyMatCache.trim, 0.138, 0.019, 0, g, false, false);
+    addBox(0.010, 0.014, 0.062, _toyMatCache.trim, 0.141, 0.034, 0, g, false, false);
+    addBox(0.010, 0.011, 0.024, _toyMatCache.head, 0.136, 0.044, -0.042, g, false, false);
+    addBox(0.010, 0.011, 0.024, _toyMatCache.head, 0.136, 0.044,  0.042, g, false, false);
+    // Rear diffuser, taillights & GT spoiler wing
+    addBox(0.014, 0.012, 0.126, _toyMatCache.trim, -0.138, 0.024, 0, g, false, false);
+    addBox(0.008, 0.011, 0.030, _toyMatCache.tail, -0.140, 0.048, -0.038, g, false, false);
+    addBox(0.008, 0.011, 0.030, _toyMatCache.tail, -0.140, 0.048,  0.038, g, false, false);
+    addBox(0.008, 0.028, 0.007, _toyMatCache.trim, -0.118, 0.078, -0.038, g, false, false);
+    addBox(0.008, 0.028, 0.007, _toyMatCache.trim, -0.118, 0.078,  0.038, g, false, false);
+    addBox(0.032, 0.006, 0.134, _toyMatCache.trim, -0.122, 0.094, 0, g);
+    // 4 wheels
+    addToyWheel(g,  0.082,  0.064, 0.025, 0.018);
+    addToyWheel(g,  0.082, -0.064, 0.025, 0.018);
+    addToyWheel(g, -0.082,  0.064, 0.026, 0.020);
+    addToyWheel(g, -0.082, -0.064, 0.026, 0.020);
+  } else if (design === 'pickup') {
+    addBox(0.285, 0.034, 0.128, bodyMat, 0, 0.042, 0, g);
+    addBox(0.112, 0.062, 0.120, bodyMat, 0.028, 0.088, 0, g);
+    // Recessed open cargo bed walls
+    addBox(0.118, 0.032, 0.012, bodyMat, -0.084, 0.072, -0.058, g);
+    addBox(0.118, 0.032, 0.012, bodyMat, -0.084, 0.072,  0.058, g);
+    addBox(0.012, 0.032, 0.124, bodyMat, -0.138, 0.072, 0, g);
+    addBox(0.112, 0.006, 0.104, _toyMatCache.trim, -0.084, 0.060, 0, g, false, false);
+    // Windows
+    addBox(0.008, 0.042, 0.108, _toyMatCache.glass, 0.086, 0.092, 0, g, false, false).rotation.z = -0.16;
+    addBox(0.078, 0.034, 0.122, _toyMatCache.glass, 0.028, 0.093, 0, g, false, false);
+    addBox(0.008, 0.032, 0.102, _toyMatCache.glass, -0.028, 0.094, 0, g, false, false);
+    // Chrome bumpers, grille, headlights & taillights
+    addBox(0.016, 0.014, 0.138, _toyMatCache.chrome, 0.146, 0.032, 0, g);
+    addBox(0.014, 0.014, 0.138, _toyMatCache.chrome, -0.146, 0.032, 0, g);
+    addBox(0.008, 0.022, 0.064, _toyMatCache.chrome, 0.144, 0.046, 0, g, false, false);
+    addBox(0.008, 0.014, 0.020, _toyMatCache.head, 0.144, 0.048, -0.046, g, false, false);
+    addBox(0.008, 0.014, 0.020, _toyMatCache.head, 0.144, 0.048,  0.046, g, false, false);
+    addBox(0.008, 0.018, 0.016, _toyMatCache.tail, -0.145, 0.068, -0.048, g, false, false);
+    addBox(0.008, 0.018, 0.016, _toyMatCache.tail, -0.145, 0.068,  0.048, g, false, false);
+    addBox(0.008, 0.010, 0.088, _toyMatCache.chrome, 0.040, 0.123, 0, g, false, false);
+    addToyWheel(g,  0.088,  0.068, 0.030, 0.022);
+    addToyWheel(g,  0.088, -0.068, 0.030, 0.022);
+    addToyWheel(g, -0.088,  0.068, 0.030, 0.022);
+    addToyWheel(g, -0.088, -0.068, 0.030, 0.022);
+  } else if (design === 'beetle') {
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.118, 0.018);
+    sh.lineTo( 0.118, 0.018);
+    sh.quadraticCurveTo(0.130, 0.052, 0.072, 0.060);
+    sh.quadraticCurveTo(0.032, 0.114, -0.018, 0.114);
+    sh.quadraticCurveTo(-0.095, 0.112, -0.122, 0.046);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.112, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.005, bevelSegments: 3 });
+    geo.translate(0, 0, -0.056);
+    const body = new THREE.Mesh(geo, bodyMat);
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+    addBox(0.078, 0.030, 0.124, _toyMatCache.glass, -0.012, 0.082, 0, g, false, false);
+    addBox(0.016, 0.011, 0.132, _toyMatCache.chrome, 0.128, 0.026, 0, g);
+    addBox(0.016, 0.011, 0.132, _toyMatCache.chrome, -0.128, 0.026, 0, g);
+    [-0.042, 0.042].forEach(z => {
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 14), _toyMatCache.head);
+      hl.rotation.z = Math.PI * 0.5;
+      hl.position.set(0.118, 0.046, z);
+      g.add(hl);
+    });
+    [-0.042, 0.042].forEach(z => {
+      const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.010, 12), _toyMatCache.tail);
+      tl.rotation.z = Math.PI * 0.5;
+      tl.position.set(-0.120, 0.044, z);
+      g.add(tl);
+    });
+    addBox(0.056, 0.005, 0.005, _toyMatCache.chrome, -0.012, 0.120, -0.030, g, false, false);
+    addBox(0.056, 0.005, 0.005, _toyMatCache.chrome, -0.012, 0.120,  0.030, g, false, false);
+    addToyWheel(g,  0.070,  0.062, 0.025, 0.017);
+    addToyWheel(g,  0.070, -0.062, 0.025, 0.017);
+    addToyWheel(g, -0.070,  0.062, 0.025, 0.017);
+    addToyWheel(g, -0.070, -0.062, 0.025, 0.017);
+  } else {
+    // Open-wheel mini F1 Racer
+    addBox(0.245, 0.010, 0.076, _toyMatCache.trim, 0, 0.016, 0, g);
+    addBox(0.115, 0.022, 0.042, bodyMat, 0.068, 0.028, 0, g);
+    addBox(0.095, 0.034, 0.058, bodyMat, -0.022, 0.034, 0, g);
+    addBox(0.096, 0.026, 0.028, bodyMat, -0.024, 0.030, -0.040, g);
+    addBox(0.096, 0.026, 0.028, bodyMat, -0.024, 0.030,  0.040, g);
+    addBox(0.044, 0.026, 0.026, bodyMat, -0.056, 0.060, 0, g);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 12), _toyMatCache.head);
+    helm.position.set(0.002, 0.056, 0);
+    g.add(helm);
+    addBox(0.028, 0.006, 0.146, bodyMat, 0.132, 0.018, 0, g);
+    addBox(0.036, 0.018, 0.005, _toyMatCache.trim, 0.132, 0.024, -0.073, g, false, false);
+    addBox(0.036, 0.018, 0.005, _toyMatCache.trim, 0.132, 0.024,  0.073, g, false, false);
+    addBox(0.014, 0.046, 0.008, _toyMatCache.trim, -0.118, 0.048, 0, g, false, false);
+    addBox(0.030, 0.007, 0.126, _toyMatCache.trim, -0.122, 0.072, 0, g);
+    addBox(0.038, 0.032, 0.005, bodyMat, -0.122, 0.068, -0.064, g, false, false);
+    addBox(0.038, 0.032, 0.005, bodyMat, -0.122, 0.068,  0.064, g, false, false);
+    addToyWheel(g,  0.088,  0.066, 0.023, 0.018);
+    addToyWheel(g,  0.088, -0.066, 0.023, 0.018);
+    addToyWheel(g, -0.086,  0.068, 0.028, 0.026);
+    addToyWheel(g, -0.086, -0.068, 0.028, 0.026);
+  }
+  return g;
+}
+
 function spawnLego() {
-  const lx = -2.2 + Math.random() * 5.8;
-  const lz = -1.1 + Math.random() * 3.2;
-  const point = bridge3d.worldToRoom(lx, lz);
-  if (hazards.add(point.x, point.y, 'lego')) bridge3d.syncHazards();
+  // Spawn a mixed accurate LEGO cluster + mini car near player
+  const baseX = Math.max(ROOM_MIN_X + 0.8, Math.min(ROOM_MAX_X - 0.8, player.x + (Math.random() - 0.5) * 1.1));
+  const baseZ = Math.max(ROOM_MIN_Z + 1.2, Math.min(ROOM_MAX_Z - 0.8, player.z + (Math.random() - 0.5) * 1.1));
+  const kinds = ['lego', 'car'];
+  for (let i = 0; i < 2; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 0.15 + Math.random() * 0.35;
+    const point = bridge3d.worldToRoom(baseX + Math.cos(ang) * dist, baseZ + Math.sin(ang) * dist);
+    hazards.add(point.x, point.y, kinds[i % kinds.length]);
+  }
+  bridge3d.syncHazards();
+}
+
+function clearAllToyHazards() {
+  if (window.hazards) hazards.items = [];
+  bridge3d.syncHazards();
+  toast('Cleared all LEGO pieces & toy cars!', 'neutral');
 }
 
 function createHazardMesh(item) {
-  const cols = ['#ef4444','#38bdf8','#facc15','#22c55e','#ec4899'];
   const g = new THREE.Group();
-  const color = item.kind === 'car' ? '#ef4444' : item.kind === 'doll' ? '#ec4899' : cols[Math.floor(Math.random()*cols.length)];
-  addBox(item.kind === 'car' ? 0.28 : 0.24, 0.06, item.kind === 'car' ? 0.15 : 0.20,
-    new THREE.MeshStandardMaterial({ color }), 0, 0.03, 0, g);
+  let label = 'E / Click: Clean up LEGO piece!';
+  if (item.kind === 'car') {
+    const design = CAR_DESIGNS[Math.floor(Math.random() * CAR_DESIGNS.length)];
+    const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+    const car = makeMiniCarMesh(design, color);
+    car.rotation.y = Math.random() * Math.PI * 2;
+    g.add(car);
+    label = `E / Click: Pick up mini ${design} car!`;
+  } else {
+    // Cluster of 2–3 distinct accurately modeled LEGO bricks so each spot looks genuinely littered
+    const pieceCount = item.kind === 'doll' ? 2 : (2 + (Math.random() < 0.5 ? 1 : 0));
+    for (let i = 0; i < pieceCount; i++) {
+      const design = LEGO_DESIGNS[Math.floor(Math.random() * LEGO_DESIGNS.length)];
+      const color = LEGO_COLORS[Math.floor(Math.random() * LEGO_COLORS.length)];
+      const brick = makeLegoBrickMesh(design, color);
+      if (i > 0) {
+        const ang = (i / pieceCount) * Math.PI * 2 + Math.random() * 0.8;
+        const r = 0.085 + Math.random() * 0.06;
+        brick.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+      }
+      brick.rotation.y = Math.random() * Math.PI * 2;
+      g.add(brick);
+    }
+    label = 'E / Click: Clean up LEGO bricks!';
+  }
   scene.add(g);
   const lego = { mesh: g, x: 0, z: 0, sourceItem: item, kind: item.kind };
   game.legos.push(lego);
-  tagObj(g, 'lego', () => 'E / Click: Clean up floor hazard!', lego);
+  tagObj(g, 'lego', () => label, lego);
   return lego;
 }
 
 function moveHazardMesh(lego, point) {
   lego.x = point.x;
   lego.z = point.z;
-  lego.mesh.position.set(point.x, 0.03, point.z);
+  lego.mesh.position.set(point.x, 0, point.z);
 }
 
 function removeHazardMesh(lego) {
@@ -88055,8 +88387,22 @@ function triggerSister(kind) {
   }
   if (kind === 'GOING_TO_PHONE') {
     sister._startPhoneHarass();
+  } else if (kind === 'PLAY_BED_DESK' || kind === 'PLAY_CHAIR') {
+    const zone = kind === 'PLAY_BED_DESK' ? 'bed_desk' : 'chair';
+    const spot = sister._getWalkingPathToySpot(zone);
+    sister.waypoints = [];
+    sister.x = spot.x;
+    sister.y = spot.y;
+    sister.playKind = Math.random() < 0.45 ? 'car' : 'lego';
+    sister.playIsMischief = true;
+    sister.playTimer = 5.0;
+    sister.state = 'PLAYING_TOYS';
+    sister._say(sister.playKind === 'car' ? 'Vroom vroom! 🚗' : 'Playing Legos! 🧱', 4.5);
+    sister.syncUI();
+    bridge3d.syncSourceTo3d();
+    toast(`Lil Sister spawned playing (${zone === 'bed_desk' ? 'between bed & desk' : 'beside chair'})!`, 'bonus');
   } else if (kind === 'LEGO') {
-    spawnLego(); spawnLego();
+    spawnLego();
     sfx.alert();
     toast('🧱 Lil Sister scattered Legos on the floor! Watch your step!', 'warn');
   } else if (kind === 'GOING_TO_AC') {
@@ -89557,7 +89903,10 @@ if (DEV_MODE) {
   document.getElementById('devCatPlug').onclick = () => triggerCat('PLAYING_MULTIPLUG');
   document.getElementById('devCatMon').onclick = () => triggerCat('MONITOR_ATTACK');
   document.getElementById('devSisPhone').onclick = () => triggerSister('GOING_TO_PHONE');
-  document.getElementById('devSisLego').onclick = () => triggerSister('LEGO');
+  document.getElementById('devSisPlayBed').onclick = () => triggerSister('PLAY_BED_DESK');
+  document.getElementById('devSisPlayChair').onclick = () => triggerSister('PLAY_CHAIR');
+  document.getElementById('devSisLego').onclick = () => spawnLego();
+  document.getElementById('devSisClearToys').onclick = () => clearAllToyHazards();
   document.getElementById('devSisAc').onclick = () => triggerSister('GOING_TO_AC');
   document.getElementById('devDrone').onclick = () => {
     if (!window.storeManager) return;
@@ -90526,10 +90875,13 @@ function updateActorVisuals3d(t, dt) {
     const walkStride = isWalking ? Math.sin(actorAnimState.sisWalkPhase) : 0;
     const bounceY = isWalking ? Math.abs(Math.sin(actorAnimState.sisWalkPhase)) * 0.045 : 0;
     const crySway = sister.state === 'CRYING' ? Math.sin(t * 10) * 0.05 : 0;
+    const isPlayingHappy = sister.state === 'PLAYING_TOYS';
+    const playWobble = isPlayingHappy ? Math.sin(t * 7.2) * 0.115 : 0;
+    const playHop = isPlayingHappy ? Math.abs(Math.sin(t * 7.2)) * 0.022 : 0;
     const shiverX = (sister.state === 'GOING_TO_AC' && sister.acMeddleType === 'cold') ? Math.sin(t * 42) * 0.018 : 0;
     const joltZ = sister.state === 'SHAKING_DESK' ? Math.sin(t * 36) * 0.06 : 0;
 
-    sisG.position.set(game.sis.x + shiverX, bounceY, game.sis.z + joltZ);
+    sisG.position.set(game.sis.x + shiverX, bounceY + playHop, game.sis.z + joltZ);
 
     const facePlayerStates = ['ASKING_CANDY','SHOWING_DRAWING','CRYING','TIRED_HOLDING','DELIVERING_TO_PLAYER'];
     let targetSisYaw = actorAnimState.sisYaw;
@@ -90542,7 +90894,14 @@ function updateActorVisuals3d(t, dt) {
     }
     actorAnimState.sisYaw = lerpAngle(actorAnimState.sisYaw, targetSisYaw, Math.min(1, dt * 11));
     sisG.rotation.y = actorAnimState.sisYaw;
-    sisBodyG.rotation.z = crySway + walkStride * 0.045;
+    sisBodyG.rotation.z = crySway + playWobble + walkStride * 0.045;
+    if (isPlayingHappy) {
+      sisArmL.position.y = 0.44 + Math.sin(t * 11.5) * 0.032;
+      sisArmR.position.y = 0.44 + Math.cos(t * 11.5) * 0.032;
+    } else {
+      sisArmL.position.y = 0.46;
+      sisArmR.position.y = 0.46;
+    }
 
     const hasPhone = typeof sister.hasPhone === 'function' && sister.hasPhone();
     const hasBox = ['HOLDING_STOLEN_BOX','EVADING','TIRED_HOLDING','DELIVERING_TO_PLAYER'].includes(sister.state);
