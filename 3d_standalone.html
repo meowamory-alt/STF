@@ -77894,11 +77894,11 @@ const PC_PART_ITEMS = [
   { id: 'mobo_flagship', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'Z790 Ape-x RGB ATX', price: 65.00, speedPct: 14, watts: 50, cooling: 8, ramCap: 4, svg: makeMoboSVG('flagship'), desc: 'RGB VRM armor, dual M.2 shields & Q-Code display (+14% speed).' },
 
   // CPUs (no 3D visual needed)
-  { id: 'cpu_6c6t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Core i5-NoHT (6C/6T)',    price: 16.00, speedPct: 6,  watts: 75,  cooling: 0, cores: 6,  threads: 6,  svg: makeCpuSVG(6, 6),   desc: 'Entry 6-core / 6-thread desktop CPU (+6% speed, 75W).' },
+  { id: 'cpu_6c6t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Bore AI5-NoHT (6C/6T)',    price: 16.00, speedPct: 6,  watts: 75,  cooling: 0, cores: 6,  threads: 6,  svg: makeCpuSVG(6, 6),   desc: 'Entry 6-core / 6-thread desktop CPU (+6% speed, 75W).' },
   { id: 'cpu_6c12t',  cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Ryezen 5 5600Xtra (6C/12T)',  price: 24.00, speedPct: 10, watts: 85,  cooling: 0, cores: 6,  threads: 12, svg: makeCpuSVG(6, 12),  desc: 'Multi-threaded 6-core / 12-thread CPU (+10% speed, 85W).' },
-  { id: 'cpu_8c8t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Core i7-Solo (8C/8T)',  price: 34.00, speedPct: 15, watts: 95,  cooling: 0, cores: 8,  threads: 8,  svg: makeCpuSVG(8, 8),   desc: 'Pure 8-core / 8-thread gaming CPU (+15% speed, 95W).' },
+  { id: 'cpu_8c8t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Bore AI7-Solo (8C/8T)',  price: 34.00, speedPct: 15, watts: 95,  cooling: 0, cores: 8,  threads: 8,  svg: makeCpuSVG(8, 8),   desc: 'Pure 8-core / 8-thread gaming CPU (+15% speed, 95W).' },
   { id: 'cpu_8c16t',  cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Ryezen 7 7800X3Dee (8C/16T)',price: 48.00, speedPct: 22, watts: 115, cooling: 0, cores: 8,  threads: 16, svg: makeCpuSVG(8, 16),  desc: 'Multi-threaded 8-core / 16-thread CPU (+22% speed, 115W).' },
-  { id: 'cpu_12c12t', cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Core i9-NoSleep (12C/12T)',price: 68.00, speedPct: 30, watts: 145, cooling: 0, cores: 12, threads: 12, svg: makeCpuSVG(12, 12), desc: 'Heavy 12-core / 12-thread workstation CPU (+30% speed, 145W).' },
+  { id: 'cpu_12c12t', cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Bore AI9-NoSleep (12C/12T)',price: 68.00, speedPct: 30, watts: 145, cooling: 0, cores: 12, threads: 12, svg: makeCpuSVG(12, 12), desc: 'Heavy 12-core / 12-thread workstation CPU (+30% speed, 145W).' },
   { id: 'cpu_12c24t', cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'Ryezen 9 9950XTreme (12C/24T)',price: 92.00, speedPct: 42, watts: 175, cooling: 0, cores: 12, threads: 24, svg: makeCpuSVG(12, 24), desc: 'Flagship 12-core / 24-thread CPU (+42% speed, 175W).' },
 
   // CPU COOLERS (Non-RGB & RGB Vertical Tower + 1..3 Fan Liquid Coolers)
@@ -77918,15 +77918,15 @@ const PC_PART_ITEMS = [
   { id: 'ram_4x16_rgb', cat: 'accessory', pcSlot: 'ram', pcCat: 'ram', name: '4x16GB Dominated RGB', price: 34.00, speedPct: 15, watts: 18, cooling: 4, sticks: 4, svg: makeRamSVG(4, true), desc: 'Quad flowing RGB sticks (+15% speed, needs 4-slot ATX).' },
 
   // GPUS (1-Fan Non-RGB/RGB, 2-Fan Non-RGB/RGB, 3-Fan RGB Only)
-  { id: 'gpu_single', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'GTX 1050-ish Mini', price: 18.00, speedPct: 10, watts: 75, cooling: 4, fans: 1, rgb: false, svg: makeGpuSVG(1, false), desc: 'Single-fan stealth GPU with twin copper heatpipes (+10% speed, 75W).' },
-  { id: 'gpu_single_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'GTX 1060-ish RGB', price: 28.00, speedPct: 14, watts: 82, cooling: 6, fans: 1, rgb: true, svg: makeGpuSVG(1, true), desc: 'Single-fan RGB GPU with lit fan ring & copper heatpipes (+14% speed, 82W).' },
-  { id: 'gpu_dual', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RTX 3060-ish Stealth', price: 42.00, speedPct: 22, watts: 170, cooling: 10, fans: 2, rgb: false, svg: makeGpuSVG(2, false), desc: 'Dual-fan matte gunmetal GPU with 4 copper heatpipes (+22% speed, 170W).' },
-  { id: 'gpu_dual_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RTX 4070-ish RGB', price: 56.00, speedPct: 28, watts: 185, cooling: 12, fans: 2, rgb: true, svg: makeGpuSVG(2, true), desc: 'Dual-fan RGB GPU with side lightbar, fan halos & 4 heatpipes (+28% speed, 185W).' },
-  { id: 'gpu_flagship', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RTX 5090-ish Brick RGB', price: 95.00, speedPct: 40, watts: 340, cooling: 18, fans: 3, rgb: true, svg: makeGpuSVG(3, true), desc: '3-slot triple-fan RGB flagship with 6 copper heatpipes & sag pillar (+40% speed, 340W).' },
+  { id: 'gpu_single', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'G-Tax 1050 Mini', price: 18.00, speedPct: 10, watts: 75, cooling: 4, fans: 1, rgb: false, svg: makeGpuSVG(1, false), desc: 'Single-fan stealth GPU with twin copper heatpipes (+10% speed, 75W).' },
+  { id: 'gpu_single_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'G-Tax 1060 RGB', price: 28.00, speedPct: 14, watts: 82, cooling: 6, fans: 1, rgb: true, svg: makeGpuSVG(1, true), desc: 'Single-fan RGB GPU with lit fan ring & copper heatpipes (+14% speed, 82W).' },
+  { id: 'gpu_dual', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RayTax 3060 Stealth', price: 42.00, speedPct: 22, watts: 170, cooling: 10, fans: 2, rgb: false, svg: makeGpuSVG(2, false), desc: 'Dual-fan matte gunmetal GPU with 4 copper heatpipes (+22% speed, 170W).' },
+  { id: 'gpu_dual_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RayTax 4070 RGB', price: 56.00, speedPct: 28, watts: 185, cooling: 12, fans: 2, rgb: true, svg: makeGpuSVG(2, true), desc: 'Dual-fan RGB GPU with side lightbar, fan halos & 4 heatpipes (+28% speed, 185W).' },
+  { id: 'gpu_flagship', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RayTax 5090 Brick RGB', price: 95.00, speedPct: 40, watts: 340, cooling: 18, fans: 3, rgb: true, svg: makeGpuSVG(3, true), desc: '3-slot triple-fan RGB flagship with 6 copper heatpipes & sag pillar (+40% speed, 340W).' },
 
   // M.2 STORAGE
-  { id: 'stor_nvme', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'Sam-Sung 1TB NVMe', price: 11.00, speedPct: 4, watts: 7, cooling: 1, svg: makeNvmeSVG(false), desc: 'Sleek motherboard M.2 SSD (+4% speed).' },
-  { id: 'stor_nvme_rgb', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'Sam-Sung 2TB RGB NVMe', price: 24.00, speedPct: 9, watts: 10, cooling: 4, svg: makeNvmeSVG(true), desc: 'RGB heatsink Gen5 M.2 SSD (+9% speed).' },
+  { id: 'stor_nvme', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'Slam-Sung 1TB NVMe', price: 11.00, speedPct: 4, watts: 7, cooling: 1, svg: makeNvmeSVG(false), desc: 'Sleek motherboard M.2 SSD (+4% speed).' },
+  { id: 'stor_nvme_rgb', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'Slam-Sung 2TB RGB NVMe', price: 24.00, speedPct: 9, watts: 10, cooling: 4, svg: makeNvmeSVG(true), desc: 'RGB heatsink Gen5 M.2 SSD (+9% speed).' },
 
   // PSUS (hidden under steel shroud; dictates wattage cap & cable style)
   { id: 'psu_650', cat: 'accessory', pcSlot: 'psu', pcCat: 'psu', name: '650W 80+ Meh PSU', price: 19.00, speedPct: 2, watts: 0, capacity: 650, cooling: 2, svg: makePsuSVG('bronze'), desc: 'Black sleeved cables & 650W power headroom (+2% speed).' },
