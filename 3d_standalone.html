@@ -82893,13 +82893,14 @@ const sharedLampPoolGeo = new THREE.PlaneGeometry(7.2, 5.4);
 const skyC = document.createElement('canvas'); skyC.width = 512; skyC.height = 256;
 const sctx = skyC.getContext('2d');
 const sg = sctx.createLinearGradient(0, 0, 0, 256);
-sg.addColorStop(0.00, '#010207'); // deep midnight zenith
-sg.addColorStop(0.42, '#030613'); // velvet night sky
-sg.addColorStop(0.68, '#081128'); // upper indigo
-sg.addColorStop(0.84, '#132145'); // crisp indigo-navy behind dark city skyline
-sg.addColorStop(0.90, '#1a2b52'); // subtle urban horizon band
-sg.addColorStop(0.95, '#070b15'); // horizon ground fade
-sg.addColorStop(1.00, '#03050a');
+sg.addColorStop(0.00, '#02050f'); // deep midnight zenith
+sg.addColorStop(0.36, '#07112a'); // crisp dark night sky
+sg.addColorStop(0.56, '#102046'); // deep twilight indigo above skyline
+sg.addColorStop(0.70, '#1c3468'); // luminous midnight-blue behind tall towers
+sg.addColorStop(0.82, '#2a4a87'); // clear atmospheric city-horizon glow behind silhouettes
+sg.addColorStop(0.89, '#315390'); // horizon glow band (matches SphereGeometry 0° elevation = 0.893)
+sg.addColorStop(0.95, '#0c1528'); // ground fade below horizon
+sg.addColorStop(1.00, '#04070f');
 sctx.fillStyle = sg; sctx.fillRect(0, 0, 512, 256);
 
 // Soft subtle night wisps / clouds across upper sky
@@ -82909,8 +82910,8 @@ for (let i = 0; i < 24; i++) {
   const rw = 36 + extRand() * 72;
   const rh = 7 + extRand() * 14;
   const cg = sctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
-  cg.addColorStop(0, `rgba(26,42,78,${(0.07 + extRand() * 0.08).toFixed(3)})`);
-  cg.addColorStop(1, 'rgba(10,16,32,0)');
+  cg.addColorStop(0, `rgba(58,86,138,${(0.08 + extRand() * 0.08).toFixed(3)})`);
+  cg.addColorStop(1, 'rgba(18,32,64,0)');
   sctx.save();
   sctx.translate(cx, cy);
   sctx.scale(1, rh / rw);
@@ -82924,9 +82925,10 @@ for (let i = 0; i < 24; i++) {
 const skyTex = new THREE.CanvasTexture(skyC);
 skyTex.colorSpace = THREE.SRGBColorSpace;
 // phiStart=PI-0.24, phiLength=PI+0.48 (~208°) maps cleanly across the entire -Z bay-window view with zero edge seams!
+// toneMapped: false preserves crisp midnight-indigo contrast behind skyscraper silhouettes without ACES crushing!
 const skyP = new THREE.Mesh(
   new THREE.SphereGeometry(300, 32, 16, Math.PI - 0.24, Math.PI + 0.48, 0, Math.PI * 0.56),
-  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
+  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, toneMapped: false })
 );
 skyP.position.set(-1.65, 2.0, -4.0);
 skyGroup.add(skyP);
@@ -83632,7 +83634,8 @@ const citySectorMBs = Array.from({ length: 5 }, () => ({
   xMin: 1e9, xMax: -1e9, zMin: 1e9, zMax: -1e9, yMax: 0
 }));
 const beaconEntries = [];
-const addCityTowerToArc = (ang, dist, bw, bh, bodyHex, style) => {
+const cityWinWarmWhite = ['#fde047', '#fef08a', '#fef9c3', '#f1f5f9', '#e2e8f0', '#d6c27a', '#cbd5e1'];
+const addCityTowerToArc = (ang, dist, bw, bh, bodyHex, style, isBack = false) => {
   const sec = Math.max(0, Math.min(4, Math.floor(((ang + 1.33) / 2.66) * 5)));
   const bkt = citySectorMBs[sec];
   const bx = SKY_OX + Math.sin(ang) * dist;
@@ -83655,32 +83658,52 @@ const addCityTowerToArc = (ang, dist, bw, bh, bodyHex, style) => {
     topY = bh + 5.8;
   }
   bkt.yMax = Math.max(bkt.yMax, topY + 2);
+
+  // Small realistic horizontal/rectangular office & apartment windows (yellowish & white ONLY)
   const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
-  const nz = 2.40;
-  for (let wy = 18; wy < bh - 3; wy += 5.2) {
-    for (let wx = -bw * 0.36; wx <= bw * 0.36; wx += 3.2) {
-      if (extRand() > 0.78) {
-        const px = bx + wx * cosR + nz * sinR;
-        const pz = bz - wx * sinR + nz * cosR;
-        bkt.w.add(new THREE.PlaneGeometry(0.72, 0.92), extRand() > 0.32 ? '#f59e0b' : '#60a5fa', px, wy, pz, 0, rotY, 0, 1, 1, 1, false);
+  const winW = isBack ? 0.64 : 0.56;
+  const winH = isBack ? 0.42 : 0.36;
+  const stepX = isBack ? 1.78 : 1.58;
+  const stepY = isBack ? 2.50 : 2.25;
+  const addWinGrid = (y0, y1, halfSpan, frontZ, rateBoost = 0) => {
+    for (let wy = y0; wy < y1; wy += stepY) {
+      const fr = extRand();
+      const floorRate = (fr > 0.84 ? 0.42 : (fr > 0.30 ? 0.20 : 0.06)) + rateBoost;
+      let prevLit = false;
+      for (let wx = -halfSpan; wx <= halfSpan; wx += stepX) {
+        const litProb = prevLit ? Math.min(0.62, floorRate + 0.18) : floorRate;
+        if (extRand() < litProb) {
+          const px = bx + wx * cosR + frontZ * sinR;
+          const pz = bz - wx * sinR + frontZ * cosR;
+          const wc = cityWinWarmWhite[Math.floor(extRand() * cityWinWarmWhite.length)];
+          bkt.w.add(new THREE.PlaneGeometry(winW, winH), wc, px, wy, pz, 0, rotY, 0, 1, 1, 1, false);
+          prevLit = true;
+        } else {
+          prevLit = false;
+        }
       }
     }
+  };
+  addWinGrid(12, bh - 2.2, bw * 0.42, 2.38, isBack ? -0.02 : 0.02);
+  if (style === 1) {
+    addWinGrid(bh + 2.0, bh * 1.15, bw * 0.28, 1.94, -0.04);
   }
-  if (topY > 60) {
-    beaconEntries.push({ x: bx, y: topY + 0.9, z: bz, phase: extRand() * Math.PI * 2 });
+  // Glowing red aviation warning lights strictly on the very TOP of tall buildings
+  if (topY > 56) {
+    beaconEntries.push({ x: bx, y: topY + 0.45, z: bz, phase: extRand() * Math.PI * 2 });
   }
 };
 for (let i = 0; i < 25; i++) {
   const ang = -1.30 + (i / 24) * 2.60 + (extRand() - 0.5) * 0.03;
   const bw = 17 + extRand() * 12;
   const bh = 44 + extRand() * 44 + (Math.abs(ang) < 0.52 ? 18 : 0);
-  addCityTowerToArc(ang, 228 + extRand() * 14, bw, bh, '#070e20', i % 4);
+  addCityTowerToArc(ang, 228 + extRand() * 14, bw, bh, '#0b162e', i % 4, true);
 }
 for (let i = 0; i < 24; i++) {
   const ang = -1.28 + (i / 23) * 2.56 + (extRand() - 0.5) * 0.03;
   const bw = 15 + extRand() * 10;
   const bh = 36 + extRand() * 34 + (Math.abs(ang) < 0.45 ? 14 : 0);
-  addCityTowerToArc(ang, 190 + extRand() * 14, bw, bh, '#040813', (i + 2) % 4);
+  addCityTowerToArc(ang, 190 + extRand() * 14, bw, bh, '#040813', (i + 2) % 4, false);
 }
 citySectorMBs.forEach(bkt => {
   if (bkt.s.count === 0) return;
@@ -83691,22 +83714,42 @@ citySectorMBs.forEach(bkt => {
   registerExtCull(sg, bkt.xMin, bkt.xMax, 0, bkt.yMax, bkt.zMin, bkt.zMax, { sillCheck: false });
 });
 
-// Single InstancedMesh for ALL blinking red aviation warning beacons (1 draw call!)
+// Single InstancedMesh for ALL red rooftop cores + 1 Points mesh for their glowing red halos (2 draw calls!)
 const cityBeaconInst = beaconEntries.length
-  ? new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 7, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), beaconEntries.length)
+  ? new THREE.InstancedMesh(new THREE.SphereGeometry(0.46, 7, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), beaconEntries.length)
   : null;
-const _beaconOnCol = new THREE.Color('#ef4444');
-const _beaconOffCol = new THREE.Color('#2a0707');
+const _beaconOnCol = new THREE.Color('#ff2b2b');
+const _beaconOffCol = new THREE.Color('#300606');
+let cityBeaconGlows = null, _beaconGlowColArr = null;
 if (cityBeaconInst) {
+  const bgPos = new Float32Array(beaconEntries.length * 3);
+  _beaconGlowColArr = new Float32Array(beaconEntries.length * 3);
   beaconEntries.forEach((b, i) => {
     _instP.set(b.x, b.y, b.z); _instS.set(1, 1, 1);
     _instM.compose(_instP, _instQ, _instS);
     cityBeaconInst.setMatrixAt(i, _instM);
     cityBeaconInst.setColorAt(i, _beaconOnCol);
+    bgPos[i * 3] = b.x; bgPos[i * 3 + 1] = b.y; bgPos[i * 3 + 2] = b.z;
+    _beaconGlowColArr[i * 3] = 1.0; _beaconGlowColArr[i * 3 + 1] = 0.14; _beaconGlowColArr[i * 3 + 2] = 0.14;
   });
   cityBeaconInst.instanceMatrix.needsUpdate = true;
   if (cityBeaconInst.instanceColor) cityBeaconInst.instanceColor.needsUpdate = true;
   exteriorG.add(cityBeaconInst);
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+  bgGeo.setAttribute('color', new THREE.BufferAttribute(_beaconGlowColArr, 3));
+  cityBeaconGlows = new THREE.Points(bgGeo, new THREE.PointsMaterial({
+    size: 11 * Math.min(renderer.getPixelRatio ? renderer.getPixelRatio() : 1, 1.5),
+    sizeAttenuation: false,
+    map: extGlowTex,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  }));
+  exteriorG.add(cityBeaconGlows);
 }
 
 // 9. Bay-Window Portal × Frustum × Sill-Occlusion Culling (0 exterior draw calls when facing away!)
@@ -83779,19 +83822,27 @@ function updateExteriorCulling(t, cloudDim) {
     it.obj.visible = true;
   }
 
-  // Update blinking aviation beacons (1 instanced buffer upload only when visible)
+  // Update glowing red rooftop beacons & halos (only when window is visible)
   if (cityBeaconInst) {
     let anyChange = false;
     for (let i = 0; i < beaconEntries.length; i++) {
-      const on = Math.sin(t * 2.0 + beaconEntries[i].phase) > 0.28;
+      const s = 0.5 + 0.5 * Math.sin(t * 2.1 + beaconEntries[i].phase);
+      const on = s > 0.36;
       const col = on ? _beaconOnCol : _beaconOffCol;
       cityBeaconInst.getColorAt(i, _extBeaconColTmp);
       if (_extBeaconColTmp.r !== col.r) {
         cityBeaconInst.setColorAt(i, col);
         anyChange = true;
       }
+      if (_beaconGlowColArr) {
+        const glow = Math.pow(s, 2.2);
+        _beaconGlowColArr[i * 3]     = glow * 1.0;
+        _beaconGlowColArr[i * 3 + 1] = glow * 0.14;
+        _beaconGlowColArr[i * 3 + 2] = glow * 0.14;
+      }
     }
     if (anyChange && cityBeaconInst.instanceColor) cityBeaconInst.instanceColor.needsUpdate = true;
+    if (cityBeaconGlows) cityBeaconGlows.geometry.attributes.color.needsUpdate = true;
   }
 
   // Update drifting fireflies only when firefly Points mesh is actually visible
@@ -83831,7 +83882,7 @@ const winFm = new THREE.MeshStandardMaterial({ color:'#334155', roughness:0.65, 
 const bayWoodTex = makeDeskWoodTexture('#4a3728');
 bayWoodTex.repeat.set(0.42, 0.55);
 const baySillMat = new THREE.MeshStandardMaterial({ map: bayWoodTex, roughness: 0.84, metalness: 0.0 });
-const gpMat = new THREE.MeshPhysicalMaterial({ color:'#93c5fd', transparent:true, opacity:0.15, roughness:0.06, side:THREE.DoubleSide });
+const gpMat = new THREE.MeshBasicMaterial({ color:'#a8c6e6', transparent:true, opacity:0.035, side:THREE.DoubleSide, depthWrite:false });
 
 function makeBaySlab(pts, thickness, yBottom, mat, cast = false, recv = true) {
   // Shape coords (x, -z) rotated -PI/2 around X map cleanly to world (x, yBottom..yBottom+thickness, z)
