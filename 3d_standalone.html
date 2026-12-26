@@ -66645,12 +66645,12 @@ function createBallClimbEngine(host) {      const SFX = {
               SFX.land(state.flowMult);
               spawnParticles(b.x, b.y + BALL_R, '#c084fc', 12, 125);
               if (useStickyCoat && isPerfect && isDifferentPlat) {
-                bumpFlow(0.5);
+                bumpFlow(0.35);
                 if (isFirstVisit) {
                   const pts = addPot(160 * skipMult);
-                  spawnPopup(b.x, b.y - 26, isSkipJump ? `SKIP 2× PERFECT +0.5x (+${pts})` : `PERFECT +0.5x (+${pts})`, '#fbbf24', 15);
+                  spawnPopup(b.x, b.y - 26, isSkipJump ? `SKIP 2× PERFECT +0.35x (+${pts})` : `PERFECT +0.35x (+${pts})`, '#fbbf24', 15);
                 } else {
-                  spawnPopup(b.x, b.y - 26, `PERFECT +0.5x`, '#fbbf24', 15);
+                  spawnPopup(b.x, b.y - 26, `PERFECT +0.35x`, '#fbbf24', 15);
                 }
               }
             } else if (isPerfect) {
@@ -66660,12 +66660,12 @@ function createBallClimbEngine(host) {      const SFX = {
               if (pl.hasTimeout) pl.holdTimer = pl.maxHold;
               SFX.perfect();
               if (isDifferentPlat) {
-                bumpFlow(0.5);
+                bumpFlow(0.35);
                 if (isFirstVisit) {
                   const pts = addPot(160 * skipMult);
-                  spawnPopup(b.x, b.y - 26, isSkipJump ? `SKIP 2× PERFECT +0.5x (+${pts})` : `PERFECT +0.5x (+${pts})`, '#fbbf24', 15);
+                  spawnPopup(b.x, b.y - 26, isSkipJump ? `SKIP 2× PERFECT +0.35x (+${pts})` : `PERFECT +0.35x (+${pts})`, '#fbbf24', 15);
                 } else {
-                  spawnPopup(b.x, b.y - 26, `PERFECT +0.5x`, '#fbbf24', 15);
+                  spawnPopup(b.x, b.y - 26, `PERFECT +0.35x`, '#fbbf24', 15);
                 }
                 spawnParticles(b.x, b.y + BALL_R, '#fbbf24', 18, 200);
               }
@@ -66736,21 +66736,6 @@ function createBallClimbEngine(host) {      const SFX = {
         updateLivingSky(dt);
 
         if (state.mode === 'PAUSED') {
-          state.pauseElapsed += dt;
-          const rem = Math.max(0, 6.0 - state.pauseElapsed);
-          graceVal.textContent = rem > 0 ? `${rem.toFixed(1)}s` : 'DECAYING!';
-          graceFill.style.width = `${(rem / 6.0) * 100}%`;
-          if (rem <= 0) {
-            graceFill.classList.add('expired');
-            graceLbl.textContent = 'CHAT IMPATIENT!';
-            graceLbl.style.color = '#f43f5e';
-            state.pauseDecayAcc += dt;
-            if (state.pauseDecayAcc >= 1.6 && state.flowMult > 1.0) {
-              state.pauseDecayAcc = 0;
-              bumpFlow(-0.25);
-              updateHUD();
-            }
-          }
           return;
         }
 
@@ -66928,10 +66913,10 @@ function createBallClimbEngine(host) {      const SFX = {
             }
           }
 
-          // Flow Multiplier bleed if stalling on permanent/sticky platform > 2.0s
+          // Flow Multiplier bleed if stopped on permanent/sticky platform > 4.0s
           if (b.onPlatform && (b.onPlatform.type === 'sticky' || b.onPlatform.type === 'rooftop')) {
             b.campTimer += dt;
-            if (b.campTimer > 2.0 && state.flowMult > 1.0) {
+            if (b.campTimer > 4.0 && state.flowMult > 1.0) {
               b.campRoastAcc += dt;
               if (b.campRoastAcc >= 1.35) {
                 b.campRoastAcc = 0;
