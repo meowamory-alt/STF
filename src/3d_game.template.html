@@ -2261,6 +2261,133 @@
       background: linear-gradient(90deg, #facc15 0%, #fb923c 55%, #22c55e 75%, #ef4444 100%);
       box-shadow: 0 0 10px rgba(251, 146, 60, 0.75);
     }
+    /* Tennis Ball Juggling (Genshin-style Tension Bar) */
+    #juggle-ui {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      width: 310px;
+      max-width: calc(100vw - 24px);
+      padding: 8px 12px 10px;
+      background: rgba(9, 13, 22, 0.90);
+      border: 1px solid rgba(190, 242, 100, 0.65);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.68);
+      z-index: 62;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    #juggle-ui.show { opacity: 1; }
+    .juggle-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 700 10px/1 "Consolas", monospace;
+      letter-spacing: 0.7px;
+      color: #ecfccb;
+      margin-bottom: 6px;
+    }
+    .juggle-badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(132, 204, 22, 0.22);
+      border: 1px solid rgba(190, 242, 100, 0.45);
+      color: #d9f99d;
+      font-size: 9px;
+    }
+    .juggle-tension-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .juggle-ring-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+    }
+    .juggle-ring-wrap svg {
+      width: 36px;
+      height: 36px;
+      transform: rotate(-90deg);
+    }
+    .juggle-ring-bg {
+      fill: none;
+      stroke: rgba(51, 65, 85, 0.85);
+      stroke-width: 4;
+    }
+    .juggle-ring-fill {
+      fill: none;
+      stroke: #bef264;
+      stroke-width: 4;
+      stroke-linecap: round;
+      transition: stroke 0.1s ease;
+    }
+    .juggle-ring-pct {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 9px/1 "Consolas", monospace;
+      color: #f7fee7;
+    }
+    .juggle-track-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .juggle-track {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+    }
+    .juggle-sweet {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 36%;
+      width: 28%;
+      background: rgba(163, 230, 53, 0.28);
+      border-left: 2px solid #bef264;
+      border-right: 2px solid #bef264;
+      box-shadow: inset 0 0 10px rgba(190, 242, 100, 0.32);
+      z-index: 1;
+    }
+    .juggle-sweet.hit {
+      background: rgba(163, 230, 53, 0.48);
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+    }
+    #juggle-cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      left: 50%;
+      width: 6px;
+      transform: translateX(-50%);
+      border-radius: 3px;
+      background: #f8fafc;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 2px #0f172a;
+      z-index: 3;
+    }
+    #juggle-cursor.hit {
+      background: #fde047;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.95);
+    }
+    .juggle-sub {
+      display: flex;
+      justify-content: space-between;
+      font: 600 9px/1 "Consolas", monospace;
+      color: #cbd5e1;
+      opacity: 0.9;
+    }
     #dev-card.hidden, #fpp-lock-hint.hidden { display: none; }
     #dev-card .card-title {
       display: flex;
@@ -2337,6 +2464,32 @@
   <div id="bball-charge-wrap" aria-hidden="true">
     <div class="bball-charge-hdr"><span>🏀 SHOT POWER</span><span id="bball-charge-pct">0%</span></div>
     <div class="bball-charge-track"><div class="bball-charge-sweet"></div><div id="bball-charge-bar"></div></div>
+  </div>
+  <div id="juggle-ui" aria-hidden="true">
+    <div class="juggle-hdr">
+      <span id="juggle-title">🎾 JUGGLING ×3</span>
+      <span class="juggle-badge" id="juggle-diff">EASY</span>
+      <span id="juggle-streak">STREAK 0</span>
+    </div>
+    <div class="juggle-tension-row">
+      <div class="juggle-ring-wrap">
+        <svg viewBox="0 0 36 36">
+          <circle class="juggle-ring-bg" cx="18" cy="18" r="14"></circle>
+          <circle class="juggle-ring-fill" id="juggle-ring-fill" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"></circle>
+        </svg>
+        <div class="juggle-ring-pct" id="juggle-pct">0%</div>
+      </div>
+      <div class="juggle-track-col">
+        <div class="juggle-track">
+          <div class="juggle-sweet" id="juggle-sweet"></div>
+          <div id="juggle-cursor"></div>
+        </div>
+        <div class="juggle-sub">
+          <span>HOLD LMB / SPACE</span>
+          <span id="juggle-timer">0.0s</span>
+        </div>
+      </div>
+    </div>
   </div>
   <button id="fpp-lock-hint" class="hidden" type="button">🎮 Click or press ALT to Lock Camera (ALT to release cursor)</button>
   <div id="dev-card" class="hidden">
@@ -5357,6 +5510,7 @@ function grabDart(d) {
   if (!d || game.seated) return;
   if (!requireEmptyHandsForPickup(d.name)) return;
   if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; syncChargeMeterUI(); }
+  if (typeof heldTennisBalls !== 'undefined' && heldTennisBalls.length > 0) returnAllTennisBalls(true);
   if (yogaBall.grabbed) yogaBall.grabbed = false;
   if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
   if (heldDart && heldDart !== d) placeDartOnRack(heldDart);
@@ -5837,6 +5991,7 @@ function grabRing(r) {
   if (!r || game.seated) return;
   if (!requireEmptyHandsForPickup(r.name)) return;
   if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; }
+  if (typeof heldTennisBalls !== 'undefined' && heldTennisBalls.length > 0) returnAllTennisBalls(true);
   if (yogaBall.grabbed) yogaBall.grabbed = false;
   if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
   if (heldRing && heldRing !== r) placeRingOnTray(heldRing);
@@ -6416,6 +6571,412 @@ function updateRingTossPhysics(dt) {
     } else {
       r.restTimer = 0;
     }
+  }
+}
+
+// ---------------- 5 TENNIS BALLS & GENSHIN-STYLE JUGGLING MINIGAME ----------------
+const TENNIS_R = 0.050;
+const TENNIS_COUNT = 5;
+const tennisTrayPos = { x: -2.75, z: 1.35 };
+const TENNIS_RING_CIRC = 87.96; // 2 * Math.PI * 14
+
+function makeTennisBallTextures() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  // Base optic-yellow fuzzy felt
+  g.fillStyle = '#c8f028';
+  g.fillRect(0, 0, 256, 128);
+  // Subtle felt noise
+  for (let i = 0; i < 4200; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 128;
+    const bright = Math.random() > 0.5;
+    g.fillStyle = bright ? 'rgba(244,255,150,0.22)' : 'rgba(132,168,14,0.20)';
+    g.fillRect(x, y, 2, 2);
+  }
+  // Classic tennis ball curved white rubber seams
+  g.strokeStyle = '#f8fafc';
+  g.lineWidth = 6.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let x = 0; x <= 256; x += 2) {
+    const t = (x / 256) * Math.PI * 2;
+    const y = 64 + Math.sin(t * 2) * 34;
+    if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+
+  const b = document.createElement('canvas');
+  b.width = 256; b.height = 128;
+  const bg = b.getContext('2d');
+  bg.fillStyle = '#999';
+  bg.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 3800; i++) {
+    const v = 135 + Math.floor(Math.random() * 55);
+    bg.fillStyle = `rgb(${v},${v},${v})`;
+    bg.fillRect(Math.random() * 256, Math.random() * 128, 2, 2);
+  }
+  bg.strokeStyle = '#222';
+  bg.lineWidth = 7;
+  bg.beginPath();
+  for (let x = 0; x <= 256; x += 2) {
+    const t = (x / 256) * Math.PI * 2;
+    const y = 64 + Math.sin(t * 2) * 34;
+    if (x === 0) bg.moveTo(x, y); else bg.lineTo(x, y);
+  }
+  bg.stroke();
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(b);
+  return { map, bumpMap };
+}
+
+const tennisTex = makeTennisBallTextures();
+const tennisMat = new THREE.MeshStandardMaterial({
+  map: tennisTex.map,
+  bumpMap: tennisTex.bumpMap,
+  bumpScale: 0.008,
+  roughness: 0.90,
+  metalness: 0.02
+});
+
+// Shallow dark-wood felt-lined tray holding the 5 tennis balls near the basketball area
+const tennisTrayG = new THREE.Group();
+tennisTrayG.position.set(tennisTrayPos.x, 0, tennisTrayPos.z);
+const tWoodMat = new THREE.MeshStandardMaterial({ color: '#3b281c', roughness: 0.72, metalness: 0.05 });
+const tFeltMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.95, metalness: 0.0 });
+const tTrayW = 0.48, tTrayD = 0.30, tTrayH = 0.044;
+addBox(tTrayW, 0.018, tTrayD, tWoodMat, 0, 0.009, 0, tennisTrayG, true, true);
+addBox(tTrayW - 0.04, 0.008, tTrayD - 0.04, tFeltMat, 0, 0.021, 0, tennisTrayG, false, true);
+addBox(tTrayW, tTrayH, 0.022, tWoodMat, 0, tTrayH / 2, -tTrayD / 2 + 0.011, tennisTrayG);
+addBox(tTrayW, tTrayH, 0.022, tWoodMat, 0, tTrayH / 2,  tTrayD / 2 - 0.011, tennisTrayG);
+addBox(0.022, tTrayH, tTrayD, tWoodMat, -tTrayW / 2 + 0.011, tTrayH / 2, 0, tennisTrayG);
+addBox(0.022, tTrayH, tTrayD, tWoodMat,  tTrayW / 2 - 0.011, tTrayH / 2, 0, tennisTrayG);
+scene.add(tennisTrayG);
+
+// Tray slot offsets for a clean 5-ball pyramid/cluster layout
+const tennisSlotOffsets = [
+  { x: -0.145, y: 0.025 + TENNIS_R, z: -0.050 },
+  { x:  0.000, y: 0.025 + TENNIS_R, z: -0.050 },
+  { x:  0.145, y: 0.025 + TENNIS_R, z: -0.050 },
+  { x: -0.072, y: 0.025 + TENNIS_R, z:  0.058 },
+  { x:  0.072, y: 0.025 + TENNIS_R, z:  0.058 }
+];
+
+const tennisBalls = [];
+const heldTennisBalls = [];
+
+const JUGGLE_DIFFICULTY = {
+  1: { label: 'PRACTICE', sweetW: 0.38, zoneSpeed: 0.16, jumpMin: 1.8, jumpMax: 3.0, gravity: 0.90, lift: 1.85, fillRate: 0.30, decayRate: 0.10, arcH: 0.22, cycleDur: 0.62 },
+  2: { label: 'WARM-UP',  sweetW: 0.33, zoneSpeed: 0.22, jumpMin: 1.5, jumpMax: 2.6, gravity: 1.00, lift: 2.00, fillRate: 0.27, decayRate: 0.13, arcH: 0.26, cycleDur: 0.56 },
+  3: { label: 'EASY',     sweetW: 0.28, zoneSpeed: 0.29, jumpMin: 1.2, jumpMax: 2.3, gravity: 1.12, lift: 2.18, fillRate: 0.24, decayRate: 0.16, arcH: 0.31, cycleDur: 0.50 },
+  4: { label: 'MEDIUM',   sweetW: 0.20, zoneSpeed: 0.42, jumpMin: 0.85, jumpMax: 1.8, gravity: 1.28, lift: 2.45, fillRate: 0.21, decayRate: 0.21, arcH: 0.37, cycleDur: 0.44 },
+  5: { label: 'HARD',     sweetW: 0.13, zoneSpeed: 0.62, jumpMin: 0.55, jumpMax: 1.25, gravity: 1.48, lift: 2.75, fillRate: 0.18, decayRate: 0.26, arcH: 0.44, cycleDur: 0.38 }
+};
+
+const juggleState = {
+  active: false,
+  holdingInput: false,
+  cursor: 0.5,        // 0..1 position
+  cursorVel: 0,       // horizontal velocity
+  zoneCenter: 0.5,    // 0..1 sweet-spot center
+  zoneTarget: 0.5,    // moving destination
+  zoneTimer: 1.2,     // seconds until next target pick
+  progress: 0,        // 0..1 progress ring fill
+  fumbleGrace: 0,     // seconds spent at 0 progress after entering play
+  hasScoredInside: false,
+  elapsed: 0,
+  streak: 0,
+  bestTime: 0,
+  phase: 0
+};
+
+const juggleUiEl = document.getElementById('juggle-ui');
+const juggleTitleEl = document.getElementById('juggle-title');
+const juggleDiffEl = document.getElementById('juggle-diff');
+const juggleStreakEl = document.getElementById('juggle-streak');
+const juggleRingFillEl = document.getElementById('juggle-ring-fill');
+const jugglePctEl = document.getElementById('juggle-pct');
+const juggleSweetEl = document.getElementById('juggle-sweet');
+const juggleCursorEl = document.getElementById('juggle-cursor');
+const juggleTimerEl = document.getElementById('juggle-timer');
+
+function placeTennisBallOnTray(b) {
+  const slot = tennisSlotOffsets[b.idx];
+  b.state = 'TRAY';
+  b.x = tennisTrayPos.x + slot.x;
+  b.y = slot.y;
+  b.z = tennisTrayPos.z + slot.z;
+  b.mesh.position.set(b.x, b.y, b.z);
+  b.mesh.rotation.set(b.idx * 0.4, b.idx * 1.1, 0);
+}
+
+for (let i = 0; i < TENNIS_COUNT; i++) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(TENNIS_R, 20, 16), tennisMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const b = { idx: i, mesh, state: 'TRAY', x: 0, y: 0, z: 0 };
+  placeTennisBallOnTray(b);
+  scene.add(mesh);
+  tagObj(mesh, 'tennisBall', () => {
+    const n = heldTennisBalls.length;
+    if (juggleState.active) return `Juggling ×${n} • Hold LMB/Space • Q: Stop`;
+    if (n > 0 && n < TENNIS_COUNT) return `E / Click: Pick Up Tennis Ball (${n}/${TENNIS_COUNT} held)`;
+    return `E / Click: Pick Up Tennis Ball (0/${TENNIS_COUNT})`;
+  }, b);
+  tennisBalls.push(b);
+}
+
+tagObj(tennisTrayG, 'tennisTray', () => {
+  const n = heldTennisBalls.length;
+  if (juggleState.active) return `Juggling ×${n} • Q/RMB: Stop`;
+  if (n >= TENNIS_COUNT) return 'E / Click: Put Tennis Balls Back';
+  if (n > 0) return `E / Click: Grab Next Ball (${n}/${TENNIS_COUNT} held)`;
+  return `E / Click: Pick Up Tennis Ball (5 in Tray)`;
+});
+
+function syncJuggleUI(isInside) {
+  if (!juggleUiEl) return;
+  const show = !!(juggleState.active && heldTennisBalls.length > 0 && game.started && !game.paused && !game.over);
+  juggleUiEl.classList.toggle('show', show);
+  if (!show) return;
+  const n = heldTennisBalls.length;
+  const diff = JUGGLE_DIFFICULTY[n] || JUGGLE_DIFFICULTY[3];
+  const sweetW = diff.sweetW;
+  const leftPct = Math.max(0, Math.min(100 - sweetW * 100, (juggleState.zoneCenter - sweetW / 2) * 100));
+  if (juggleTitleEl) juggleTitleEl.textContent = `🎾 JUGGLING ×${n}`;
+  if (juggleDiffEl) juggleDiffEl.textContent = diff.label;
+  if (juggleStreakEl) juggleStreakEl.textContent = `STREAK ${juggleState.streak}`;
+  if (juggleSweetEl) {
+    juggleSweetEl.style.left = `${leftPct.toFixed(1)}%`;
+    juggleSweetEl.style.width = `${(sweetW * 100).toFixed(1)}%`;
+    juggleSweetEl.classList.toggle('hit', !!isInside);
+  }
+  if (juggleCursorEl) {
+    juggleCursorEl.style.left = `${(juggleState.cursor * 100).toFixed(1)}%`;
+    juggleCursorEl.classList.toggle('hit', !!isInside);
+  }
+  const pct = Math.round(juggleState.progress * 100);
+  if (jugglePctEl) jugglePctEl.textContent = `${pct}%`;
+  if (juggleRingFillEl) {
+    const offset = TENNIS_RING_CIRC * (1 - juggleState.progress);
+    juggleRingFillEl.setAttribute('stroke-dashoffset', offset.toFixed(2));
+    juggleRingFillEl.setAttribute('stroke', isInside ? '#fde047' : '#bef264');
+  }
+  if (juggleTimerEl) juggleTimerEl.textContent = `${juggleState.elapsed.toFixed(1)}s`;
+}
+
+function stopJuggling(silent = false) {
+  const wasActive = juggleState.active;
+  juggleState.active = false;
+  juggleState.holdingInput = false;
+  juggleState.cursorVel = 0;
+  juggleState.progress = 0;
+  juggleState.fumbleGrace = 0;
+  juggleState.hasScoredInside = false;
+  syncJuggleUI(false);
+  if (wasActive && !silent) {
+    sfx.playBeep(260, 'sine', 0.06);
+    toast(`Stopped juggling (${heldTennisBalls.length} held) — E: Juggle Again • Q: Put Back`, 'neutral');
+  }
+}
+
+function returnAllTennisBalls(silent = false) {
+  stopJuggling(true);
+  const hadAny = heldTennisBalls.length > 0;
+  while (heldTennisBalls.length > 0) {
+    const b = heldTennisBalls.pop();
+    placeTennisBallOnTray(b);
+  }
+  if (hadAny && !silent) {
+    sfx.playBeep(210, 'triangle', 0.06);
+    toast('Put tennis balls back in the tray.', 'neutral');
+  }
+}
+
+function grabTennisBall(ball) {
+  if (game.seated || !isNearRoomPoint(tennisTrayPos.x, tennisTrayPos.z, 2.75)) {
+    toast('Walk closer to the tennis balls tray!', 'warn');
+    return;
+  }
+  if (heldTennisBalls.length === 0) {
+    if (!requireEmptyHandsForPickup('tennis balls')) return;
+    if (yogaBall.grabbed) yogaBall.grabbed = false;
+    if (bball.grabbed) { bball.grabbed = false; bballCharge.active = false; syncChargeMeterUI(); }
+    if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; syncChargeMeterUI(); }
+    if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; syncChargeMeterUI(); }
+  }
+  if (ball.state !== 'TRAY') return;
+  if (heldTennisBalls.length >= TENNIS_COUNT) return;
+  ball.state = 'HELD';
+  heldTennisBalls.push(ball);
+  sfx.playBeep(360 + heldTennisBalls.length * 48, 'sine', 0.055);
+  const n = heldTennisBalls.length;
+  if (n < TENNIS_COUNT) {
+    toast(`Holding ${n}/${TENNIS_COUNT} tennis balls — Grab more or press E to juggle!`, 'neutral');
+  } else {
+    toast(`Holding all ${TENNIS_COUNT} tennis balls — Press E / Click to juggle (HARD)!`, 'good');
+  }
+}
+
+function startJuggling() {
+  const n = heldTennisBalls.length;
+  if (n === 0) return;
+  const diff = JUGGLE_DIFFICULTY[n] || JUGGLE_DIFFICULTY[3];
+  juggleState.active = true;
+  juggleState.holdingInput = false;
+  juggleState.cursor = 0.5;
+  juggleState.cursorVel = 0;
+  juggleState.zoneCenter = 0.5;
+  juggleState.zoneTarget = 0.5;
+  juggleState.zoneTimer = 0.7;
+  juggleState.progress = 0.12;
+  juggleState.fumbleGrace = 0;
+  juggleState.hasScoredInside = false;
+  juggleState.elapsed = 0;
+  juggleState.streak = 0;
+  juggleState.phase = 0;
+  sfx.playBeep(440, 'triangle', 0.07);
+  toast(`Juggling ×${n} (${diff.label})! Hold LMB / Space to stay in the green zone!`, 'good');
+  syncJuggleUI(true);
+}
+
+function resetTennisJuggle() {
+  juggleState.streak = 0;
+  juggleState.bestTime = 0;
+  returnAllTennisBalls(true);
+  tennisBalls.forEach(b => placeTennisBallOnTray(b));
+}
+
+const _tbFwd = new THREE.Vector3();
+const _tbRight = new THREE.Vector3();
+const _tbUp = new THREE.Vector3();
+const _tbWorldUp = new THREE.Vector3(0, 1, 0);
+
+function updateTennisJuggle(dt, t) {
+  const n = heldTennisBalls.length;
+  if (n === 0) {
+    if (juggleState.active) stopJuggling(true);
+    return;
+  }
+
+  // Build camera basis so balls always render crisply in front of the player while walking/turning
+  camera.getWorldDirection(_tbFwd);
+  _tbRight.crossVectors(_tbFwd, _tbUp.copy(_tbWorldUp)).normalize();
+  if (_tbRight.lengthSq() < 0.0001) _tbRight.set(1, 0, 0);
+  _tbUp.crossVectors(_tbRight, _tbFwd).normalize();
+
+  if (!juggleState.active) {
+    // Neat fanned idle display in lower-front view
+    const baseDist = 0.58;
+    const baseDown = -0.21;
+    const spacing = 0.11;
+    for (let i = 0; i < n; i++) {
+      const b = heldTennisBalls[i];
+      const offset = (i - (n - 1) * 0.5) * spacing;
+      const bob = Math.sin(t * 2.8 + i * 0.9) * 0.008;
+      b.mesh.position.copy(camera.position)
+        .addScaledVector(_tbFwd, baseDist)
+        .addScaledVector(_tbRight, offset)
+        .addScaledVector(_tbUp, baseDown + bob);
+      b.mesh.rotation.y += dt * 0.4;
+    }
+    syncJuggleUI(false);
+    return;
+  }
+
+  // Active Genshin Impact-style fishing tension bar simulation
+  const diff = JUGGLE_DIFFICULTY[n] || JUGGLE_DIFFICULTY[3];
+  const halfW = diff.sweetW * 0.5;
+  if (game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+    // 1. Update cursor physics (hold to push right, release to fall left)
+    const accel = juggleState.holdingInput ? diff.lift : -diff.gravity;
+    juggleState.cursorVel += accel * dt;
+    juggleState.cursorVel *= Math.pow(0.28, dt); // smooth damping like Genshin bar
+    juggleState.cursor += juggleState.cursorVel * dt;
+    if (juggleState.cursor <= 0) {
+      juggleState.cursor = 0;
+      if (juggleState.cursorVel < 0) juggleState.cursorVel *= -0.18;
+    } else if (juggleState.cursor >= 1) {
+      juggleState.cursor = 1;
+      if (juggleState.cursorVel > 0) juggleState.cursorVel *= -0.18;
+    }
+
+    // 2. Move the sweet-spot zone smoothly toward shifting targets
+    juggleState.zoneTimer -= dt;
+    if (juggleState.zoneTimer <= 0) {
+      const minC = halfW + 0.03;
+      const maxC = 1 - halfW - 0.03;
+      juggleState.zoneTarget = minC + Math.random() * Math.max(0.05, maxC - minC);
+      juggleState.zoneTimer = diff.jumpMin + Math.random() * (diff.jumpMax - diff.jumpMin);
+    }
+    const zDelta = juggleState.zoneTarget - juggleState.zoneCenter;
+    const zStep = diff.zoneSpeed * dt;
+    if (Math.abs(zDelta) <= zStep) {
+      juggleState.zoneCenter = juggleState.zoneTarget;
+    } else {
+      juggleState.zoneCenter += Math.sign(zDelta) * zStep;
+    }
+
+    // 3. Check sweet-spot hit & update progress ring
+    const isInside = Math.abs(juggleState.cursor - juggleState.zoneCenter) <= halfW;
+    juggleState.elapsed += dt;
+    if (juggleState.elapsed > juggleState.bestTime) juggleState.bestTime = juggleState.elapsed;
+
+    if (isInside) {
+      juggleState.hasScoredInside = true;
+      juggleState.fumbleGrace = 0;
+      juggleState.progress = Math.min(1, juggleState.progress + diff.fillRate * dt);
+    } else {
+      juggleState.progress = Math.max(0, juggleState.progress - diff.decayRate * dt);
+      if (juggleState.progress <= 0.001 && juggleState.hasScoredInside) {
+        juggleState.fumbleGrace += dt;
+        if (juggleState.fumbleGrace >= 1.1) {
+          sfx.playBeep(155, 'sawtooth', 0.14);
+          toast(`Dropped the ${n}-ball juggle! Balls returned to tray.`, 'warn');
+          returnAllTennisBalls(true);
+          return;
+        }
+      }
+    }
+
+    // 4. Celebrate ring completion & continue into next streak cycle
+    if (juggleState.progress >= 1) {
+      juggleState.streak += 1;
+      juggleState.progress = 0.22;
+      juggleState.fumbleGrace = 0;
+      sfx.playBeep(660, 'triangle', 0.08);
+      setTimeout(() => { if (juggleState.active) sfx.playBeep(880, 'triangle', 0.10); }, 70);
+      toast(`${n}-BALL JUGGLE CLEAR! Streak ×${juggleState.streak}`, 'good');
+    }
+
+    // 5. Animate 3D cascade / fountain juggle in front of the player
+    juggleState.phase += dt / diff.cycleDur;
+    const baseDist = 0.68;
+    const handY = -0.19;
+    const handSpread = 0.22 + Math.min(0.06, (n - 1) * 0.014);
+    const wobble = isInside ? 0 : Math.sin(t * 24) * 0.022;
+    for (let i = 0; i < n; i++) {
+      const b = heldTennisBalls[i];
+      const u = ((juggleState.phase + i / n) % 1 + 1) % 1; // 0..1 along arc
+      const arcDir = (Math.floor(juggleState.phase + i / n) % 2 === 0) ? 1 : -1;
+      // Horizontal sweep between left and right hands (cascade for odd N, crisp alternating arcs for even N)
+      const xStart = -arcDir * handSpread;
+      const xEnd = (n % 2 === 0 ? -arcDir : arcDir) * handSpread;
+      const x = xStart + (xEnd - xStart) * u + wobble;
+      const y = handY + 4 * diff.arcH * u * (1 - u);
+      const z = baseDist - Math.sin(u * Math.PI) * 0.05;
+      b.mesh.position.copy(camera.position)
+        .addScaledVector(_tbFwd, z)
+        .addScaledVector(_tbRight, x)
+        .addScaledVector(_tbUp, y);
+      b.mesh.rotation.x += dt * (7.5 + i * 0.6);
+      b.mesh.rotation.z += dt * (arcDir * 4.5);
+    }
+
+    syncJuggleUI(isInside);
   }
 }
 
@@ -8339,6 +8900,7 @@ function dockHeldItemIfAny() {
   if (typeof heldDart !== 'undefined' && heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; syncChargeMeterUI(); }
   if (typeof bball !== 'undefined' && bball.grabbed) { dropBasketball(); }
   if (typeof yogaBall !== 'undefined' && yogaBall.grabbed) { yogaBall.grabbed = false; }
+  if (typeof heldTennisBalls !== 'undefined' && heldTennisBalls.length > 0) { returnAllTennisBalls(true); }
 }
 
 function toggleControllerPlacement() {
@@ -8406,6 +8968,8 @@ function isHitInInteractRange(hit) {
   if (kind === 'dart' && ref) return heldDart === ref || (!game.seated && isNearRoomPoint(ref.x, ref.z, 2.7));
   if (kind === 'dartboard') return !!heldDart || (!game.seated && isNearRoomPoint(HOOP_X, HOOP_Z, 2.8));
   if (kind === 'ring' && ref) return heldRing === ref || (!game.seated && isNearRoomPoint(ref.x, ref.z, 2.7));
+  if (kind === 'tennisBall' && ref) return juggleState.active || (!game.seated && isNearRoomPoint(tennisTrayPos.x, tennisTrayPos.z, 2.75));
+  if (kind === 'tennisTray') return juggleState.active || (!game.seated && isNearRoomPoint(tennisTrayPos.x, tennisTrayPos.z, 2.75));
   if (kind === 'cat') {
     if (!window.cat) return false;
     const isPlug = cat.state === 'PLAYING_MULTIPLUG';
@@ -8421,7 +8985,24 @@ function isHitInInteractRange(hit) {
 
 function triggerInteract(kind, ref) {
   wakeAudio();
-  if (kind === 'ring' && ref) {
+  if (kind === 'tennisBall' && ref) {
+    if (juggleState.active) {
+      stopJuggling();
+    } else if (ref.state === 'TRAY') {
+      grabTennisBall(ref);
+    } else {
+      startJuggling();
+    }
+  } else if (kind === 'tennisTray') {
+    if (juggleState.active) {
+      stopJuggling();
+    } else if (heldTennisBalls.length >= TENNIS_COUNT) {
+      returnAllTennisBalls();
+    } else {
+      const next = tennisBalls.find(b => b.state === 'TRAY');
+      if (next) grabTennisBall(next);
+    }
+  } else if (kind === 'ring' && ref) {
     if (heldRing === ref) {
       throwRing(0.65);
     } else {
@@ -8449,6 +9030,7 @@ function triggerInteract(kind, ref) {
       if (yogaBall.grabbed) yogaBall.grabbed = false;
       if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
       if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
+      if (heldTennisBalls.length > 0) returnAllTennisBalls(true);
       bball.grabbed = true;
       bball.vx = bball.vy = bball.vz = 0;
       sfx.playBeep(225, 'sine', 0.06);
@@ -8469,6 +9051,7 @@ function triggerInteract(kind, ref) {
       if (bball.grabbed) bball.grabbed = false;
       if (heldDart) { placeDartOnRack(heldDart); heldDart = null; dartCharge.active = false; }
       if (heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; }
+      if (heldTennisBalls.length > 0) returnAllTennisBalls(true);
       yogaBall.grabbed = true;
       yogaBall.vx = yogaBall.vy = yogaBall.vz = 0;
       sfx.playBeep(210, 'sine', 0.06);
@@ -8774,6 +9357,7 @@ function startRun(mode) {
   game.drone = { state:'IDLE', timer:0, items:[], x:-1.02, y:2.02, z:-7.2 };
   game.boxes.forEach(b => { untagObj(b.mesh); scene.remove(b.mesh); }); game.boxes = [];
   game.legos.forEach(l => { untagObj(l.mesh); scene.remove(l.mesh); }); game.legos = [];
+  if (typeof resetTennisJuggle === 'function') resetTennisJuggle();
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
   game.cat = { state:'SLEEPING', timer:10, x:-3.28, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
   game.sis = { active:false, state:'OUTSIDE', timer:90, x:3.45, z:1.35, targetX:2.32, targetZ:-1.25, speed:1.85 };
@@ -9028,6 +9612,10 @@ renderer.domElement.addEventListener('pointerdown', e => {
       syncChargeMeterUI();
       return;
     }
+    if (juggleState.active && game.started && !game.paused && !game.over && !isStoreOrInvOpen() && !isUrgentOverlayOpen()) {
+      juggleState.holdingInput = true;
+      return;
+    }
   }
   isDragging = true;
   didPetThisDrag = false;
@@ -9039,7 +9627,9 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointerup', e => {
   if (e.button === 2) {
-    if (heldRing && game.started && !game.paused && !game.over) dropRing();
+    if (juggleState.active && game.started && !game.paused && !game.over) stopJuggling();
+    else if (heldTennisBalls.length > 0 && game.started && !game.paused && !game.over) returnAllTennisBalls();
+    else if (heldRing && game.started && !game.paused && !game.over) dropRing();
     else if (heldDart && game.started && !game.paused && !game.over) dropDart();
     else if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
     return;
@@ -9048,6 +9638,10 @@ window.addEventListener('pointerup', e => {
   isDragging = false;
   updateCursorNdc(e);
   if (e.pointerType !== 'touch') {
+    if (juggleState.active) {
+      juggleState.holdingInput = false;
+      return;
+    }
     if (ringCharge.active) {
       throwRing(ringCharge.value);
       return;
@@ -9086,6 +9680,8 @@ window.addEventListener('pointerup', e => {
     const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
+    } else if (heldTennisBalls.length > 0 && !juggleState.active) {
+      startJuggling();
     } else if (heldRing) {
       throwRing(0.65);
     } else if (heldDart) {
@@ -9273,6 +9869,10 @@ function finishMobileThrow(e) {
   }
   throwTouchId = null;
   if (mobileThrowBtn) mobileThrowBtn.classList.remove('charging');
+  if (juggleState.active) {
+    juggleState.holdingInput = false;
+    return;
+  }
   if (!game.started || game.paused || game.over) {
     mobileYogaThrowPending = false;
     return;
@@ -9305,6 +9905,17 @@ if (mobileThrowBtn) {
     const touch = e.changedTouches[0];
     if (!touch) return;
     throwTouchId = touch.identifier;
+    if (juggleState.active) {
+      juggleState.holdingInput = true;
+      mobileThrowBtn.classList.add('charging');
+      return;
+    }
+    if (heldTennisBalls.length > 0) {
+      startJuggling();
+      juggleState.holdingInput = true;
+      mobileThrowBtn.classList.add('charging');
+      return;
+    }
     if (heldRing) {
       ringCharge.active = true;
       ringCharge.value = 0.08;
@@ -9340,7 +9951,10 @@ if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
     e.stopPropagation();
     if (game.started && !game.paused && !game.over) {
-      if (heldRing) throwRing(0.65);
+      if (juggleState.active) stopJuggling();
+      else if (heldTennisBalls.length > 0 && (lookKind === 'tennisBall' || lookKind === 'tennisTray')) triggerInteract(lookKind, lookRef);
+      else if (heldTennisBalls.length > 0) startJuggling();
+      else if (heldRing) throwRing(0.65);
       else if (heldDart) throwDart(0.72);
       else if (bball.grabbed) triggerInteract('basketball');
       else if (yogaBall.grabbed) triggerInteract('yogaBall');
@@ -9427,12 +10041,18 @@ window.addEventListener('keydown', e => {
     return;
   }
   if ((e.code === 'KeyQ' || e.code === 'KeyG') && game.started && !game.paused && !e.repeat) {
+    if (juggleState.active) { stopJuggling(); return; }
+    if (heldTennisBalls.length > 0) { returnAllTennisBalls(); return; }
     if (heldRing) { dropRing(); return; }
     if (heldDart) { dropDart(); return; }
     if (bball.grabbed) { dropBasketball(); return; }
   }
   if (e.code==='KeyE' && game.started && !game.paused) {
-    if (heldRing) throwRing(0.65);
+    if (juggleState.active) { stopJuggling(); }
+    else if (heldTennisBalls.length > 0 && lookKind === 'tennisBall') { triggerInteract(lookKind, lookRef); }
+    else if (heldTennisBalls.length > 0 && lookKind === 'tennisTray') { triggerInteract(lookKind, lookRef); }
+    else if (heldTennisBalls.length > 0) { startJuggling(); }
+    else if (heldRing) throwRing(0.65);
     else if (heldDart) throwDart(0.72);
     else if (bball.grabbed) triggerInteract('basketball');
     else if (yogaBall.grabbed) triggerInteract('yogaBall');
@@ -9444,12 +10064,16 @@ window.addEventListener('keydown', e => {
     storeManager.consumeQuickSlot('food');
   } else if (e.code==='Digit2' && !game.paused) {
     storeManager.consumeQuickSlot('drink');
+  } else if (e.code==='Space' && juggleState.active && !game.paused) {
+    e.preventDefault();
+    juggleState.holdingInput = true;
   } else if (e.code==='Space' && !game.seated && !(window.storeManager && storeManager.peeTimer > 0) && player.onGround && !game.paused) {
     e.preventDefault(); player.vy = 4.2; player.onGround = false;
   }
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); return; }
+  if (e.code === 'Space' && juggleState.active) { juggleState.holdingInput = false; }
   keys[e.code] = false;
 });
 
@@ -9979,11 +10603,13 @@ function animate() {
         mobileSitBtn.textContent = game.seated ? 'STAND' : 'SIT';
       }
       if (mobileThrowBtn) {
-        const canThrow = !isPeeBreak && !!(heldRing || heldDart || bball.grabbed || yogaBall.grabbed);
+        const canThrow = !isPeeBreak && !!(heldRing || heldDart || bball.grabbed || yogaBall.grabbed || heldTennisBalls.length > 0);
         mobileThrowBtn.classList.toggle('show', canThrow);
         if (!canThrow) {
           mobileThrowBtn.classList.remove('charging');
           if (throwTouchId === null) mobileYogaThrowPending = false;
+        } else if (heldTennisBalls.length > 0) {
+          mobileThrowBtn.textContent = juggleState.active ? (juggleState.holdingInput ? 'HOLDING ▲' : 'HOLD: PUSH RIGHT') : `JUGGLE ×${heldTennisBalls.length}`;
         } else if (heldRing) {
           mobileThrowBtn.textContent = ringCharge.active ? 'RELEASE TO TOSS' : 'HOLD: TOSS RING';
         } else if (heldDart) {
@@ -10209,6 +10835,7 @@ function animate() {
   updateBasketballPhysics(dt, t);
   updateDartsPhysics(dt);
   updateRingTossPhysics(dt);
+  updateTennisJuggle(dt, t);
   updatePeripheralVisuals(t);
   droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
   droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
