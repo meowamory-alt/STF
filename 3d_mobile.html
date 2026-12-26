@@ -63882,12 +63882,13 @@ function createBallClimbEngine(host) {      const SFX = {
         const ceilY = ar.ceilY;
 
         // 5 well-positioned guaranteed approach platforms leading smoothly into the small center entrance
+        // 4th below platform is a permanent magnet ('sticky') save point — no 'SAVE AREA' labels below arenas
         const approachSpecs = [
-          { dy: 350, cx: 165, w: 126, isSavePoint: true },  // 5th below (Next Boss spawn)
-          { dy: 280, cx: 338, w: 120, isSavePoint: false }, // 4th below
-          { dy: 210, cx: 160, w: 120, isSavePoint: false }, // 3rd below
-          { dy: 142, cx: 336, w: 120, isSavePoint: false }, // 2nd below
-          { dy: 76,  cx: WORLD_W / 2, w: 136, isSavePoint: false } // 1st below (directly lined up for center gap)
+          { dy: 350, cx: 165, w: 126, type: 'standard', isSavePoint: false }, // 5th below
+          { dy: 280, cx: 338, w: 120, type: 'sticky',   isSavePoint: true  }, // 4th below (magnet save point)
+          { dy: 210, cx: 160, w: 120, type: 'standard', isSavePoint: false }, // 3rd below
+          { dy: 142, cx: 336, w: 120, type: 'standard', isSavePoint: false }, // 2nd below
+          { dy: 76,  cx: WORLD_W / 2, w: 136, type: 'standard', isSavePoint: false } // 1st below (center gap)
         ];
         ar.approachPlats = [];
         for (let i = 0; i < approachSpecs.length; i++) {
@@ -63896,14 +63897,14 @@ function createBallClimbEngine(host) {      const SFX = {
             cx: sp.cx,
             cy: floorY + sp.dy,
             w: sp.w,
-            type: 'standard',
+            type: sp.type,
             angle: 0,
             isSavePoint: sp.isSavePoint,
-            isWindSave: true, // permanent (no 5s crumble) so approach is clean & fair
+            isWindSave: false, // no 'SAVE AREA' label on boss approach platforms
             isBossApproach: true,
             bossIdx: ar.idx
           });
-          pl.hasTimeout = false;
+          pl.hasTimeout = false; // permanent (no crumble)
           state.platforms.push(pl);
           ar.approachPlats.push(pl);
         }
@@ -64358,15 +64359,17 @@ function createBallClimbEngine(host) {      const SFX = {
         state.bossType = ar.kind;
         state.arenaCleared = false;
         state.bossClearBannerTimer = 0;
+        state.bossGraceTimer = 3.0; // 3s wait/grace period after gate seals before boss engages
         state.bossSpikes = [];
         state.phantomTrail = [];
+        if (state.ball) state.ball.invulnTimer = Math.max(state.ball.invulnTimer || 0, 3.0);
         bossHud.classList.remove('hidden');
 
         SFX.bonk();
         SFX.bank();
         state.shake = Math.max(state.shake, 10);
         spawnParticles(WORLD_W / 2, ar.floorY, ar.accent, 24, 210);
-        spawnPopup(WORLD_W / 2, ar.floorY - 46, `🔒 ${ar.name} — ENTRANCE SEALED!`, ar.accent, 15);
+        spawnPopup(WORLD_W / 2, ar.floorY - 46, `🔒 ${ar.name} — 3s GRACE! GET READY!`, ar.accent, 15);
 
         if (ar.kind === 'phantom') spawnPhantom(ar);
         else if (ar.kind === 'iron_orb') spawnIronOrb(ar);
@@ -64382,6 +64385,7 @@ function createBallClimbEngine(host) {      const SFX = {
         state.bossSpikes = [];
         state.activeBossIdx = -1;
         state.bossType = null;
+        state.bossGraceTimer = 0;
         overlayCatQa.classList.add('hidden');
         SFX.perfect();
         state.shake = 16;
@@ -64499,6 +64503,7 @@ function createBallClimbEngine(host) {      const SFX = {
         state.phantomTrail = [];
         state.arenaCleared = true;
         state.bossClearBannerTimer = 0;
+        state.bossGraceTimer = 0;
         bossHud.classList.add('hidden');
 
         // Ensure platforms exist above exit too
@@ -64531,7 +64536,7 @@ function createBallClimbEngine(host) {      const SFX = {
         b.trail = [];
 
         if (state.lives <= 0) state.lives = MAX_LIVES;
-        state.lastSavePlatId = spawnPlat.id;
+        state.lastSavePlatId = (ar.approachPlats && ar.approachPlats[1]) ? ar.approachPlats[1].id : spawnPlat.id;
         state.saveRestoreOffered = false;
         state.camY = b.y - state.ch * 0.14;
         state.mode = 'PLAYING';
@@ -67174,10 +67179,24 @@ function createBallClimbEngine(host) {      const SFX = {
         } else {
           const ar = getActiveArena();
           if (ar) {
-            if (ar.kind === 'phantom') updatePhantom(dt, ar);
-            else if (ar.kind === 'iron_orb') updateIronOrb(dt, ar);
-            else if (ar.kind === 'cat') updateCatBoss(dt, ar);
-            else if (ar.kind === 'splitter') updateSplitterBoss(dt, ar);
+            if (state.bossGraceTimer > 0) {
+              state.bossGraceTimer = Math.max(0, state.bossGraceTimer - dt);
+              b.invulnTimer = Math.max(b.invulnTimer || 0, 0.25);
+              if (bossPhaseEl) {
+                bossPhaseEl.textContent = `GET READY • ${state.bossGraceTimer.toFixed(1)}s`;
+                bossPhaseEl.style.color = '#38bdf8';
+              }
+              if (state.bossGraceTimer <= 0) {
+                SFX.bonk();
+                spawnPopup(WORLD_W / 2, ar.floorY - 90, `⚔️ ${ar.name} ENGAGES!`, ar.accent, 15);
+                syncBossHud();
+              }
+            } else {
+              if (ar.kind === 'phantom') updatePhantom(dt, ar);
+              else if (ar.kind === 'iron_orb') updateIronOrb(dt, ar);
+              else if (ar.kind === 'cat') updateCatBoss(dt, ar);
+              else if (ar.kind === 'splitter') updateSplitterBoss(dt, ar);
+            }
           }
         }
 
@@ -68156,7 +68175,7 @@ function createBallClimbEngine(host) {      const SFX = {
           ctx.beginPath();
           ctx.arc(0, -pl.hh - 2 - pulse * 9, 14 + pulse * 5, Math.PI * 1.15, Math.PI * 1.85);
           ctx.stroke();
-        } else if (pl.isWindSave) {
+        } else if (pl.isWindSave && !pl.isBossApproach) {
           const g = ctx.createLinearGradient(0, -pl.hh, 0, pl.hh);
           g.addColorStop(0, '#047857');
           g.addColorStop(1, '#064e3b');
