@@ -82531,7 +82531,7 @@ document.getElementById('game3DCanvas').replaceWith(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#060913');
-const camera = new THREE.PerspectiveCamera(68, initW / Math.max(1, initH), 0.08, 640);
+const camera = new THREE.PerspectiveCamera(68, initW / Math.max(1, initH), 0.12, 360);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
@@ -82761,49 +82761,155 @@ tubeLightG.add(tubeBulb);
 scene.add(tubeLightG);
 tagObj(tubeLightG, 'light', () => `E / Click: Room Light (${game.lightOn?'OFF':'ON'})`);
 
-// Outdoor Scenery: Full 360 Night Sky Dome, Enclosed Yard Wall around House, Bushes/Flowers/Bollards, Wide Street w/ Lamps, 11 Two-Storey Houses, Trees & Distant Big-City Silhouette
+// Outdoor Scenery: Crisp ~205° Starry Night Sky + GPU Starfield, Zero-Overlap Yard Grounds,
+// Right-to-Gate Stepping-Stone Walkway w/ Aligned Bollards, Batched/Instanced Flora/Houses/Skyline,
+// and Dynamic Bay-Window Portal × Frustum × Sill-Occlusion Culling.
 const exteriorG = new THREE.Group();
 scene.add(exteriorG);
-const cityBeacons = [];
-const yardFireflies = [];
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+
+const extCullItems = [];
+const registerExtCull = (obj, xMin, xMax, yMin, yMax, zMin, zMax, opt = {}) => {
+  extCullItems.push({
+    obj,
+    xMin, xMax, zMin, zMax, yMax,
+    box: new THREE.Box3(new THREE.Vector3(xMin, yMin, zMin), new THREE.Vector3(xMax, yMax, zMax)),
+    sillCheck: opt.sillCheck !== false,
+    fineDetail: !!opt.fineDetail,
+    isSky: !!opt.isSky
+  });
+};
 
 // Deterministic RNG so foliage/windows/skyline stay crisp and intentional every load
 let _extSeed = 4219;
 const extRand = () => { _extSeed = (_extSeed * 16807) % 2147483647; return (_extSeed - 1) / 2147483646; };
 
-// Moody night-toned outdoor materials (low emissive so outside feels genuinely dark & atmospheric, zero indoor light bleed)
-const makeExtMat = (hex, emHex = null, emInt = 0.0, rough = 0.92, metal = 0.04) =>
-  new THREE.MeshStandardMaterial({
-    color: hex,
-    emissive: emHex || hex,
-    emissiveIntensity: emHex ? emInt : 0.14,
-    roughness: rough,
-    metalness: metal
-  });
+// Shared cached MeshBasicMaterial (ZERO PBR shader overhead on mobile, moody dark night palette)
+const _extMatCache = new Map();
+const _extColTmp = new THREE.Color();
+function extShadeHex(hex, mul = 0.72) {
+  _extColTmp.set(hex);
+  _extColTmp.multiplyScalar(mul);
+  return '#' + _extColTmp.getHexString();
+}
+function makeExtMat(hex, mul = 0.72, toneMapped = true) {
+  const key = hex + '|' + mul + '|' + (toneMapped ? 1 : 0);
+  if (_extMatCache.has(key)) return _extMatCache.get(key);
+  const m = new THREE.MeshBasicMaterial({ color: extShadeHex(hex, mul), toneMapped });
+  _extMatCache.set(key, m);
+  return m;
+}
+
+// Compact geometry batcher: merges static primitives with subtle directional face shading & UVs into 1 draw call!
+function makeMergeBuilder() {
+  const pos = [];
+  const col = [];
+  const uvs = [];
+  const tmpM = new THREE.Matrix4();
+  const tmpQ = new THREE.Quaternion();
+  const tmpE = new THREE.Euler();
+  const tmpP = new THREE.Vector3();
+  const tmpS = new THREE.Vector3();
+  const nv = new THREE.Vector3();
+  const bc = new THREE.Color();
+  return {
+    add(rawGeo, hex, px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, shade = true) {
+      const geo = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
+      tmpE.set(rx, ry, rz);
+      tmpQ.setFromEuler(tmpE);
+      tmpP.set(px, py, pz);
+      tmpS.set(sx, sy, sz);
+      tmpM.compose(tmpP, tmpQ, tmpS);
+      geo.applyMatrix4(tmpM);
+      const pAttr = geo.attributes.position;
+      const nAttr = geo.attributes.normal;
+      const uAttr = geo.attributes.uv;
+      bc.set(hex);
+      const cr = bc.r, cg = bc.g, cb = bc.b;
+      for (let i = 0; i < pAttr.count; i++) {
+        pos.push(pAttr.getX(i), pAttr.getY(i), pAttr.getZ(i));
+        if (uAttr) uvs.push(uAttr.getX(i), uAttr.getY(i));
+        else uvs.push(0, 0);
+        let mul = 1.0;
+        if (shade && nAttr) {
+          nv.set(nAttr.getX(i), nAttr.getY(i), nAttr.getZ(i));
+          const ny = nv.y, nz = nv.z;
+          if (ny > 0.55) mul = 1.12;
+          else if (ny < -0.55) mul = 0.68;
+          else if (nz > 0.35) mul = 1.00;
+          else mul = 0.80;
+        }
+        col.push(cr * mul, cg * mul, cb * mul);
+      }
+      geo.dispose();
+      rawGeo.dispose();
+    },
+    build(mat) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      if (uvs.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      return new THREE.Mesh(g, mat);
+    },
+    get count() { return pos.length / 3; }
+  };
+}
+const extVColMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const extVColLitMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 const extGlowTex = makeRgbBloomTex();
+const extPoolMat = new THREE.MeshBasicMaterial({
+  map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.22,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+});
+const extLampPoolMat = new THREE.MeshBasicMaterial({
+  map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.28,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+});
+const extBollardHaloMat = new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.48,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+const extLampHaloMat = new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.78,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+const extPillarHaloMat = new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.56,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+const extSconceHaloMat = new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.36,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+// Shared low-poly pool geometries (zero duplicate allocations)
+const sharedBollardPoolGeo = new THREE.PlaneGeometry(1.65, 1.65);
+const sharedLampPoolGeo = new THREE.PlaneGeometry(7.2, 5.4);
 
-// 1. Real Full 360° Night Sky Dome (zero flat rectangle seams from ANY bay window angle!)
-const skyC = document.createElement('canvas'); skyC.width = 1024; skyC.height = 512;
+// 1. Crisp ~208° Forward Night Sky Dome (starless gradient + soft clouds) + GPU Pinpoint Starfields
+const skyC = document.createElement('canvas'); skyC.width = 512; skyC.height = 256;
 const sctx = skyC.getContext('2d');
-const sg = sctx.createLinearGradient(0, 0, 0, 512);
+const sg = sctx.createLinearGradient(0, 0, 0, 256);
 sg.addColorStop(0.00, '#010207'); // deep midnight zenith
-sg.addColorStop(0.28, '#030612'); // velvet night sky
-sg.addColorStop(0.42, '#081026'); // upper indigo
-sg.addColorStop(0.49, '#122042'); // crisp luminous blue-navy horizon behind dark city silhouettes
-sg.addColorStop(0.525,'#19284d'); // subtle urban light-pollution glow band at the horizon
-sg.addColorStop(0.58, '#070b16'); // ground fade below horizon
+sg.addColorStop(0.42, '#030613'); // velvet night sky
+sg.addColorStop(0.68, '#081128'); // upper indigo
+sg.addColorStop(0.84, '#132145'); // crisp indigo-navy behind dark city skyline
+sg.addColorStop(0.90, '#1a2b52'); // subtle urban horizon band
+sg.addColorStop(0.95, '#070b15'); // horizon ground fade
 sg.addColorStop(1.00, '#03050a');
-sctx.fillStyle = sg; sctx.fillRect(0, 0, 1024, 512);
+sctx.fillStyle = sg; sctx.fillRect(0, 0, 512, 256);
 
 // Soft subtle night wisps / clouds across upper sky
-for (let i = 0; i < 34; i++) {
-  const cx = extRand() * 1024;
-  const cy = 95 + extRand() * 145;
-  const rw = 55 + extRand() * 110;
-  const rh = 10 + extRand() * 20;
-  const cg = sctx.createRadialGradient(cx, cy, 4, cx, cy, rw);
-  cg.addColorStop(0, `rgba(26,40,74,${(0.08 + extRand() * 0.10).toFixed(3)})`);
+for (let i = 0; i < 24; i++) {
+  const cx = extRand() * 512;
+  const cy = 62 + extRand() * 135;
+  const rw = 36 + extRand() * 72;
+  const rh = 7 + extRand() * 14;
+  const cg = sctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
+  cg.addColorStop(0, `rgba(26,42,78,${(0.07 + extRand() * 0.08).toFixed(3)})`);
   cg.addColorStop(1, 'rgba(10,16,32,0)');
   sctx.save();
   sctx.translate(cx, cy);
@@ -82815,33 +82921,78 @@ for (let i = 0; i < 34; i++) {
   sctx.restore();
 }
 
-// Rich natural starfield covering the whole upper hemisphere
-for (let i = 0; i < 620; i++) {
-  const sx = extRand() * 1024;
-  const sy = Math.pow(extRand(), 0.78) * 238; // denser up high, fades smoothly toward horizon haze
-  const horizFade = Math.max(0.12, 1 - sy / 252);
-  const sz = extRand() > 0.92 ? 2.1 : (extRand() > 0.65 ? 1.4 : 1.0);
-  const al = (0.28 + extRand() * 0.72) * horizFade;
-  const tint = extRand() > 0.85 ? '205,225,255' : (extRand() > 0.8 ? '255,240,215' : '235,240,255');
-  sctx.fillStyle = `rgba(${tint},${al.toFixed(2)})`;
-  sctx.fillRect(sx, sy, sz, sz);
-}
-
 const skyTex = new THREE.CanvasTexture(skyC);
 skyTex.colorSpace = THREE.SRGBColorSpace;
+// phiStart=PI-0.24, phiLength=PI+0.48 (~208°) maps cleanly across the entire -Z bay-window view with zero edge seams!
 const skyP = new THREE.Mesh(
-  new THREE.SphereGeometry(480, 40, 24),
+  new THREE.SphereGeometry(300, 32, 16, Math.PI - 0.24, Math.PI + 0.48, 0, Math.PI * 0.56),
   new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
 );
 skyP.position.set(-1.65, 2.0, -4.0);
-scene.add(skyP);
+skyGroup.add(skyP);
 
-// High natural moon with subtle crater texture & soft cool corona halo
+// Crisp circular pinpoint star texture so GPU Points stars look razor-sharp (never blurry blobs or harsh squares)
+function makeStarDotTex() {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(8, 8, 1.0, 8, 8, 7.5);
+  gr.addColorStop(0.0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.32, 'rgba(255,255,255,0.92)');
+  gr.addColorStop(0.68, 'rgba(220,234,255,0.22)');
+  gr.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+  return t;
+}
+const starDotTex = makeStarDotTex();
+function buildStarPoints(count, radius, pxSize, baseOpacity) {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const colTmp = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const phi = (Math.PI - 0.22) + extRand() * (Math.PI + 0.44); // ~205° facing -Z
+    const elev = 0.055 + Math.pow(extRand(), 1.35) * 1.18; // denser right above horizon/skyline in window band!
+    const theta = Math.PI * 0.5 - elev;
+    const sinT = Math.sin(theta);
+    positions[i * 3]     = -1.65 - radius * Math.cos(phi) * sinT;
+    positions[i * 3 + 1] =   2.0 + radius * Math.cos(theta);
+    positions[i * 3 + 2] =  -4.0 + radius * Math.sin(phi) * sinT;
+    const hFade = Math.min(1, 0.42 + (elev - 0.05) * 2.2);
+    const br = (0.62 + extRand() * 0.38) * hFade;
+    const roll = extRand();
+    if (roll > 0.84) colTmp.setRGB(0.76 * br, 0.86 * br, 1.00 * br);
+    else if (roll > 0.72) colTmp.setRGB(1.00 * br, 0.93 * br, 0.82 * br);
+    else colTmp.setRGB(0.92 * br, 0.95 * br, 1.00 * br);
+    colors[i * 3] = colTmp.r; colors[i * 3 + 1] = colTmp.g; colors[i * 3 + 2] = colTmp.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const dprScale = Math.min(renderer.getPixelRatio ? renderer.getPixelRatio() : 1, 1.75);
+  return new THREE.Points(geo, new THREE.PointsMaterial({
+    size: pxSize * dprScale,
+    sizeAttenuation: false,
+    map: starDotTex,
+    vertexColors: true,
+    transparent: true,
+    opacity: baseOpacity,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false
+  }));
+}
+const starsDim = buildStarPoints(680, 286, 2.0, 0.90);
+const starsBright = buildStarPoints(140, 284, 3.2, 0.94);
+skyGroup.add(starsDim);
+skyGroup.add(starsBright);
+
+// High natural moon with subtle crater texture & soft cool corona halo (well inside far=360)
 function makeMoonTex() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const g = c.getContext('2d');
   g.fillStyle = '#f8f6dc'; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 20; i++) {
     g.fillStyle = `rgba(175,180,190,${(0.10 + extRand() * 0.16).toFixed(2)})`;
     g.beginPath();
     g.arc(extRand() * 128, extRand() * 128, 6 + extRand() * 16, 0, Math.PI * 2);
@@ -82849,42 +83000,44 @@ function makeMoonTex() {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+const moonG = new THREE.Group();
+moonG.position.set(-42, 58, -248);
 const moon = new THREE.Mesh(
-  new THREE.SphereGeometry(5.8, 22, 18),
+  new THREE.SphereGeometry(5.2, 20, 16),
   new THREE.MeshBasicMaterial({ map: makeMoonTex(), color: '#fef9c3', toneMapped: false })
 );
-moon.position.set(-48, 68, -295);
-exteriorG.add(moon);
+moonG.add(moon);
 const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: extGlowTex, color: '#9bb8f5', transparent: true, opacity: 0.36,
+  map: extGlowTex, color: '#9bb8f5', transparent: true, opacity: 0.34,
   blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
 }));
-moonHalo.scale.set(34, 34, 1);
-moonHalo.position.copy(moon.position);
-exteriorG.add(moonHalo);
+moonHalo.scale.set(28, 28, 1);
+moonG.add(moonHalo);
+exteriorG.add(moonG);
+registerExtCull(moonG, -58, -26, 40, 76, -264, -232, { sillCheck: false });
 
 // 2. Moody Night Ground, Lawn Grass, Plaster Wall & Asphalt Street Textures
 function makeLawnTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = '#0c1f15'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2200; i++) {
+  for (let i = 0; i < 1800; i++) {
     const x = extRand() * 256, y = extRand() * 256;
     g.fillStyle = extRand() > 0.45 ? 'rgba(22,52,33,0.48)' : 'rgba(6,16,11,0.48)';
     g.fillRect(x, y, 2, 4 + extRand() * 3);
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 6);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 5);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 function makeWallPlasterTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#2a303c'; g.fillRect(0, 0, 256, 128);
-  for (let i = 0; i < 1000; i++) {
-    const v = 32 + Math.floor(extRand() * 24);
-    g.fillStyle = `rgba(${v},${v + 4},${v + 10},0.26)`;
+  g.fillStyle = '#252b36'; g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 800; i++) {
+    const v = 28 + Math.floor(extRand() * 22);
+    g.fillStyle = `rgba(${v},${v + 4},${v + 9},0.26)`;
     g.fillRect(extRand() * 256, extRand() * 128, 3, 2);
   }
   const dg = g.createLinearGradient(0, 74, 0, 128);
@@ -82899,517 +83052,492 @@ function makeWallPlasterTex() {
 function makeAsphaltTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#0e121a'; g.fillRect(0, 0, 256, 128);
-  for (let i = 0; i < 1800; i++) {
-    const v = 12 + Math.floor(extRand() * 18);
+  g.fillStyle = '#0d1119'; g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 1400; i++) {
+    const v = 12 + Math.floor(extRand() * 16);
     g.fillStyle = `rgba(${v},${v + 3},${v + 8},0.42)`;
     g.fillRect(extRand() * 256, extRand() * 128, 2, 2);
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(22, 2);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 2);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
 const lawnMat = new THREE.MeshBasicMaterial({ map: makeLawnTex() });
-const yardSoilMat = makeExtMat('#1a1410', '#100c09', 0.25, 0.98, 0.0);
-const concreteMat = makeExtMat('#2f3644', '#161b24', 0.28, 0.92, 0.03);
-const copingMat = makeExtMat('#3d4554', '#1d222d', 0.30, 0.88, 0.04);
 const yardWallTex = makeWallPlasterTex();
 const yardWallMat = new THREE.MeshBasicMaterial({ map: yardWallTex });
 const asphaltMat = new THREE.MeshBasicMaterial({ map: makeAsphaltTex() });
-const ironGateMat = makeExtMat('#0b1019', '#05080d', 0.22, 0.45, 0.78);
-const bushMats = [
-  makeExtMat('#0d2417', '#06140c', 0.34, 0.96, 0.0),
-  makeExtMat('#12301f', '#091b11', 0.34, 0.96, 0.0),
-  makeExtMat('#0a1d13', '#05100a', 0.32, 0.97, 0.0)
-];
-const treeTrunkMat = makeExtMat('#1d1510', '#100b08', 0.25, 0.95, 0.0);
-const treeCrownMats = [
-  makeExtMat('#0b1c15', '#06100c', 0.30, 0.97, 0.0),
-  makeExtMat('#0f261b', '#07150f', 0.30, 0.97, 0.0)
-];
+const concreteHex = '#232934';
+const copingHex = '#313946';
+const yardSoilHex = '#140f0c';
+const ironGateHex = '#090e16';
+const bushHexes = ['#0c2216', '#112e1e', '#091b11'];
+const treeTrunkHex = '#1a130e';
+const treeCrownHexes = ['#0a1b14', '#0e251a'];
 const flowerColors = ['#ec4899', '#fbbf24', '#c084fc', '#e2e8f0', '#fb7185'];
-const flowerMats = flowerColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
-const yardStemMat = makeExtMat('#12301f', '#0a1c12', 0.35, 0.9, 0.0);
+const yardStemHex = '#102b1b';
 
-// Vast dark horizon ground plane beneath the entire exterior so ZERO void ever peeks out anywhere
-const deepGround = new THREE.Mesh(
-  new THREE.PlaneGeometry(760, 560),
-  new THREE.MeshBasicMaterial({ color: '#06090f' })
-);
-deepGround.rotation.x = -Math.PI / 2;
-deepGround.position.set(-1.65, -0.04, -170);
-exteriorG.add(deepGround);
+// Ground planes: STRICTLY OUTSIDE bedroom footprint (x ∈ [-5.84, 4.34], z ∈ [-4.24, 3.04]) — ZERO floor z-fighting!
+const addFlatGround = (w, d, cx, y, cz, mat) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(cx, y, cz);
+  exteriorG.add(m);
+  return m;
+};
+// Vast dark horizon ground plane beneath the entire exterior strictly behind front wall z <= -14.2
+addFlatGround(640, 295.8, -1.65, -0.06, -162.1, makeExtMat('#06090f', 1.0));
+// Wide dark neighborhood lawn behind street + flanking side yards outside yard wall (never enters house footprint!)
+addFlatGround(240, 95.8, -1.65, -0.02, -62.1, lawnMat);
+addFlatGround(108.4, 18.2, -65.8, -0.02, -5.1, lawnMat);
+addFlatGround(111.4, 18.2,  64.3, -0.02, -5.1, lawnMat);
+// Enclosed front yard & flanking house side-yard strips (starts at z = -4.25, strictly behind outer back wall z = -4.24!)
+addFlatGround(20.4, 9.95, -1.5, 0.0, -9.225, lawnMat);
+addFlatGround(5.84, 3.05, -8.78, 0.0, -2.725, lawnMat);
+addFlatGround(4.34, 3.05,  6.53, 0.0, -2.725, lawnMat);
 
-// Wide dark neighborhood lawn extending behind the street & side yards
-const outerLawn = new THREE.Mesh(new THREE.PlaneGeometry(180, 120), lawnMat);
-outerLawn.rotation.x = -Math.PI / 2;
-outerLawn.position.set(-1.65, -0.015, -52);
-exteriorG.add(outerLawn);
-
-// Front Yard Ground directly outside player's house
-const yardFloor = new THREE.Mesh(new THREE.PlaneGeometry(36, 12.2), lawnMat);
-yardFloor.rotation.x = -Math.PI / 2;
-yardFloor.position.set(-1.65, 0.0, -8.3);
-exteriorG.add(yardFloor);
-
-// Stepping-stone garden path curving gently from under the window area toward the left-side gate (x=-5.3, z=-14.2)
-const pathPts = [
-  [-1.95, -5.6], [-2.25, -6.5], [-2.65, -7.4], [-3.10, -8.3],
-  [-3.60, -9.2], [-4.12, -10.1], [-4.60, -11.0], [-4.95, -11.9],
-  [-5.18, -12.8], [-5.30, -13.6]
-];
-pathPts.forEach(([px, pz], idx) => {
-  const stone = new THREE.Mesh(new THREE.BoxGeometry(0.92 + (idx % 2) * 0.14, 0.04, 0.58), concreteMat);
-  stone.position.set(px, 0.02, pz);
-  stone.rotation.y = 0.28 + (extRand() - 0.5) * 0.12;
-  exteriorG.add(stone);
-});
-
-// Cozy low garden bollard lights along the stepping-stone path
-function addGardenBollard(x, z) {
-  const bg = new THREE.Group();
-  bg.position.set(x, 0, z);
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.42, 8), ironGateMat);
-  post.position.y = 0.21; bg.add(post);
-  const lamp = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.048, 0.048, 0.08, 8),
-    new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false })
-  );
-  lamp.position.y = 0.45; bg.add(lamp);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.035, 8), ironGateMat);
-  cap.position.y = 0.505; bg.add(cap);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.45,
-    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-  }));
-  halo.scale.set(0.95, 0.95, 1);
-  halo.position.y = 0.44; bg.add(halo);
-  const pool = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.75, 1.75),
-    new THREE.MeshBasicMaterial({
-      map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.22,
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-    })
-  );
-  pool.rotation.x = -Math.PI / 2;
-  pool.position.y = 0.025; bg.add(pool);
-  exteriorG.add(bg);
-}
-addGardenBollard(-2.75, -7.8);
-addGardenBollard(-4.05, -10.8);
-addGardenBollard(-1.55, -12.6);
-addGardenBollard( 4.10, -12.6);
-
-// Helper: layered garden bush with optional blooming flower cluster
-function addGardenBush(x, z, scale = 1.0, withFlowers = false) {
-  const bg = new THREE.Group();
-  bg.position.set(x, 0, z);
-  const clumps = [
-    [0, 0.34 * scale, 0, 0.42 * scale],
-    [-0.32 * scale, 0.25 * scale, 0.08 * scale, 0.31 * scale],
-    [ 0.34 * scale, 0.27 * scale, -0.06 * scale, 0.33 * scale],
-    [ 0.06 * scale, 0.48 * scale, -0.10 * scale, 0.28 * scale]
-  ];
-  clumps.forEach(([cx, cy, cz, r], ci) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 9, 8), bushMats[ci % bushMats.length]);
-    m.scale.set(1.08, 0.86, 0.96);
-    m.position.set(cx, cy, cz);
-    bg.add(m);
-  });
-  if (withFlowers) {
-    const fCount = 5 + Math.floor(extRand() * 4);
-    for (let f = 0; f < fCount; f++) {
-      const ang = (f / fCount) * Math.PI * 2 + extRand() * 0.6;
-      const dist = (0.14 + extRand() * 0.28) * scale;
-      const fy = (0.28 + extRand() * 0.24) * scale;
-      const fm = flowerMats[Math.floor(extRand() * flowerMats.length)];
-      const bud = new THREE.Mesh(new THREE.SphereGeometry(0.048 * scale, 7, 6), fm);
-      bud.position.set(Math.cos(ang) * dist, fy, Math.sin(ang) * dist * 0.7 + 0.14 * scale);
-      bg.add(bud);
-    }
-  }
-  exteriorG.add(bg);
-}
-
-// Garden tree helper for lush side/background silhouettes between houses
-function addNeighborhoodTree(x, z, scale = 1.0) {
-  const tg = new THREE.Group();
-  tg.position.set(x, 0, z);
-  const th = 2.6 * scale;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.26 * scale, th, 7), treeTrunkMat);
-  trunk.position.y = th * 0.5;
-  tg.add(trunk);
-  const puffs = [
-    [0, th + 1.15 * scale, 0, 1.55 * scale],
-    [-0.95 * scale, th + 0.65 * scale, 0.35 * scale, 1.15 * scale],
-    [ 0.90 * scale, th + 0.72 * scale, -0.25 * scale, 1.20 * scale],
-    [ 0.10 * scale, th + 2.05 * scale, -0.15 * scale, 1.05 * scale]
-  ];
-  puffs.forEach(([px, py, pz, r], idx) => {
-    const c = new THREE.Mesh(new THREE.SphereGeometry(r, 9, 8), treeCrownMats[idx % treeCrownMats.length]);
-    c.scale.set(1.06, 0.88, 1.0);
-    c.position.set(px, py, pz);
-    tg.add(c);
-  });
-  exteriorG.add(tg);
-}
-
-function addFlowerBed(cx, cz, w, d, count = 14) {
-  const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.18, 0.12, d + 0.18), copingMat);
-  border.position.set(cx, 0.06, cz);
-  exteriorG.add(border);
-  const soil = new THREE.Mesh(new THREE.BoxGeometry(w, 0.13, d), yardSoilMat);
-  soil.position.set(cx, 0.065, cz);
-  exteriorG.add(soil);
-  for (let i = 0; i < count; i++) {
-    const fx = cx + (extRand() - 0.5) * (w - 0.22);
-    const fz = cz + (extRand() - 0.5) * (d - 0.18);
-    const h = 0.24 + extRand() * 0.24;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, h, 5), yardStemMat);
-    stem.position.set(fx, 0.12 + h * 0.5, fz);
-    exteriorG.add(stem);
-    const fm = flowerMats[Math.floor(extRand() * flowerMats.length)];
-    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.055 + extRand() * 0.025, 7, 6), fm);
-    petal.scale.set(1.15, 0.72, 1.15);
-    petal.position.set(fx, 0.12 + h, fz);
-    exteriorG.add(petal);
-  }
-}
-
-// Bushes & flowers filling front yard & flanking both enclosing side return walls
-addGardenBush(-8.2, -13.1, 1.25, true);
-addGardenBush(-7.3, -12.6, 0.92, true);
-addGardenBush(-10.4, -12.8, 1.20, true);
-addGardenBush(-10.6, -10.2, 1.12, false);
-addGardenBush(-3.0, -13.1, 1.05, true);
-addGardenBush(-1.8, -13.2, 1.20, false);
-addGardenBush(-0.5, -13.0, 0.98, true);
-addGardenBush( 0.8, -13.2, 1.28, true);
-addGardenBush( 2.2, -12.9, 1.05, false);
-addGardenBush( 3.5, -13.1, 1.18, true);
-addGardenBush( 5.2, -13.0, 1.22, true);
-addGardenBush( 6.8, -13.1, 1.18, true);
-addGardenBush( 7.6, -11.4, 1.10, true);
-addGardenBush( 7.6, -9.4,  1.05, false);
-addGardenBush( 7.5, -7.2,  1.00, true);
-addGardenBush(-0.4, -10.8, 0.86, true);
-addGardenBush( 1.2, -10.4, 1.08, true);
-addGardenBush(-6.6, -10.4, 0.95, true);
-addGardenBush( 2.7, -11.2, 0.92, false);
-addGardenBush( 5.6, -10.2, 0.95, true);
-
-addFlowerBed(-1.1, -11.8, 2.7, 0.75, 16);
-addFlowerBed( 2.1, -11.9, 2.2, 0.70, 13);
-addFlowerBed( 5.4, -11.8, 2.0, 0.68, 12);
-addFlowerBed(-3.6, -12.1, 1.5, 0.65, 10);
-addFlowerBed(-8.1, -11.6, 1.9, 0.68, 11);
-
-// Subtle cozy fireflies drifting above the dark yard lawn & flowers
-for (let fi = 0; fi < 16; fi++) {
-  const fm = new THREE.SpriteMaterial({
-    map: extGlowTex, color: '#fde68a', transparent: true, opacity: 0.55,
-    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-  });
-  const fs = new THREE.Sprite(fm);
-  const bx = -9.5 + extRand() * 16.5;
-  const by = 0.45 + extRand() * 1.15;
-  const bz = -6.8 - extRand() * 6.5;
-  fs.position.set(bx, by, bz);
-  fs.scale.set(0.20, 0.20, 1);
-  exteriorG.add(fs);
-  yardFireflies.push({ sprite: fs, bx, by, bz, phase: extRand() * Math.PI * 2, spd: 0.7 + extRand() * 0.9 });
-}
-
-// 4. Enclosed Yard Boundary Wall SURROUNDING the House (Left side + Front w/ Gate + Right side return walls)
+// 3. Enclosed Yard Boundary Wall Coordinates (Gate stays on LEFT side of the yard wall)
 const YARD_WALL_Z = -14.2;
 const YARD_WALL_H = 1.52;
 const YARD_LEFT_X = -11.6;
 const YARD_RIGHT_X = 8.6;
-const YARD_BACK_Z = -1.2; // wraps past the sides of the player's house
+const YARD_BACK_Z = -1.2;
 const GATE_L = -6.8, GATE_R = -3.8, GATE_CX = (GATE_L + GATE_R) * 0.5, GATE_W = GATE_R - GATE_L;
 
-const addWallSegment = (x0, x1, z, h, thick = 0.24) => {
-  const len = x1 - x0;
-  const cx = (x0 + x1) * 0.5;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(len, h, thick), yardWallMat);
-  body.position.set(cx, h * 0.5, z);
-  exteriorG.add(body);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.11, thick + 0.12), copingMat);
-  cap.position.set(cx, h + 0.055, z);
-  exteriorG.add(cap);
+// Stepping-stone garden walkway: starts on the RIGHT side of the window, curves smoothly across lawn to left gate!
+const pathCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3( 1.25, 0, -4.90),
+  new THREE.Vector3( 1.55, 0, -6.55),
+  new THREE.Vector3( 0.85, 0, -8.35),
+  new THREE.Vector3(-0.95, 0, -10.05),
+  new THREE.Vector3(-3.35, 0, -11.60),
+  new THREE.Vector3(-4.85, 0, -12.68),
+  new THREE.Vector3(-5.30, 0, -13.65)
+], false, 'centripetal');
+
+const pathMB = makeMergeBuilder();
+const STONE_N = 14;
+for (let i = 0; i < STONE_N; i++) {
+  const u = i / (STONE_N - 1);
+  const pt = pathCurve.getPointAt(u);
+  const tn = pathCurve.getTangentAt(u);
+  const yaw = Math.atan2(tn.x, tn.z);
+  const sw = 0.94 + (i % 2) * 0.10;
+  pathMB.add(new THREE.BoxGeometry(sw, 0.044, 0.54), concreteHex, pt.x, 0.022, pt.z, 0, yaw, 0);
+}
+// Clean threshold landing slab right inside the gate opening connecting seamlessly to the near sidewalk
+pathMB.add(new THREE.BoxGeometry(2.65, 0.046, 0.68), concreteHex, GATE_CX, 0.023, -13.94);
+const pathMesh = pathMB.build(extVColMat);
+exteriorG.add(pathMesh);
+registerExtCull(pathMesh, -6.7, 2.2, 0, 0.08, -14.25, -4.55, { sillCheck: true });
+
+// Batched garden bollard lights: exact mathematical placement along path & flowerbed borders,
+// grouped into path/bed sectors (cuts 36 draw calls down to ~6 meshes + tiny halos, sill-occluded!)
+const pathBollardCoords = [];
+const bedBollardCoords = [];
+const addBollardBatch = (coords) => {
+  if (!coords.length) return;
+  const grp = new THREE.Group();
+  const ironMB = makeMergeBuilder();
+  const bulbMB = makeMergeBuilder();
+  const poolInst = new THREE.InstancedMesh(sharedBollardPoolGeo, extPoolMat, coords.length);
+  let xMin = 1e9, xMax = -1e9, zMin = 1e9, zMax = -1e9;
+  coords.forEach(([x, z, poolY], i) => {
+    xMin = Math.min(xMin, x - 0.85); xMax = Math.max(xMax, x + 0.85);
+    zMin = Math.min(zMin, z - 0.85); zMax = Math.max(zMax, z + 0.85);
+    ironMB.add(new THREE.CylinderGeometry(0.042, 0.052, 0.42, 8), ironGateHex, x, 0.21, z);
+    ironMB.add(new THREE.CylinderGeometry(0.068, 0.058, 0.035, 8), ironGateHex, x, 0.505, z);
+    bulbMB.add(new THREE.CylinderGeometry(0.048, 0.048, 0.08, 8), '#fde68a', x, 0.45, z, 0, 0, 0, 1, 1, 1, false);
+    _instQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    _instP.set(x, poolY, z); _instS.set(1, 1, 1);
+    _instM.compose(_instP, _instQ, _instS);
+    poolInst.setMatrixAt(i, _instM);
+    const halo = new THREE.Sprite(extBollardHaloMat);
+    halo.scale.set(0.95, 0.95, 1);
+    halo.position.set(x, 0.44, z);
+    grp.add(halo);
+  });
+  _instQ.identity();
+  poolInst.instanceMatrix.needsUpdate = true;
+  grp.add(ironMB.build(extVColMat));
+  grp.add(bulbMB.build(extVColLitMat));
+  grp.add(poolInst);
+  exteriorG.add(grp);
+  registerExtCull(grp, xMin, xMax, 0, 0.95, zMin, zMax, { sillCheck: true });
 };
-const addSideWallSegment = (x, z0, z1, h, thick = 0.24) => {
-  const len = Math.abs(z1 - z0);
-  const cz = (z0 + z1) * 0.5;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(thick, h, len), yardWallMat);
-  body.position.set(x, h * 0.5, cz);
-  exteriorG.add(body);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(thick + 0.12, 0.11, len + 0.06), copingMat);
-  cap.position.set(x, h + 0.055, cz);
-  exteriorG.add(cap);
+// Alternating walkway bollards positioned strictly along the unit perpendicular normal (0.72m from centerline)
+[0.14, 0.32, 0.50, 0.68, 0.85].forEach((u, idx) => {
+  const pt = pathCurve.getPointAt(u);
+  const tn = pathCurve.getTangentAt(u);
+  const len = Math.hypot(tn.x, tn.z) || 1;
+  const nx = -tn.z / len, nz = tn.x / len;
+  const side = (idx % 2 === 0) ? 1 : -1;
+  pathBollardCoords.push([pt.x + nx * side * 0.72, pt.z + nz * side * 0.72, 0.047]);
+});
+
+// Flowerbeds framing the lawn & right walkway curve (zero overlap with stepping stones)
+const flowerBedSpecs = [
+  { cx: -8.5, cz: -12.0, w: 2.2, d: 0.72, count: 12, light: 'fr' },
+  { cx: -1.6, cz: -12.9, w: 2.6, d: 0.70, count: 15, light: 'fc' },
+  { cx:  2.2, cz: -12.7, w: 2.4, d: 0.70, count: 14, light: 'fc' },
+  { cx:  5.6, cz: -12.5, w: 2.1, d: 0.68, count: 12, light: null },
+  { cx:  3.5, cz:  -8.0, w: 1.9, d: 0.72, count: 11, light: 'fl' }
+];
+const sharedPetalGeo = new THREE.SphereGeometry(0.056, 6, 5);
+const _instM = new THREE.Matrix4();
+const _instQ = new THREE.Quaternion();
+const _instP = new THREE.Vector3();
+const _instS = new THREE.Vector3();
+const _instC = new THREE.Color();
+
+flowerBedSpecs.forEach(({ cx, cz, w, d, count, light }) => {
+  const bedG = new THREE.Group();
+  const mb = makeMergeBuilder();
+  mb.add(new THREE.BoxGeometry(w + 0.18, 0.12, d + 0.18), copingHex, cx, 0.06, cz);
+  mb.add(new THREE.BoxGeometry(w, 0.13, d), yardSoilHex, cx, 0.065, cz);
+  const petals = new THREE.InstancedMesh(sharedPetalGeo, new THREE.MeshBasicMaterial(), count);
+  for (let i = 0; i < count; i++) {
+    const fx = cx + (extRand() - 0.5) * (w - 0.22);
+    const fz = cz + (extRand() - 0.5) * (d - 0.18);
+    const h = 0.24 + extRand() * 0.22;
+    mb.add(new THREE.CylinderGeometry(0.014, 0.019, h, 5), yardStemHex, fx, 0.12 + h * 0.5, fz, 0, 0, 0, 1, 1, 1, false);
+    const ps = 0.92 + extRand() * 0.45;
+    _instP.set(fx, 0.12 + h, fz);
+    _instS.set(ps * 1.15, ps * 0.72, ps * 1.15);
+    _instM.compose(_instP, _instQ, _instS);
+    petals.setMatrixAt(i, _instM);
+    _instC.set(flowerColors[Math.floor(extRand() * flowerColors.length)]);
+    petals.setColorAt(i, _instC);
+  }
+  petals.instanceMatrix.needsUpdate = true;
+  if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+  bedG.add(mb.build(extVColMat));
+  bedG.add(petals);
+  exteriorG.add(bedG);
+  registerExtCull(bedG, cx - w * 0.5 - 0.2, cx + w * 0.5 + 0.2, 0, 0.65, cz - d * 0.5 - 0.2, cz + d * 0.5 + 0.2, { sillCheck: true, fineDetail: true });
+
+  // Place accent bollards mathematically flush beside the flowerbed coping border!
+  if (light === 'fc') {
+    bedBollardCoords.push([cx, cz + d * 0.5 + 0.20, 0.018]);
+  } else if (light === 'fr') {
+    bedBollardCoords.push([cx + w * 0.5 + 0.20, cz + d * 0.5 + 0.10, 0.018]);
+  } else if (light === 'fl') {
+    bedBollardCoords.push([cx - w * 0.5 - 0.20, cz + d * 0.5 + 0.10, 0.018]);
+  }
+});
+const allBollardSpecs = [...pathBollardCoords, ...bedBollardCoords];
+addBollardBatch(pathBollardCoords);
+addBollardBatch(bedBollardCoords);
+
+// Instanced bushes grouped into 3 horizontal yard sectors (2 draw calls per visible sector!)
+const bushSpecs = [
+  [-10.5, -12.8, 1.18, true], [-10.6, -10.0, 1.12, false], [-10.4, -7.2, 1.02, true], [-8.8, -13.3, 1.02, true],
+  [-7.25, -13.3, 0.85, true], [ -6.8, -10.2, 0.92, true],  [ -5.1, -9.1, 0.90, true], [ 0.35, -13.1, 0.92, true],
+  [ 3.95, -13.1, 0.88, true], [ 7.45, -13.0, 1.10, true],  [  7.6, -10.8, 1.06, true], [ 7.6, -8.8, 1.02, false],
+  [  7.5,  -6.8, 0.98, true], [  2.6, -10.6, 0.96, true],  [  5.4, -10.2, 0.95, true], [ 5.5, -6.4, 0.92, true],
+  [  3.6, -6.2,  0.86, true], [ -1.8,  -8.2, 0.78, false], [  0.2, -11.4, 0.82, true], [-8.6, -10.1, 0.92, true]
+];
+const sharedBushGeo = new THREE.SphereGeometry(1, 8, 7);
+const sharedBudGeo = new THREE.SphereGeometry(1, 6, 5);
+function buildBushSector(list) {
+  if (!list.length) return;
+  const clumpsData = [];
+  const budsData = [];
+  let xMin = 1e9, xMax = -1e9, zMin = 1e9, zMax = -1e9, yMax = 0.6;
+  list.forEach(([x, z, sc, withFlowers]) => {
+    xMin = Math.min(xMin, x - 0.8 * sc); xMax = Math.max(xMax, x + 0.8 * sc);
+    zMin = Math.min(zMin, z - 0.6 * sc); zMax = Math.max(zMax, z + 0.6 * sc);
+    yMax = Math.max(yMax, 0.82 * sc);
+    [
+      [0, 0.34 * sc, 0, 0.42 * sc],
+      [-0.32 * sc, 0.25 * sc, 0.08 * sc, 0.31 * sc],
+      [ 0.34 * sc, 0.27 * sc, -0.06 * sc, 0.33 * sc],
+      [ 0.06 * sc, 0.48 * sc, -0.10 * sc, 0.28 * sc]
+    ].forEach(([cx, cy, cz, r], ci) => clumpsData.push([x + cx, cy, z + cz, r, bushHexes[ci % bushHexes.length]]));
+    if (withFlowers) {
+      const fCount = 5 + Math.floor(extRand() * 3);
+      for (let f = 0; f < fCount; f++) {
+        const ang = (f / fCount) * Math.PI * 2 + extRand() * 0.6;
+        const dist = (0.14 + extRand() * 0.28) * sc;
+        const fy = (0.28 + extRand() * 0.24) * sc;
+        budsData.push([
+          x + Math.cos(ang) * dist, fy, z + Math.sin(ang) * dist * 0.7 + 0.14 * sc,
+          0.048 * sc, flowerColors[Math.floor(extRand() * flowerColors.length)]
+        ]);
+      }
+    }
+  });
+  const sg = new THREE.Group();
+  const cInst = new THREE.InstancedMesh(sharedBushGeo, new THREE.MeshBasicMaterial(), clumpsData.length);
+  clumpsData.forEach(([px, py, pz, r, hex], i) => {
+    _instP.set(px, py, pz); _instS.set(r * 1.08, r * 0.86, r * 0.96);
+    _instM.compose(_instP, _instQ, _instS); cInst.setMatrixAt(i, _instM);
+    _instC.set(hex); cInst.setColorAt(i, _instC);
+  });
+  cInst.instanceMatrix.needsUpdate = true; if (cInst.instanceColor) cInst.instanceColor.needsUpdate = true;
+  sg.add(cInst);
+  if (budsData.length) {
+    const bInst = new THREE.InstancedMesh(sharedBudGeo, new THREE.MeshBasicMaterial(), budsData.length);
+    budsData.forEach(([px, py, pz, r, hex], i) => {
+      _instP.set(px, py, pz); _instS.set(r, r, r);
+      _instM.compose(_instP, _instQ, _instS); bInst.setMatrixAt(i, _instM);
+      _instC.set(hex); bInst.setColorAt(i, _instC);
+    });
+    bInst.instanceMatrix.needsUpdate = true; if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
+    sg.add(bInst);
+  }
+  exteriorG.add(sg);
+  registerExtCull(sg, xMin, xMax, 0, yMax, zMin, zMax, { sillCheck: true });
+}
+buildBushSector(bushSpecs.filter(b => b[0] < -4.5));
+buildBushSector(bushSpecs.filter(b => b[0] >= -4.5 && b[0] <= 2.5));
+buildBushSector(bushSpecs.filter(b => b[0] > 2.5));
+
+// Subtle cozy fireflies as 1 SINGLE GPU Points draw call (animates only when visible & near window!)
+const FF_COUNT = 12;
+const ffPosArr = new Float32Array(FF_COUNT * 3);
+const ffColArr = new Float32Array(FF_COUNT * 3);
+const yardFireflies = [];
+for (let fi = 0; fi < FF_COUNT; fi++) {
+  const bx = -9.2 + extRand() * 16.0;
+  const by = 0.45 + extRand() * 1.15;
+  const bz = -6.8 - extRand() * 6.4;
+  ffPosArr[fi * 3] = bx; ffPosArr[fi * 3 + 1] = by; ffPosArr[fi * 3 + 2] = bz;
+  ffColArr[fi * 3] = 0.99; ffColArr[fi * 3 + 1] = 0.90; ffColArr[fi * 3 + 2] = 0.54;
+  yardFireflies.push({ bx, by, bz, phase: extRand() * Math.PI * 2, spd: 0.7 + extRand() * 0.9 });
+}
+const ffGeo = new THREE.BufferGeometry();
+ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPosArr, 3));
+ffGeo.setAttribute('color', new THREE.BufferAttribute(ffColArr, 3));
+const ffPoints = new THREE.Points(ffGeo, new THREE.PointsMaterial({
+  size: 11 * Math.min(renderer.getPixelRatio ? renderer.getPixelRatio() : 1, 1.5),
+  sizeAttenuation: false,
+  map: extGlowTex,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.75,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  toneMapped: false
+}));
+exteriorG.add(ffPoints);
+registerExtCull(ffPoints, -9.8, 7.6, 0.2, 2.0, -13.6, -6.4, { sillCheck: true, fineDetail: true });
+
+// 4. Enclosed Yard Walls & Left Wrought-Iron Double Gate (merged into minimal draw calls)
+const wallBodyMB = makeMergeBuilder();
+const wallTrimMB = makeMergeBuilder();
+const lanternPositions = [];
+const addPlasterWall = (x0, x1, z, h, thick = 0.24) => {
+  const len = x1 - x0, cx = (x0 + x1) * 0.5;
+  wallBodyMB.add(new THREE.BoxGeometry(len, h, thick), '#ffffff', cx, h * 0.5, z, 0, 0, 0, 1, 1, 1, false);
+  wallTrimMB.add(new THREE.BoxGeometry(len + 0.06, 0.11, thick + 0.12), copingHex, cx, h + 0.055, z);
 };
-const addWallPillar = (x, z, h = 1.72, w = 0.38, withLantern = false) => {
-  const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), yardWallMat);
-  p.position.set(x, h * 0.5, z);
-  exteriorG.add(p);
-  const c1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.10, 0.09, w + 0.10), copingMat);
-  c1.position.set(x, h + 0.045, z);
-  exteriorG.add(c1);
-  const c2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 0.07, w * 0.72), copingMat);
-  c2.position.set(x, h + 0.12, z);
-  exteriorG.add(c2);
+const addSidePlasterWall = (x, z0, z1, h, thick = 0.24) => {
+  const len = Math.abs(z1 - z0), cz = (z0 + z1) * 0.5;
+  wallBodyMB.add(new THREE.BoxGeometry(thick, h, len), '#ffffff', x, h * 0.5, cz, 0, 0, 0, 1, 1, 1, false);
+  wallTrimMB.add(new THREE.BoxGeometry(thick + 0.12, 0.11, len + 0.06), copingHex, x, h + 0.055, cz);
+};
+const addYardPillar = (x, z, h = 1.72, w = 0.38, withLantern = false) => {
+  wallBodyMB.add(new THREE.BoxGeometry(w, h, w), '#ffffff', x, h * 0.5, z, 0, 0, 0, 1, 1, 1, false);
+  wallTrimMB.add(new THREE.BoxGeometry(w + 0.10, 0.09, w + 0.10), copingHex, x, h + 0.045, z);
+  wallTrimMB.add(new THREE.BoxGeometry(w * 0.72, 0.07, w * 0.72), copingHex, x, h + 0.12, z);
   if (withLantern) {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.10, 8), ironGateMat);
-    base.position.set(x, h + 0.20, z);
-    exteriorG.add(base);
-    const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 12, 10),
-      new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false })
-    );
-    globe.position.set(x, h + 0.34, z);
-    exteriorG.add(globe);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.58,
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-    }));
-    halo.scale.set(1.45, 1.45, 1);
-    halo.position.copy(globe.position);
-    exteriorG.add(halo);
+    wallTrimMB.add(new THREE.CylinderGeometry(0.09, 0.11, 0.10, 8), ironGateHex, x, h + 0.20, z);
+    lanternPositions.push([x, h + 0.34, z]);
   }
 };
-
-// Front wall segments left & right of gate opening, terminating cleanly at corner pillars
-addWallSegment(YARD_LEFT_X, GATE_L, YARD_WALL_Z, YARD_WALL_H);
-addWallSegment(GATE_R, YARD_RIGHT_X, YARD_WALL_Z, YARD_WALL_H);
-// Side return walls enclosing the house on both left & right!
-addSideWallSegment(YARD_LEFT_X,  YARD_WALL_Z, YARD_BACK_Z, YARD_WALL_H);
-addSideWallSegment(YARD_RIGHT_X, YARD_WALL_Z, YARD_BACK_Z, YARD_WALL_H);
-
-// Front pillars + sturdy corner pillars w/ subtle warm corner lanterns
-[-9.4, -0.5, 2.7, 5.7].forEach(px => addWallPillar(px, YARD_WALL_Z, YARD_WALL_H + 0.18, 0.38));
-addWallPillar(YARD_LEFT_X,  YARD_WALL_Z, YARD_WALL_H + 0.28, 0.46, true);
-addWallPillar(YARD_RIGHT_X, YARD_WALL_Z, YARD_WALL_H + 0.28, 0.46, true);
-// Side wall pillars along both return walls
+addPlasterWall(YARD_LEFT_X, GATE_L, YARD_WALL_Z, YARD_WALL_H);
+addPlasterWall(GATE_R, YARD_RIGHT_X, YARD_WALL_Z, YARD_WALL_H);
+addSidePlasterWall(YARD_LEFT_X, YARD_WALL_Z, YARD_BACK_Z, YARD_WALL_H);
+addSidePlasterWall(YARD_RIGHT_X, YARD_WALL_Z, YARD_BACK_Z, YARD_WALL_H);
+[-9.4, -0.5, 2.7, 5.7].forEach(px => addYardPillar(px, YARD_WALL_Z, YARD_WALL_H + 0.18, 0.38));
+addYardPillar(YARD_LEFT_X, YARD_WALL_Z, YARD_WALL_H + 0.28, 0.46, true);
+addYardPillar(YARD_RIGHT_X, YARD_WALL_Z, YARD_WALL_H + 0.28, 0.46, true);
 [-10.8, -7.4, -4.0].forEach(pz => {
-  addWallPillar(YARD_LEFT_X,  pz, YARD_WALL_H + 0.18, 0.38);
-  addWallPillar(YARD_RIGHT_X, pz, YARD_WALL_H + 0.18, 0.38);
+  addYardPillar(YARD_LEFT_X, pz, YARD_WALL_H + 0.18, 0.38);
+  addYardPillar(YARD_RIGHT_X, pz, YARD_WALL_H + 0.18, 0.38);
 });
-// Twin taller gate pillars with warm glowing pillar lanterns
-addWallPillar(GATE_L, YARD_WALL_Z, 2.04, 0.48, true);
-addWallPillar(GATE_R, YARD_WALL_Z, 2.04, 0.48, true);
+addYardPillar(GATE_L, YARD_WALL_Z, 2.04, 0.48, true);
+addYardPillar(GATE_R, YARD_WALL_Z, 2.04, 0.48, true);
 
-// Detailed wrought-iron double-leaf gate
-const gateG = new THREE.Group();
-gateG.position.set(GATE_CX, 0, YARD_WALL_Z);
+const yardWallMesh = wallBodyMB.build(yardWallMat);
+const yardTrimMesh = wallTrimMB.build(extVColMat);
+exteriorG.add(yardWallMesh);
+exteriorG.add(yardTrimMesh);
+const lanternMB = makeMergeBuilder();
+lanternPositions.forEach(([lx, ly, lz]) => {
+  lanternMB.add(new THREE.SphereGeometry(0.11, 10, 8), '#fde68a', lx, ly, lz, 0, 0, 0, 1, 1, 1, false);
+  const halo = new THREE.Sprite(extPillarHaloMat);
+  halo.scale.set(1.45, 1.45, 1); halo.position.set(lx, ly, lz); exteriorG.add(halo);
+});
+exteriorG.add(lanternMB.build(extVColLitMat));
+
+// Detailed wrought-iron double-leaf gate merged into 1 single draw call!
+const gateMB = makeMergeBuilder();
 const leafW = GATE_W * 0.5 - 0.04;
 [-1, 1].forEach(side => {
   const lx = side * (leafW * 0.5 + 0.02);
-  const sOut = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.72, 0.06), ironGateMat);
-  sOut.position.set(side * (GATE_W * 0.5 - 0.04), 0.90, 0); gateG.add(sOut);
-  const sIn = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.82, 0.06), ironGateMat);
-  sIn.position.set(side * 0.035, 0.95, 0); gateG.add(sIn);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.04, 0.42, 0.03), ironGateMat);
-  plate.position.set(lx, 0.25, 0); gateG.add(plate);
-  [0.06, 0.48, 1.05, 1.66].forEach(ry => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.045, 0.048), ironGateMat);
-    rail.position.set(lx, ry, 0); gateG.add(rail);
-  });
-  const picketCount = 6;
-  for (let p = 0; p < picketCount; p++) {
-    const frac = (p + 0.5) / picketCount;
+  gateMB.add(new THREE.BoxGeometry(0.055, 1.72, 0.06), ironGateHex, side * (GATE_W * 0.5 - 0.04), 0.90, 0);
+  gateMB.add(new THREE.BoxGeometry(0.055, 1.82, 0.06), ironGateHex, side * 0.035, 0.95, 0);
+  gateMB.add(new THREE.BoxGeometry(leafW - 0.04, 0.42, 0.03), ironGateHex, lx, 0.25, 0);
+  [0.06, 0.48, 1.05, 1.66].forEach(ry => gateMB.add(new THREE.BoxGeometry(leafW, 0.045, 0.048), ironGateHex, lx, ry, 0));
+  for (let p = 0; p < 6; p++) {
+    const frac = (p + 0.5) / 6;
     const px = side * (0.06 + frac * (leafW - 0.12));
     const archH = 1.66 + (1 - frac) * 0.22;
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.028, archH - 0.08, 0.028), ironGateMat);
-    bar.position.set(px, archH * 0.5, 0); gateG.add(bar);
-    const spear = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.11, 4), ironGateMat);
-    spear.position.set(px, archH + 0.04, 0); gateG.add(spear);
+    gateMB.add(new THREE.BoxGeometry(0.028, archH - 0.08, 0.028), ironGateHex, px, archH * 0.5, 0);
+    gateMB.add(new THREE.ConeGeometry(0.032, 0.11, 4), ironGateHex, px, archH + 0.04, 0);
   }
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.09), copingMat);
-  handle.position.set(side * 0.11, 0.96, 0.04); gateG.add(handle);
+  gateMB.add(new THREE.BoxGeometry(0.04, 0.18, 0.09), copingHex, side * 0.11, 0.96, 0.04);
 });
-exteriorG.add(gateG);
+const gateMesh = gateMB.build(extVColMat);
+gateMesh.position.set(GATE_CX, 0, YARD_WALL_Z);
+exteriorG.add(gateMesh);
+registerExtCull(gateMesh, GATE_L - 0.2, GATE_R + 0.2, 0, 2.0, YARD_WALL_Z - 0.2, YARD_WALL_Z + 0.2, { sillCheck: false });
 
-// 5. Mini Street Spanning Very Wide Across Every Window Angle (x = -75 .. +75)
-const nearSidewalk = new THREE.Mesh(new THREE.BoxGeometry(150, 0.12, 1.8), concreteMat);
+// 5. Mini Street Spanning Wide (-75 .. +75) with 1 InstancedMesh for road dashes + batched far wall
+const nearSidewalk = new THREE.Mesh(new THREE.BoxGeometry(150, 0.12, 1.8), makeExtMat(concreteHex, 1.0));
 nearSidewalk.position.set(-1.65, 0.06, -15.1);
 exteriorG.add(nearSidewalk);
-
 const streetRoad = new THREE.Mesh(new THREE.PlaneGeometry(150, 6.8), asphaltMat);
 streetRoad.rotation.x = -Math.PI / 2;
 streetRoad.position.set(-1.65, 0.01, -19.4);
 exteriorG.add(streetRoad);
-
-const dashMat = new THREE.MeshBasicMaterial({ color: '#475569' });
-for (let dx = -70; dx <= 68; dx += 3.4) {
-  const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.14), dashMat);
-  dash.rotation.x = -Math.PI / 2;
-  dash.position.set(dx, 0.022, -19.4);
-  exteriorG.add(dash);
-}
-
-const farSidewalk = new THREE.Mesh(new THREE.BoxGeometry(150, 0.12, 1.8), concreteMat);
+const dashXs = [];
+for (let dx = -70; dx <= 68; dx += 3.4) dashXs.push(dx);
+const dashInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.55, 0.14), new THREE.MeshBasicMaterial({ color: '#475569' }), dashXs.length);
+dashXs.forEach((dx, i) => {
+  _instQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  _instP.set(dx, 0.022, -19.4);
+  _instS.set(1, 1, 1);
+  _instM.compose(_instP, _instQ, _instS);
+  dashInst.setMatrixAt(i, _instM);
+});
+dashInst.instanceMatrix.needsUpdate = true;
+_instQ.identity();
+exteriorG.add(dashInst);
+const farSidewalk = new THREE.Mesh(new THREE.BoxGeometry(150, 0.12, 1.8), makeExtMat(concreteHex, 1.0));
 farSidewalk.position.set(-1.65, 0.06, -23.7);
 exteriorG.add(farSidewalk);
 
-// Road-side boundary wall across the street spanning super wide (-75 .. +75)
+// Far street-side boundary wall split into 3 sectors for portal culling
 const FAR_WALL_Z = -24.6;
-addWallSegment(-75.0, 75.0, FAR_WALL_Z, 1.72, 0.26);
-for (let px = -72; px <= 72; px += 4.8) {
-  addWallPillar(px, FAR_WALL_Z, 1.92, 0.42);
-}
-
-// 6. Street Lamps (warm amber glow popping beautifully against the dark street)
-function addStreetLamp(x, z, armDirZ = 1) {
-  const lg = new THREE.Group();
-  lg.position.set(x, 0.12, z);
-  const poleH = 4.65;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.45, 10), ironGateMat);
-  base.position.y = 0.225; lg.add(base);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, poleH, 10), ironGateMat);
-  pole.position.y = poleH * 0.5; lg.add(pole);
-  const armCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, poleH - 0.15, 0),
-    new THREE.Vector3(0, poleH + 0.45, armDirZ * 0.35),
-    new THREE.Vector3(0, poleH + 0.42, armDirZ * 1.15)
-  ]);
-  lg.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 12, 0.036, 7, false), ironGateMat));
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.56), ironGateMat);
-  hood.position.set(0, poleH + 0.41, armDirZ * 1.28); lg.add(hood);
-  const bulb = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 0.05, 0.36),
-    new THREE.MeshBasicMaterial({ color: '#fef08a', toneMapped: false })
-  );
-  bulb.position.set(0, poleH + 0.36, armDirZ * 1.28); lg.add(bulb);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: extGlowTex, color: '#fbbf24', transparent: true, opacity: 0.78,
-    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-  }));
-  halo.scale.set(3.2, 3.2, 1);
-  halo.position.set(0, poleH + 0.24, armDirZ * 1.28); lg.add(halo);
-  const pool = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.6, 5.8),
-    new THREE.MeshBasicMaterial({
-      map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.30,
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-    })
-  );
-  pool.rotation.x = -Math.PI / 2;
-  pool.position.set(0, -0.09, armDirZ * 1.55); lg.add(pool);
-  exteriorG.add(lg);
-}
-
-addStreetLamp(-22.5, -15.3, -1);
-addStreetLamp(-10.2, -15.3, -1);
-addStreetLamp(  0.6, -15.3, -1);
-addStreetLamp( 13.8, -15.3, -1);
-addStreetLamp( 26.5, -15.3, -1);
-addStreetLamp(-16.0, -23.3,  1);
-addStreetLamp( -5.4, -23.3,  1);
-addStreetLamp(  6.8, -23.3,  1);
-addStreetLamp( 19.6, -23.3,  1);
-addStreetLamp( 32.0, -23.3,  1);
-
-// 7. 11 Properly Modeled 2-Storey Houses Spanning Wide (-48 .. +48) — zero blank spots through left OR right angled bay panes!
-const houseWinWarm = new THREE.MeshBasicMaterial({ color: '#fbbf24', toneMapped: false });
-const houseWinSoft = new THREE.MeshBasicMaterial({ color: '#fdba74', toneMapped: false });
-const houseWinCool = new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false });
-const houseWinDark = makeExtMat('#060911', '#03050a', 0.12, 0.35, 0.25);
-
-function addHouseWindow(parent, x, y, z, w, h, litKind = 0) {
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.12), ironGateMat);
-  frame.position.set(x, y, z); parent.add(frame);
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.08, 0.22), copingMat);
-  sill.position.set(x, y - h * 0.5 - 0.06, z + 0.06); parent.add(sill);
-  const paneMat = litKind === 1 ? houseWinWarm : (litKind === 2 ? houseWinSoft : (litKind === 3 ? houseWinCool : houseWinDark));
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paneMat);
-  pane.position.set(x, y, z + 0.065); parent.add(pane);
-  const mv = new THREE.Mesh(new THREE.BoxGeometry(0.045, h, 0.03), ironGateMat);
-  mv.position.set(x, y, z + 0.075); parent.add(mv);
-  const mh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.03), ironGateMat);
-  mh.position.set(x, y + h * 0.06, z + 0.075); parent.add(mh);
-  if (litKind > 0) {
-    const wg = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: extGlowTex, color: litKind === 3 ? '#0ea5e9' : '#f59e0b',
-      transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-    }));
-    wg.scale.set(w * 2.3, h * 2.1, 1);
-    wg.position.set(x, y, z + 0.16); parent.add(wg);
+[[-75, -24], [-24, 24], [24, 75]].forEach(([x0, x1]) => {
+  const wG = new THREE.Group();
+  const wb = makeMergeBuilder(), wt = makeMergeBuilder();
+  const len = x1 - x0, cx = (x0 + x1) * 0.5;
+  wb.add(new THREE.BoxGeometry(len, 1.72, 0.26), '#ffffff', cx, 0.86, FAR_WALL_Z, 0, 0, 0, 1, 1, 1, false);
+  wt.add(new THREE.BoxGeometry(len + 0.06, 0.11, 0.38), copingHex, cx, 1.775, FAR_WALL_Z);
+  for (let px = -72; px <= 72; px += 4.8) {
+    if (px < x0 || px >= x1) continue;
+    wb.add(new THREE.BoxGeometry(0.42, 1.92, 0.42), '#ffffff', px, 0.96, FAR_WALL_Z, 0, 0, 0, 1, 1, 1, false);
+    wt.add(new THREE.BoxGeometry(0.52, 0.09, 0.52), copingHex, px, 1.965, FAR_WALL_Z);
+    wt.add(new THREE.BoxGeometry(0.30, 0.07, 0.30), copingHex, px, 2.04, FAR_WALL_Z);
   }
-}
+  wG.add(wb.build(yardWallMat));
+  wG.add(wt.build(extVColMat));
+  exteriorG.add(wG);
+  registerExtCull(wG, x0, x1, 0, 2.2, FAR_WALL_Z - 0.3, FAR_WALL_Z + 0.3, { sillCheck: false });
+});
 
+// 6. Street Lamps batched into 3 sectors (cuts 30 meshes down to 9 meshes while keeping portal culling!)
+const streetLampSpecs = [
+  [-22.5, -15.3, -1], [-10.2, -15.3, -1], [0.6, -15.3, -1], [13.8, -15.3, -1], [26.5, -15.3, -1],
+  [-16.0, -23.3,  1], [ -5.4, -23.3,  1], [6.8, -23.3,  1], [19.6, -23.3,  1], [32.0, -23.3,  1]
+];
+const buildLampSector = (list) => {
+  if (!list.length) return;
+  const sg = new THREE.Group();
+  const poleMB = makeMergeBuilder();
+  const bulbMB = makeMergeBuilder();
+  const poolInst = new THREE.InstancedMesh(sharedLampPoolGeo, extLampPoolMat, list.length);
+  const poleH = 4.65;
+  let xMin = 1e9, xMax = -1e9, zMin = 1e9, zMax = -1e9;
+  list.forEach(([x, z, armDirZ], i) => {
+    xMin = Math.min(xMin, x - 3.6); xMax = Math.max(xMax, x + 3.6);
+    zMin = Math.min(zMin, z - 4.0); zMax = Math.max(zMax, z + 4.0);
+    poleMB.add(new THREE.CylinderGeometry(0.11, 0.14, 0.45, 9), ironGateHex, x, 0.12 + 0.225, z);
+    poleMB.add(new THREE.CylinderGeometry(0.055, 0.085, poleH, 9), ironGateHex, x, 0.12 + poleH * 0.5, z);
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, 0.12 + poleH - 0.15, z),
+      new THREE.Vector3(x, 0.12 + poleH + 0.45, z + armDirZ * 0.35),
+      new THREE.Vector3(x, 0.12 + poleH + 0.42, z + armDirZ * 1.15)
+    ]);
+    poleMB.add(new THREE.TubeGeometry(armCurve, 10, 0.036, 6, false), ironGateHex);
+    poleMB.add(new THREE.BoxGeometry(0.32, 0.09, 0.56), ironGateHex, x, 0.12 + poleH + 0.41, z + armDirZ * 1.28);
+    bulbMB.add(new THREE.BoxGeometry(0.22, 0.05, 0.36), '#fef08a', x, 0.12 + poleH + 0.36, z + armDirZ * 1.28, 0, 0, 0, 1, 1, 1, false);
+    _instQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    _instP.set(x, 0.03, z + armDirZ * 1.55); _instS.set(1, 1, 1);
+    _instM.compose(_instP, _instQ, _instS);
+    poolInst.setMatrixAt(i, _instM);
+    const halo = new THREE.Sprite(extLampHaloMat);
+    halo.scale.set(3.2, 3.2, 1);
+    halo.position.set(x, 0.12 + poleH + 0.24, z + armDirZ * 1.28); sg.add(halo);
+  });
+  _instQ.identity();
+  poolInst.instanceMatrix.needsUpdate = true;
+  sg.add(poleMB.build(extVColMat));
+  sg.add(bulbMB.build(extVColLitMat));
+  sg.add(poolInst);
+  exteriorG.add(sg);
+  registerExtCull(sg, xMin, xMax, 0, poleH + 2.2, zMin, zMax, { sillCheck: false });
+};
+buildLampSector(streetLampSpecs.filter(l => l[0] < -9));
+buildLampSector(streetLampSpecs.filter(l => l[0] >= -9 && l[0] <= 10));
+buildLampSector(streetLampSpecs.filter(l => l[0] > 10));
+
+// 7. 11 Detailed 2-Storey Houses (was ~38 draw calls EACH -> now 2-3 draw calls EACH via vertex-color batching!)
+const houseWinColors = ['#060911', '#fbbf24', '#fdba74', '#38bdf8'];
 function addTwoStoreyHouse(opts) {
   const { x, z, w, h1 = 3.25, h2 = 3.15, d = 6.2, wallHex, trimHex, roofHex, roofType = 'flat', balconySide = 0, wins = [0, 1, 0, 2] } = opts;
   const hg = new THREE.Group();
   hg.position.set(x, 0, z);
   const hTotal = h1 + h2;
-  const wMat = makeExtMat(wallHex, wallHex, 0.15, 0.92, 0.03);
-  const tMat = makeExtMat(trimHex, trimHex, 0.15, 0.88, 0.04);
-  const rMat = makeExtMat(roofHex, roofHex, 0.10, 0.90, 0.05);
+  const wc = extShadeHex(wallHex, 0.72);
+  const tc = extShadeHex(trimHex, 0.76);
+  const rc = extShadeHex(roofHex, 0.74);
+  const sMB = makeMergeBuilder();
+  const lMB = makeMergeBuilder();
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(w, hTotal, d), wMat);
-  body.position.set(0, hTotal * 0.5, 0);
-  hg.add(body);
+  const addWin = (wx, wy, wz, ww, wh, litKind = 0) => {
+    sMB.add(new THREE.BoxGeometry(ww + 0.14, wh + 0.14, 0.12), ironGateHex, wx, wy, wz);
+    sMB.add(new THREE.BoxGeometry(ww + 0.24, 0.08, 0.22), copingHex, wx, wy - wh * 0.5 - 0.06, wz + 0.06);
+    if (litKind > 0) lMB.add(new THREE.PlaneGeometry(ww, wh), houseWinColors[litKind], wx, wy, wz + 0.065, 0, 0, 0, 1, 1, 1, false);
+    else sMB.add(new THREE.PlaneGeometry(ww, wh), houseWinColors[0], wx, wy, wz + 0.065, 0, 0, 0, 1, 1, 1, false);
+    sMB.add(new THREE.BoxGeometry(0.045, wh, 0.03), ironGateHex, wx, wy, wz + 0.075);
+    sMB.add(new THREE.BoxGeometry(ww, 0.04, 0.03), ironGateHex, wx, wy + wh * 0.06, wz + 0.075);
+  };
 
-  const divSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.24, d + 0.24), tMat);
-  divSlab.position.set(0, h1, 0);
-  hg.add(divSlab);
-
-  [-w * 0.5 + 0.12, w * 0.5 - 0.12].forEach(px => {
-    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, hTotal, 0.16), tMat);
-    pil.position.set(px, hTotal * 0.5, d * 0.5 + 0.06);
-    hg.add(pil);
-  });
+  sMB.add(new THREE.BoxGeometry(w, hTotal, d), wc, 0, hTotal * 0.5, 0);
+  sMB.add(new THREE.BoxGeometry(w + 0.28, 0.24, d + 0.24), tc, 0, h1, 0);
+  sMB.add(new THREE.BoxGeometry(0.28, hTotal, 0.16), tc, -w * 0.5 + 0.12, hTotal * 0.5, d * 0.5 + 0.06);
+  sMB.add(new THREE.BoxGeometry(0.28, hTotal, 0.16), tc,  w * 0.5 - 0.12, hTotal * 0.5, d * 0.5 + 0.06);
 
   const bx = balconySide * (w * 0.22);
   const bw = w * 0.44;
   const bz = d * 0.5 + 0.52;
-  const balFloor = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.16, 1.05), tMat);
-  balFloor.position.set(bx, h1 + 0.02, bz);
-  hg.add(balFloor);
-  const balRail = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.10, 0.10), ironGateMat);
-  balRail.position.set(bx, h1 + 0.96, bz + 0.46);
-  hg.add(balRail);
+  sMB.add(new THREE.BoxGeometry(bw, 0.16, 1.05), tc, bx, h1 + 0.02, bz);
+  sMB.add(new THREE.BoxGeometry(bw, 0.10, 0.10), ironGateHex, bx, h1 + 0.96, bz + 0.46);
   for (let ri = 0; ri < 7; ri++) {
     const rx = bx - bw * 0.46 + (ri / 6) * (bw * 0.92);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.88, 0.04), ironGateMat);
-    post.position.set(rx, h1 + 0.52, bz + 0.46);
-    hg.add(post);
+    sMB.add(new THREE.BoxGeometry(0.04, 0.88, 0.04), ironGateHex, rx, h1 + 0.52, bz + 0.46);
   }
-  const balDoor = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.05, 0.08), ironGateMat);
-  balDoor.position.set(bx, h1 + 1.12, d * 0.5 + 0.04);
-  hg.add(balDoor);
-  const bdGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.88), wins[1] > 0 ? houseWinSoft : houseWinDark);
-  bdGlass.position.set(bx, h1 + 1.12, d * 0.5 + 0.09);
-  hg.add(bdGlass);
-  const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: '#fde68a', toneMapped: false }));
-  sconce.position.set(bx + bw * 0.28, h1 + 2.38, d * 0.5 + 0.24);
-  hg.add(sconce);
-  const sHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: extGlowTex, color: '#f59e0b', transparent: true, opacity: 0.42,
-    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-  }));
-  sHalo.scale.set(1.7, 1.7, 1);
-  sHalo.position.copy(sconce.position);
-  hg.add(sHalo);
+  sMB.add(new THREE.BoxGeometry(1.18, 2.05, 0.08), ironGateHex, bx, h1 + 1.12, d * 0.5 + 0.04);
+  if (wins[1] > 0) lMB.add(new THREE.PlaneGeometry(1.02, 1.88), houseWinColors[2], bx, h1 + 1.12, d * 0.5 + 0.09, 0, 0, 0, 1, 1, 1, false);
+  else sMB.add(new THREE.PlaneGeometry(1.02, 1.88), houseWinColors[0], bx, h1 + 1.12, d * 0.5 + 0.09, 0, 0, 0, 1, 1, 1, false);
+  lMB.add(new THREE.SphereGeometry(0.09, 7, 6), '#fde68a', bx + bw * 0.28, h1 + 2.38, d * 0.5 + 0.24, 0, 0, 0, 1, 1, 1, false);
 
   const otherX = -balconySide * (w * 0.25) || w * 0.28;
-  addHouseWindow(hg, otherX, h1 + 1.55, d * 0.5 + 0.05, 1.32, 1.18, wins[2] || 0);
-  if (balconySide === 0) {
-    addHouseWindow(hg, -w * 0.32, h1 + 1.55, d * 0.5 + 0.05, 1.12, 1.12, wins[0] || 0);
-  }
-  addHouseWindow(hg, -w * 0.25, 2.32, d * 0.5 + 0.05, 1.24, 0.92, wins[3] || 0);
-  addHouseWindow(hg,  w * 0.25, 2.32, d * 0.5 + 0.05, 1.24, 0.92, wins[0] || 0);
+  addWin(otherX, h1 + 1.55, d * 0.5 + 0.05, 1.32, 1.18, wins[2] || 0);
+  if (balconySide === 0) addWin(-w * 0.32, h1 + 1.55, d * 0.5 + 0.05, 1.12, 1.12, wins[0] || 0);
+  addWin(-w * 0.25, 2.32, d * 0.5 + 0.05, 1.24, 0.92, wins[3] || 0);
+  addWin( w * 0.25, 2.32, d * 0.5 + 0.05, 1.24, 0.92, wins[0] || 0);
+  sMB.add(new THREE.BoxGeometry(0.68, 0.46, 0.28), copingHex, w * 0.36, h1 + 0.85, d * 0.5 + 0.14);
 
-  const acBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.28), copingMat);
-  acBox.position.set(w * 0.36, h1 + 0.85, d * 0.5 + 0.14);
-  hg.add(acBox);
-
+  let topY = hTotal + 1.9;
   if (roofType === 'pitched') {
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(w + 0.65, 0.20, d + 0.65), tMat);
-    eave.position.set(0, hTotal + 0.10, 0);
-    hg.add(eave);
+    sMB.add(new THREE.BoxGeometry(w + 0.65, 0.20, d + 0.65), tc, 0, hTotal + 0.10, 0);
     const roofSh = new THREE.Shape();
     roofSh.moveTo(-(w * 0.5 + 0.36), 0);
     roofSh.lineTo(0, 1.65);
@@ -83417,28 +83545,25 @@ function addTwoStoreyHouse(opts) {
     roofSh.closePath();
     const rGeo = new THREE.ExtrudeGeometry(roofSh, { depth: d + 0.55, bevelEnabled: false });
     rGeo.translate(0, 0, -(d * 0.5 + 0.275));
-    const roofMesh = new THREE.Mesh(rGeo, rMat);
-    roofMesh.position.y = hTotal + 0.18;
-    hg.add(roofMesh);
+    sMB.add(rGeo, rc, 0, hTotal + 0.18, 0);
+    topY = hTotal + 1.95;
   } else {
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.42, 0.22, d + 0.42), tMat);
-    cornice.position.set(0, hTotal + 0.11, 0);
-    hg.add(cornice);
-    const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.72, 0.22), wMat);
-    parapet.position.set(0, hTotal + 0.54, d * 0.5 - 0.06);
-    hg.add(parapet);
-    const bulk = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, 1.85, 2.2), tMat);
-    bulk.position.set(-w * 0.18, hTotal + 0.92, -0.4);
-    hg.add(bulk);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.15, 12), makeExtMat('#121826', '#090d16', 0.12));
-    tank.position.set(w * 0.24, hTotal + 0.85, -0.2);
-    hg.add(tank);
+    sMB.add(new THREE.BoxGeometry(w + 0.42, 0.22, d + 0.42), tc, 0, hTotal + 0.11, 0);
+    sMB.add(new THREE.BoxGeometry(w + 0.08, 0.72, 0.22), wc, 0, hTotal + 0.54, d * 0.5 - 0.06);
+    sMB.add(new THREE.BoxGeometry(w * 0.34, 1.85, 2.2), tc, -w * 0.18, hTotal + 0.92, -0.4);
+    sMB.add(new THREE.CylinderGeometry(0.55, 0.55, 1.15, 10), '#101622', w * 0.24, hTotal + 0.85, -0.2);
   }
 
+  hg.add(sMB.build(extVColMat));
+  if (lMB.count > 0) hg.add(lMB.build(extVColLitMat));
+  const sHalo = new THREE.Sprite(extSconceHaloMat);
+  sHalo.scale.set(1.7, 1.7, 1);
+  sHalo.position.set(bx + bw * 0.28, h1 + 2.38, d * 0.5 + 0.24);
+  hg.add(sHalo);
   exteriorG.add(hg);
+  registerExtCull(hg, x - w * 0.5 - 0.6, x + w * 0.5 + 0.6, 0, topY, z - d * 0.5 - 0.6, z + d * 0.5 + 1.4, { sillCheck: false });
 }
-
-const houseSpecs = [
+[
   { x: -45.6, z: -29.8, w: 7.4, h1: 3.10, h2: 3.05, wallHex: '#333b49', trimHex: '#465061', roofHex: '#181e2c', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
   { x: -36.8, z: -29.2, w: 7.6, h1: 3.30, h2: 3.15, wallHex: '#47362e', trimHex: '#5c493e', roofHex: '#241714', roofType: 'pitched', balconySide: -1, wins: [1, 0, 0, 1] },
   { x: -28.0, z: -30.1, w: 7.8, h1: 3.20, h2: 3.15, wallHex: '#36403c', trimHex: '#495651', roofHex: '#182022', roofType: 'flat',    balconySide:  0, wins: [0, 2, 1, 0] },
@@ -83450,86 +83575,240 @@ const houseSpecs = [
   { x:  25.0, z: -29.3, w: 7.8, h1: 3.30, h2: 3.10, wallHex: '#463732', trimHex: '#5d4b44', roofHex: '#221818', roofType: 'pitched', balconySide: -1, wins: [1, 0, 2, 0] },
   { x:  33.8, z: -29.9, w: 7.5, h1: 3.15, h2: 3.15, wallHex: '#313a46', trimHex: '#465161', roofHex: '#171d29', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
   { x:  42.8, z: -29.4, w: 7.8, h1: 3.25, h2: 3.10, wallHex: '#3a423e', trimHex: '#505b56', roofHex: '#1a2024', roofType: 'pitched', balconySide:  0, wins: [2, 0, 1, 0] }
-];
-houseSpecs.forEach(addTwoStoreyHouse);
+].forEach(addTwoStoreyHouse);
 
-// Neighborhood trees peeking outside both enclosing yard side walls & nestled between houses (eliminates gaps!)
-[
+// Instanced neighborhood trees split into 3 sectors (2 draw calls per visible sector!)
+const treeSpecs = [
   [-14.8, -11.5, 1.35], [-13.6, -16.8, 1.15], [11.2, -10.8, 1.30], [12.0, -6.4, 1.15],
   [10.8, -16.8, 1.10],  [-23.6, -28.0, 1.35], [-14.8, -28.4, 1.25], [-5.9, -28.2, 1.20],
   [ 3.1, -28.2, 1.30],  [ 12.0, -28.4, 1.22], [ 20.6, -28.0, 1.32], [ 29.4, -28.2, 1.25],
   [ 38.4, -28.4, 1.35], [-32.4, -28.2, 1.30]
-].forEach(([tx, tz, sc]) => addNeighborhoodTree(tx, tz, sc));
+];
+const sharedTrunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1.0, 7);
+const sharedCrownGeo = new THREE.SphereGeometry(1, 8, 7);
+function buildTreeSector(list) {
+  if (!list.length) return;
+  const tg = new THREE.Group();
+  const trunkInst = new THREE.InstancedMesh(sharedTrunkGeo, makeExtMat(treeTrunkHex, 1.0), list.length);
+  const puffInst = new THREE.InstancedMesh(sharedCrownGeo, new THREE.MeshBasicMaterial(), list.length * 4);
+  let xMin = 1e9, xMax = -1e9, zMin = 1e9, zMax = -1e9, yMax = 5;
+  let pi = 0;
+  list.forEach(([x, z, sc], ti) => {
+    const th = 2.6 * sc;
+    xMin = Math.min(xMin, x - 2.3 * sc); xMax = Math.max(xMax, x + 2.3 * sc);
+    zMin = Math.min(zMin, z - 2.1 * sc); zMax = Math.max(zMax, z + 2.1 * sc);
+    yMax = Math.max(yMax, th + 3.2 * sc);
+    _instP.set(x, th * 0.5, z); _instS.set(sc, th, sc);
+    _instM.compose(_instP, _instQ, _instS); trunkInst.setMatrixAt(ti, _instM);
+    [
+      [0, th + 1.15 * sc, 0, 1.55 * sc],
+      [-0.95 * sc, th + 0.65 * sc, 0.35 * sc, 1.15 * sc],
+      [ 0.90 * sc, th + 0.72 * sc, -0.25 * sc, 1.20 * sc],
+      [ 0.10 * sc, th + 2.05 * sc, -0.15 * sc, 1.05 * sc]
+    ].forEach(([px, py, pz, r], idx) => {
+      _instP.set(x + px, py, z + pz); _instS.set(r * 1.06, r * 0.88, r);
+      _instM.compose(_instP, _instQ, _instS); puffInst.setMatrixAt(pi, _instM);
+      _instC.set(treeCrownHexes[idx % treeCrownHexes.length]); puffInst.setColorAt(pi, _instC);
+      pi++;
+    });
+  });
+  trunkInst.instanceMatrix.needsUpdate = true;
+  puffInst.instanceMatrix.needsUpdate = true;
+  if (puffInst.instanceColor) puffInst.instanceColor.needsUpdate = true;
+  tg.add(trunkInst); tg.add(puffInst);
+  exteriorG.add(tg);
+  registerExtCull(tg, xMin, xMax, 0, yMax, zMin, zMax, { sillCheck: false });
+}
+buildTreeSector(treeSpecs.filter(t => t[0] < -10));
+buildTreeSector(treeSpecs.filter(t => t[0] >= -10 && t[0] <= 12));
+buildTreeSector(treeSpecs.filter(t => t[0] > 12));
 
-// 8. Distant, Bigger, True Dark Big-City Skyline Silhouette (z = -225 .. -295)
-// Darker than the glowing indigo horizon sky dome behind it so it reads unmistakably as a faraway silhouette!
-const cityFarMatA = new THREE.MeshBasicMaterial({ color: '#040813' }); // closer giant skyline row
-const cityFarMatB = new THREE.MeshBasicMaterial({ color: '#070e20' }); // farther atmospheric skyline row
-const cityWinWarm = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
-const cityWinCool = new THREE.MeshBasicMaterial({ color: '#60a5fa' });
-const beaconMatBase = new THREE.MeshBasicMaterial({ color: '#ef4444', toneMapped: false });
-
-function addSkyscraperSilhouette(bx, bz, bw, bh, mat, style = 0) {
-  const sg = new THREE.Group();
-  sg.position.set(bx, 0, bz);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 4.5), mat);
-  body.position.y = bh * 0.5;
-  sg.add(body);
+// 8. Distant Curved Big-City Skyline Silhouette (2 concentric arcs r=194/232 < camera.far=360!)
+// 5 angular sectors × (solid + tiny window quads) = ~6-9 draw calls total instead of ~1,500!
+const SKY_OX = -1.65, SKY_OZ = -4.0;
+const citySectorMBs = Array.from({ length: 5 }, () => ({
+  s: makeMergeBuilder(),
+  w: makeMergeBuilder(),
+  xMin: 1e9, xMax: -1e9, zMin: 1e9, zMax: -1e9, yMax: 0
+}));
+const beaconEntries = [];
+const addCityTowerToArc = (ang, dist, bw, bh, bodyHex, style) => {
+  const sec = Math.max(0, Math.min(4, Math.floor(((ang + 1.33) / 2.66) * 5)));
+  const bkt = citySectorMBs[sec];
+  const bx = SKY_OX + Math.sin(ang) * dist;
+  const bz = SKY_OZ - Math.cos(ang) * dist;
+  const rotY = -ang; // faces straight back toward the bay window!
+  bkt.xMin = Math.min(bkt.xMin, bx - bw * 0.7); bkt.xMax = Math.max(bkt.xMax, bx + bw * 0.7);
+  bkt.zMin = Math.min(bkt.zMin, bz - bw * 0.7); bkt.zMax = Math.max(bkt.zMax, bz + bw * 0.7);
+  bkt.s.add(new THREE.BoxGeometry(bw, bh, 4.5), bodyHex, bx, bh * 0.5, bz, 0, rotY, 0, 1, 1, 1, false);
   let topY = bh;
   if (style === 1) {
-    // Tall stepped setback crown
-    const t1 = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.68, bh * 0.17, 3.6), mat);
-    t1.position.y = bh + bh * 0.085; sg.add(t1);
-    const t2 = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.36, bh * 0.14, 2.8), mat);
-    t2.position.y = bh + bh * 0.24; sg.add(t2);
+    bkt.s.add(new THREE.BoxGeometry(bw * 0.68, bh * 0.17, 3.6), bodyHex, bx, bh + bh * 0.085, bz, 0, rotY, 0, 1, 1, 1, false);
+    bkt.s.add(new THREE.BoxGeometry(bw * 0.36, bh * 0.14, 2.8), bodyHex, bx, bh + bh * 0.24, bz, 0, rotY, 0, 1, 1, 1, false);
     topY = bh * 1.31;
   } else if (style === 2) {
-    // Needle spire supertall
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.62, bh * 0.10, 3.4), mat);
-    collar.position.y = bh + bh * 0.05; sg.add(collar);
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.9, bh * 0.28, 6), mat);
-    spire.position.y = bh + bh * 0.24; sg.add(spire);
+    bkt.s.add(new THREE.BoxGeometry(bw * 0.62, bh * 0.10, 3.4), bodyHex, bx, bh + bh * 0.05, bz, 0, rotY, 0, 1, 1, 1, false);
+    bkt.s.add(new THREE.CylinderGeometry(0.25, 0.9, bh * 0.28, 6), bodyHex, bx, bh + bh * 0.24, bz, 0, rotY, 0, 1, 1, 1, false);
     topY = bh * 1.38;
   } else if (style === 3) {
-    // Slanted/tiered mechanical crown
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.80, 5.8, 3.6), mat);
-    crown.position.y = bh + 2.9; sg.add(crown);
+    bkt.s.add(new THREE.BoxGeometry(bw * 0.80, 5.8, 3.6), bodyHex, bx, bh + 2.9, bz, 0, rotY, 0, 1, 1, 1, false);
     topY = bh + 5.8;
   }
-  // Very sparse, tiny distant city window dots so scale reads as miles away
-  for (let wy = 18; wy < bh - 3; wy += 4.8) {
-    for (let wx = -bw * 0.38; wx <= bw * 0.38; wx += 3.0) {
-      if (extRand() > 0.80) {
-        const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.88), extRand() > 0.32 ? cityWinWarm : cityWinCool);
-        dot.position.set(wx, wy, 2.30);
-        sg.add(dot);
+  bkt.yMax = Math.max(bkt.yMax, topY + 2);
+  const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+  const nz = 2.40;
+  for (let wy = 18; wy < bh - 3; wy += 5.2) {
+    for (let wx = -bw * 0.36; wx <= bw * 0.36; wx += 3.2) {
+      if (extRand() > 0.78) {
+        const px = bx + wx * cosR + nz * sinR;
+        const pz = bz - wx * sinR + nz * cosR;
+        bkt.w.add(new THREE.PlaneGeometry(0.72, 0.92), extRand() > 0.32 ? '#f59e0b' : '#60a5fa', px, wy, pz, 0, rotY, 0, 1, 1, 1, false);
       }
     }
   }
-  // Blinking red aviation warning beacons on tall towers
-  if (topY > 64) {
-    const bm = beaconMatBase.clone();
-    const bDot = new THREE.Mesh(new THREE.SphereGeometry(0.58, 8, 8), bm);
-    bDot.position.set(0, topY + 0.9, 0);
-    sg.add(bDot);
-    cityBeacons.push({ mat: bm, phase: extRand() * Math.PI * 2 });
+  if (topY > 60) {
+    beaconEntries.push({ x: bx, y: topY + 0.9, z: bz, phase: extRand() * Math.PI * 2 });
   }
+};
+for (let i = 0; i < 25; i++) {
+  const ang = -1.30 + (i / 24) * 2.60 + (extRand() - 0.5) * 0.03;
+  const bw = 17 + extRand() * 12;
+  const bh = 44 + extRand() * 44 + (Math.abs(ang) < 0.52 ? 18 : 0);
+  addCityTowerToArc(ang, 228 + extRand() * 14, bw, bh, '#070e20', i % 4);
+}
+for (let i = 0; i < 24; i++) {
+  const ang = -1.28 + (i / 23) * 2.56 + (extRand() - 0.5) * 0.03;
+  const bw = 15 + extRand() * 10;
+  const bh = 36 + extRand() * 34 + (Math.abs(ang) < 0.45 ? 14 : 0);
+  addCityTowerToArc(ang, 190 + extRand() * 14, bw, bh, '#040813', (i + 2) % 4);
+}
+citySectorMBs.forEach(bkt => {
+  if (bkt.s.count === 0) return;
+  const sg = new THREE.Group();
+  sg.add(bkt.s.build(extVColMat));
+  if (bkt.w.count > 0) sg.add(bkt.w.build(extVColLitMat));
   exteriorG.add(sg);
+  registerExtCull(sg, bkt.xMin, bkt.xMax, 0, bkt.yMax, bkt.zMin, bkt.zMax, { sillCheck: false });
+});
+
+// Single InstancedMesh for ALL blinking red aviation warning beacons (1 draw call!)
+const cityBeaconInst = beaconEntries.length
+  ? new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 7, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), beaconEntries.length)
+  : null;
+const _beaconOnCol = new THREE.Color('#ef4444');
+const _beaconOffCol = new THREE.Color('#2a0707');
+if (cityBeaconInst) {
+  beaconEntries.forEach((b, i) => {
+    _instP.set(b.x, b.y, b.z); _instS.set(1, 1, 1);
+    _instM.compose(_instP, _instQ, _instS);
+    cityBeaconInst.setMatrixAt(i, _instM);
+    cityBeaconInst.setColorAt(i, _beaconOnCol);
+  });
+  cityBeaconInst.instanceMatrix.needsUpdate = true;
+  if (cityBeaconInst.instanceColor) cityBeaconInst.instanceColor.needsUpdate = true;
+  exteriorG.add(cityBeaconInst);
 }
 
-// Back hazy skyscraper horizon row spanning massively wide (-280 .. +280)
-for (let x = -270, idx = 0; x <= 270; x += 24, idx++) {
-  const bw = 18 + (extRand() * 14);
-  const bh = 46 + (extRand() * 48) + (Math.abs(x) < 110 ? 18 : 0);
-  const st = idx % 4;
-  addSkyscraperSilhouette(x + (extRand() - 0.5) * 6, -278 - extRand() * 20, bw, bh, cityFarMatB, st);
-}
-// Closer darker downtown skyscraper row (-245 .. +245)
-for (let x = -240, idx = 0; x <= 240; x += 22, idx++) {
-  const bw = 16 + (extRand() * 12);
-  const bh = 38 + (extRand() * 38) + (Math.abs(x) < 90 ? 14 : 0);
-  const st = (idx + 2) % 4;
-  addSkyscraperSilhouette(x + (extRand() - 0.5) * 5, -222 - extRand() * 18, bw, bh, cityFarMatA, st);
+// 9. Bay-Window Portal × Frustum × Sill-Occlusion Culling (0 exterior draw calls when facing away!)
+const _extProjScreen = new THREE.Matrix4();
+const _extFrustum = new THREE.Frustum();
+const _extWinBox = new THREE.Box3(new THREE.Vector3(-3.06, 1.02, -5.02), new THREE.Vector3(-0.24, 2.76, -3.96));
+const _extBeaconColTmp = new THREE.Color();
+function updateExteriorCulling(t, cloudDim) {
+  camera.updateMatrixWorld();
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  _extProjScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _extFrustum.setFromProjectionMatrix(_extProjScreen);
+
+  const winInView = _extFrustum.intersectsBox(_extWinBox);
+  if (!winInView) {
+    exteriorG.visible = false;
+    skyGroup.visible = false;
+    return;
+  }
+  exteriorG.visible = true;
+  skyGroup.visible = true;
+
+  // Sky cloud dimming + gentle crisp star shimmer (only runs when looking out window!)
+  skyP.material.color.setScalar(1 - cloudDim * 0.55);
+  const starVis = Math.max(0.08, 1 - cloudDim * 0.85);
+  starsDim.material.opacity = 0.90 * starVis;
+  starsBright.material.opacity = (0.86 + 0.12 * Math.sin(t * 2.1)) * starVis;
+
+  const camX = camera.position.x, camY = camera.position.y, camZ = camera.position.z;
+  const distToWin = Math.hypot(camX - (-1.65), camZ - (-4.00));
+  const fineNear = distToWin < 5.8;
+
+  // Horizontal window-portal ray slopes through wall cutout x ∈ [-3.08, -0.22] at z = -4.00
+  const usePortal = camZ > -3.90;
+  const dzW = Math.max(0.14, camZ - (-4.00));
+  const sWinL = (-3.08 - camX) / dzW;
+  const sWinR = (-0.22 - camX) / dzW;
+  // Sill occlusion ray grazing bottom of bay ledge (y = 1.05 at z = -4.00 and y = 1.09 at z = -4.96)
+  const useSill = camY > 1.09 && camZ > -4.90;
+  const sillDen = Math.max(0.20, camZ - (-4.96));
+  const sillSlope = (1.05 - camY) / sillDen;
+
+  for (let i = 0; i < extCullItems.length; i++) {
+    const it = extCullItems[i];
+    if (it.fineDetail && !fineNear) {
+      it.obj.visible = false;
+      continue;
+    }
+    if (!_extFrustum.intersectsBox(it.box)) {
+      it.obj.visible = false;
+      continue;
+    }
+    if (usePortal) {
+      const dNear = Math.max(0.1, camZ - it.zMax);
+      const dFar  = Math.max(0.1, camZ - it.zMin);
+      const pMin = Math.min(camX + sWinL * dNear, camX + sWinL * dFar) - 1.4;
+      const pMax = Math.max(camX + sWinR * dNear, camX + sWinR * dFar) + 1.4;
+      if (it.xMax < pMin || it.xMin > pMax) {
+        it.obj.visible = false;
+        continue;
+      }
+    }
+    if (useSill && it.sillCheck) {
+      const sY = camY + sillSlope * (camZ - it.zMin) - 0.35;
+      if (it.yMax < sY) {
+        it.obj.visible = false;
+        continue;
+      }
+    }
+    it.obj.visible = true;
+  }
+
+  // Update blinking aviation beacons (1 instanced buffer upload only when visible)
+  if (cityBeaconInst) {
+    let anyChange = false;
+    for (let i = 0; i < beaconEntries.length; i++) {
+      const on = Math.sin(t * 2.0 + beaconEntries[i].phase) > 0.28;
+      const col = on ? _beaconOnCol : _beaconOffCol;
+      cityBeaconInst.getColorAt(i, _extBeaconColTmp);
+      if (_extBeaconColTmp.r !== col.r) {
+        cityBeaconInst.setColorAt(i, col);
+        anyChange = true;
+      }
+    }
+    if (anyChange && cityBeaconInst.instanceColor) cityBeaconInst.instanceColor.needsUpdate = true;
+  }
+
+  // Update drifting fireflies only when firefly Points mesh is actually visible
+  if (ffPoints.visible) {
+    const arr = ffGeo.attributes.position.array;
+    const carr = ffGeo.attributes.color.array;
+    for (let i = 0; i < yardFireflies.length; i++) {
+      const ff = yardFireflies[i];
+      arr[i * 3]     = ff.bx + Math.sin(t * ff.spd + ff.phase) * 0.22;
+      arr[i * 3 + 1] = ff.by + Math.cos(t * (ff.spd * 0.85) + ff.phase) * 0.14;
+      arr[i * 3 + 2] = ff.bz + Math.sin(t * (ff.spd * 0.6) + ff.phase * 1.4) * 0.18;
+      const glow = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * (ff.spd * 1.8) + ff.phase));
+      carr[i * 3] = 0.99 * glow; carr[i * 3 + 1] = 0.88 * glow; carr[i * 3 + 2] = 0.45 * glow;
+    }
+    ffGeo.attributes.position.needsUpdate = true;
+    ffGeo.attributes.color.needsUpdate = true;
+  }
 }
 
 const RAIN_N = 160; const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(RAIN_N*6);
@@ -91960,25 +92239,7 @@ function animate() {
   swToggles.forEach(sw => { sw.material.color.set(swCol); sw.material.emissive.set(swCol); });
   updateAcDisplays();
   const cloudDim = weatherState.cloudCover || 0;
-  skyP.material.color.setScalar(1 - cloudDim * 0.55);
-  if (typeof cityBeacons !== 'undefined' && cityBeacons.length) {
-    for (let i = 0; i < cityBeacons.length; i++) {
-      const cb = cityBeacons[i];
-      const on = Math.sin(t * 2.0 + cb.phase) > 0.28;
-      cb.mat.color.setHex(on ? 0xef4444 : 0x2a0707);
-    }
-  }
-  if (typeof yardFireflies !== 'undefined' && yardFireflies.length) {
-    for (let i = 0; i < yardFireflies.length; i++) {
-      const ff = yardFireflies[i];
-      ff.sprite.position.set(
-        ff.bx + Math.sin(t * ff.spd + ff.phase) * 0.22,
-        ff.by + Math.cos(t * (ff.spd * 0.85) + ff.phase) * 0.14,
-        ff.bz + Math.sin(t * (ff.spd * 0.6) + ff.phase * 1.4) * 0.18
-      );
-      ff.sprite.material.opacity = 0.22 + 0.44 * (0.5 + 0.5 * Math.sin(t * (ff.spd * 1.8) + ff.phase));
-    }
-  }
+  updateExteriorCulling(t, cloudDim);
   moonLight.intensity = 6.2 * (1 - cloudDim * 0.85);
   puddle.visible = game.weather.rainPuddle > 0.02;
   puddle.scale.set(0.15 + game.weather.rainPuddle*1.05, 0.12 + game.weather.rainPuddle*0.72, 1);
