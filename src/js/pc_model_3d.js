@@ -211,6 +211,8 @@ function createShowcasePC(THREE, opts = {}) {
   const darkAnodizedMat = new THREE.MeshStandardMaterial({ color: '#161b24', metalness: 0.68, roughness: 0.32 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: '#10141a', roughness: 0.85, metalness: 0.05 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.9, roughness: 0.2 });
+  const screwSlotMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+  const phillipsScrewBatches = new Map();
 
   function addBox(w, h, d, mat, x, y, z, parent, cast = true, recv = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -222,16 +224,52 @@ function createShowcasePC(THREE, opts = {}) {
   }
 
   function addPhillipsScrew(x, y, z, parent, radius = 0.015, depth = 0.010) {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 14), silverMetalMat);
-    head.rotation.x = Math.PI / 2;
-    g.add(head);
-    const slotMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
-    addBox(radius * 1.25, radius * 0.26, 0.004, slotMat, 0, 0, depth / 2 + 0.001, g, false, false);
-    addBox(radius * 0.26, radius * 1.25, 0.004, slotMat, 0, 0, depth / 2 + 0.001, g, false, false);
-    parent.add(g);
-    return g;
+    let parentBatches = phillipsScrewBatches.get(parent);
+    if (!parentBatches) {
+      parentBatches = new Map();
+      phillipsScrewBatches.set(parent, parentBatches);
+    }
+    const key = `${radius}:${depth}`;
+    let batch = parentBatches.get(key);
+    if (!batch) {
+      batch = { parent, radius, depth, positions: [] };
+      parentBatches.set(key, batch);
+    }
+    batch.positions.push([x, y, z]);
+  }
+
+  function flushPhillipsScrews() {
+    for (const parentBatches of phillipsScrewBatches.values()) {
+      for (const { parent, radius, depth, positions } of parentBatches.values()) {
+        const headGeometry = new THREE.CylinderGeometry(radius, radius, depth, 14);
+        headGeometry.rotateX(Math.PI / 2);
+        const horizontalSlotGeometry = new THREE.BoxGeometry(radius * 1.25, radius * 0.26, 0.004);
+        const verticalSlotGeometry = new THREE.BoxGeometry(radius * 0.26, radius * 1.25, 0.004);
+        const heads = new THREE.InstancedMesh(headGeometry, silverMetalMat, positions.length);
+        const horizontalSlots = new THREE.InstancedMesh(horizontalSlotGeometry, screwSlotMat, positions.length);
+        const verticalSlots = new THREE.InstancedMesh(verticalSlotGeometry, screwSlotMat, positions.length);
+        const transform = new THREE.Object3D();
+
+        for (let i = 0; i < positions.length; i++) {
+          const [x, y, z] = positions[i];
+          transform.position.set(x, y, z);
+          transform.updateMatrix();
+          heads.setMatrixAt(i, transform.matrix);
+          transform.position.z += depth / 2 + 0.001;
+          transform.updateMatrix();
+          horizontalSlots.setMatrixAt(i, transform.matrix);
+          verticalSlots.setMatrixAt(i, transform.matrix);
+        }
+
+        heads.instanceMatrix.needsUpdate = true;
+        horizontalSlots.instanceMatrix.needsUpdate = true;
+        verticalSlots.instanceMatrix.needsUpdate = true;
+        heads.computeBoundingSphere();
+        horizontalSlots.computeBoundingSphere();
+        verticalSlots.computeBoundingSphere();
+        parent.add(heads, horizontalSlots, verticalSlots);
+      }
+    }
   }
 
   function addBraidedCable(points, colors, strands = 4, spacing = 0.012, radius = 0.007, spreadAxis = 'y', combAt = [], combMat = null, parent = null) {
@@ -466,29 +504,58 @@ function createShowcasePC(THREE, opts = {}) {
     g.add(new THREE.Mesh(getFanFrameGeo(size, depth), shroudMat));
 
     const padOff = size * 0.415;
+    const padInstances = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(size * 0.11, size * 0.11, depth + 0.008),
+      rubberMat,
+      4
+    );
+    const fanPartTransform = new THREE.Object3D();
     const screwGeo = new THREE.CylinderGeometry(size * 0.022, size * 0.022, depth + 0.018, 10);
     screwGeo.rotateX(Math.PI / 2);
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx, sy]) => {
-      addBox(size * 0.11, size * 0.11, depth + 0.008, rubberMat, sx * padOff, sy * padOff, 0, g, false, false);
-      const sc = new THREE.Mesh(screwGeo, silverMetalMat);
-      sc.position.set(sx * padOff, sy * padOff, 0);
-      g.add(sc);
+    const screwInstances = new THREE.InstancedMesh(screwGeo, silverMetalMat, 4);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx, sy], index) => {
+      fanPartTransform.position.set(sx * padOff, sy * padOff, 0);
+      fanPartTransform.updateMatrix();
+      padInstances.setMatrixAt(index, fanPartTransform.matrix);
+      screwInstances.setMatrixAt(index, fanPartTransform.matrix);
     });
+    padInstances.instanceMatrix.needsUpdate = true;
+    screwInstances.instanceMatrix.needsUpdate = true;
+    padInstances.computeBoundingSphere();
+    screwInstances.computeBoundingSphere();
+    g.add(padInstances, screwInstances);
 
     if (isRgb) {
       const haloMat = new THREE.MeshStandardMaterial({ color: '#e0f2fe', emissive: '#22d3ee', emissiveIntensity: 1.45, roughness: 0.2 });
       rgbMats.push({ mat: haloMat, off: fx * 1.9 + fy * 2.4 });
       const ringGeo = new THREE.TorusGeometry(boreR * 0.99, size * 0.024, 10, 32);
-      const rFront = new THREE.Mesh(ringGeo, haloMat); rFront.position.z = depth * 0.42;
-      const rBack = new THREE.Mesh(ringGeo, haloMat); rBack.position.z = -depth * 0.42;
-      g.add(rFront, rBack);
+      const ringInstances = new THREE.InstancedMesh(ringGeo, haloMat, 2);
+      fanPartTransform.position.set(0, 0, depth * 0.42);
+      fanPartTransform.updateMatrix();
+      ringInstances.setMatrixAt(0, fanPartTransform.matrix);
+      fanPartTransform.position.z = -depth * 0.42;
+      fanPartTransform.updateMatrix();
+      ringInstances.setMatrixAt(1, fanPartTransform.matrix);
+      ringInstances.instanceMatrix.needsUpdate = true;
+      ringInstances.computeBoundingSphere();
+      g.add(ringInstances);
     }
 
     if (!hideStruts) {
+      const strutInstances = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(boreR * 1.92, size * 0.032, size * 0.028),
+        shroudMat,
+        4
+      );
       for (let i = 0; i < 4; i++) {
-        const strut = addBox(boreR * 1.92, size * 0.032, size * 0.028, shroudMat, 0, 0, -depth * 0.34, g, false, false);
-        strut.rotation.z = (i * Math.PI) / 4;
+        fanPartTransform.position.set(0, 0, -depth * 0.34);
+        fanPartTransform.rotation.z = (i * Math.PI) / 4;
+        fanPartTransform.updateMatrix();
+        strutInstances.setMatrixAt(i, fanPartTransform.matrix);
       }
+      strutInstances.instanceMatrix.needsUpdate = true;
+      strutInstances.computeBoundingSphere();
+      g.add(strutInstances);
     }
 
     const hub = new THREE.Group();
@@ -503,16 +570,22 @@ function createShowcasePC(THREE, opts = {}) {
     badge.rotation.x = Math.PI / 2; hub.add(badge);
 
     const bladeGeo = new THREE.BoxGeometry(size * 0.135, boreR * 0.67, size * 0.014);
+    const bladeInstances = new THREE.InstancedMesh(bladeGeo, bladeMat, 9);
+    const bladeHolderTransform = new THREE.Object3D();
+    const bladeTransform = new THREE.Object3D();
+    const bladeMatrix = new THREE.Matrix4();
     for (let b = 0; b < 9; b++) {
-      const holder = new THREE.Group();
-      holder.rotation.z = (b / 9) * Math.PI * 2;
-      const blade = new THREE.Mesh(bladeGeo, bladeMat);
-      blade.position.set(size * 0.135 * 0.12, boreR * 0.59, 0);
-      blade.rotation.y = 0.52;
-      blade.rotation.z = -0.22;
-      holder.add(blade);
-      hub.add(holder);
+      bladeHolderTransform.rotation.z = (b / 9) * Math.PI * 2;
+      bladeHolderTransform.updateMatrix();
+      bladeTransform.position.set(size * 0.135 * 0.12, boreR * 0.59, 0);
+      bladeTransform.rotation.set(0, 0.52, -0.22);
+      bladeTransform.updateMatrix();
+      bladeMatrix.multiplyMatrices(bladeHolderTransform.matrix, bladeTransform.matrix);
+      bladeInstances.setMatrixAt(b, bladeMatrix);
     }
+    bladeInstances.instanceMatrix.needsUpdate = true;
+    bladeInstances.computeBoundingSphere();
+    hub.add(bladeInstances);
     g.add(hub);
 
     spinningFans.push({ hub, speed: isRgb ? 9.0 : 7.0 });
@@ -524,6 +597,7 @@ function createShowcasePC(THREE, opts = {}) {
     while (pcInternals.children.length) pcInternals.remove(pcInternals.children[0]);
     spinningFans.length = 0;
     rgbMats.length = 0;
+    phillipsScrewBatches.clear();
 
     const col = getCoolerSpec(pb.cooler);
     const isBudget = pb.mobo === 'mobo_budget', isFlag = pb.mobo === 'mobo_flagship';
@@ -541,9 +615,18 @@ function createShowcasePC(THREE, opts = {}) {
     // Rear I/O Armor Shroud & shortened Top VRM Heatsink
     addBox(0.16, 0.44, 0.095, isBudget ? frameMat : darkAnodizedMat, mbX - 0.43, mbY + 0.27, mbZ + 0.055, pcInternals);
     addBox(0.34, 0.105, 0.085, darkAnodizedMat, mbX - 0.04, mbY + 0.44, mbZ + 0.05, pcInternals);
+    const vrmFins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.08, 0.09), silverMetalMat, 5);
+    const vrmFinTransform = new THREE.Object3D();
     for (let i = 0; i < 5; i++) {
-      addBox(0.012, 0.08, 0.09, silverMetalMat, mbX - 0.17 + i * 0.065, mbY + 0.44, mbZ + 0.055, pcInternals, false, false);
+      vrmFinTransform.position.set(mbX - 0.17 + i * 0.065, mbY + 0.44, mbZ + 0.055);
+      vrmFinTransform.updateMatrix();
+      vrmFins.setMatrixAt(i, vrmFinTransform.matrix);
     }
+    vrmFins.instanceMatrix.needsUpdate = true;
+    vrmFins.computeBoundingSphere();
+    vrmFins.castShadow = false;
+    vrmFins.receiveShadow = false;
+    pcInternals.add(vrmFins);
     if (!isBudget) {
       const vrmLed = new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: isFlag ? 1.5 : 0.9 });
       rgbMats.push({ mat: vrmLed, off: 0.6 });
@@ -554,20 +637,52 @@ function createShowcasePC(THREE, opts = {}) {
     // VRM Chokes & Solid Capacitors
     const capGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.032, 10);
     capGeo.rotateX(Math.PI / 2);
+    const chokeInstances = new THREE.InstancedMesh(new THREE.BoxGeometry(0.034, 0.034, 0.032), frameMat, 6);
+    const capacitorInstances = new THREE.InstancedMesh(capGeo, silverMetalMat, 6);
+    const chokeTransform = new THREE.Object3D();
+    const capacitorTransform = new THREE.Object3D();
     for (let i = 0; i < 6; i++) {
-      addBox(0.034, 0.034, 0.032, frameMat, mbX - 0.29, mbY + 0.34 - i * 0.055, mbZ + 0.026, pcInternals, false, false);
-      const cap = new THREE.Mesh(capGeo, silverMetalMat);
-      cap.position.set(mbX - 0.34, mbY + 0.34 - i * 0.055, mbZ + 0.025);
-      pcInternals.add(cap);
+      chokeTransform.position.set(mbX - 0.29, mbY + 0.34 - i * 0.055, mbZ + 0.026);
+      chokeTransform.updateMatrix();
+      chokeInstances.setMatrixAt(i, chokeTransform.matrix);
+      capacitorTransform.position.set(mbX - 0.34, mbY + 0.34 - i * 0.055, mbZ + 0.025);
+      capacitorTransform.updateMatrix();
+      capacitorInstances.setMatrixAt(i, capacitorTransform.matrix);
     }
+    chokeInstances.instanceMatrix.needsUpdate = true;
+    capacitorInstances.instanceMatrix.needsUpdate = true;
+    chokeInstances.computeBoundingSphere();
+    capacitorInstances.computeBoundingSphere();
+    chokeInstances.castShadow = false;
+    chokeInstances.receiveShadow = false;
+    pcInternals.add(chokeInstances, capacitorInstances);
 
     // 4x DIMM RAM Slots
+    const dimmSlots = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 0.40, 0.034), darkAnodizedMat, 4);
+    const dimmEnds = new THREE.InstancedMesh(new THREE.BoxGeometry(0.032, 0.022, 0.042), frameMat, 8);
+    const dimmSlotTransform = new THREE.Object3D();
+    const dimmEndTransform = new THREE.Object3D();
     for (let s = 0; s < 4; s++) {
       const rx = mbX + 0.23 + s * 0.052;
-      addBox(0.028, 0.40, 0.034, darkAnodizedMat, rx, mbY + 0.21, mbZ + 0.024, pcInternals, false, false);
-      addBox(0.032, 0.022, 0.042, frameMat, rx, mbY + 0.42, mbZ + 0.028, pcInternals, false, false);
-      addBox(0.032, 0.022, 0.042, frameMat, rx, mbY + 0.0, mbZ + 0.028, pcInternals, false, false);
+      dimmSlotTransform.position.set(rx, mbY + 0.21, mbZ + 0.024);
+      dimmSlotTransform.updateMatrix();
+      dimmSlots.setMatrixAt(s, dimmSlotTransform.matrix);
+      dimmEndTransform.position.set(rx, mbY + 0.42, mbZ + 0.028);
+      dimmEndTransform.updateMatrix();
+      dimmEnds.setMatrixAt(s * 2, dimmEndTransform.matrix);
+      dimmEndTransform.position.y = mbY;
+      dimmEndTransform.updateMatrix();
+      dimmEnds.setMatrixAt(s * 2 + 1, dimmEndTransform.matrix);
     }
+    dimmSlots.instanceMatrix.needsUpdate = true;
+    dimmEnds.instanceMatrix.needsUpdate = true;
+    dimmSlots.computeBoundingSphere();
+    dimmEnds.computeBoundingSphere();
+    dimmSlots.castShadow = false;
+    dimmSlots.receiveShadow = false;
+    dimmEnds.castShadow = false;
+    dimmEnds.receiveShadow = false;
+    pcInternals.add(dimmSlots, dimmEnds);
 
     // Reinforced PCIe x16 Slot + secondary slot
     addBox(0.46, 0.042, 0.04, silverMetalMat, mbX - 0.14, mbY - 0.23, mbZ + 0.026, pcInternals, false, false);
@@ -621,9 +736,18 @@ function createShowcasePC(THREE, opts = {}) {
       if (isBudgetRam) {
         addBox(0.010, 0.36, 0.076, new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.65, metalness: 0.1 }), rx, ry, rz + 0.038, pcInternals, false, false);
         addBox(0.012, 0.34, 0.010, goldMat, rx, ry, rz + 0.005, pcInternals, false, false);
+        const ramClips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.040, 0.026), rubberMat, 6);
+        const ramClipTransform = new THREE.Object3D();
         for (let c = 0; c < 6; c++) {
-          addBox(0.014, 0.040, 0.026, rubberMat, rx, ry - 0.13 + c * 0.052, rz + 0.042, pcInternals, false, false);
+          ramClipTransform.position.set(rx, ry - 0.13 + c * 0.052, rz + 0.042);
+          ramClipTransform.updateMatrix();
+          ramClips.setMatrixAt(c, ramClipTransform.matrix);
         }
+        ramClips.instanceMatrix.needsUpdate = true;
+        ramClips.computeBoundingSphere();
+        ramClips.castShadow = false;
+        ramClips.receiveShadow = false;
+        pcInternals.add(ramClips);
       } else {
         addBox(0.008, 0.355, 0.078, new THREE.MeshStandardMaterial({ color: '#0b0e14', roughness: 0.6 }), rx, ry, rz + 0.039, pcInternals, false, false);
         const spMat = new THREE.MeshStandardMaterial({ color: isRgbRam ? '#181e29' : '#252c38', metalness: 0.78, roughness: 0.28 });
@@ -701,11 +825,24 @@ function createShowcasePC(THREE, opts = {}) {
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.018, 10, 24), darkAnodizedMat);
       rim.position.set(cx, cy, cz + 0.09); pcInternals.add(rim);
       const hub = new THREE.Group(); hub.position.set(cx, cy, cz + 0.092);
+      const bladeInstances = new THREE.InstancedMesh(new THREE.BoxGeometry(0.032, 0.115, 0.012), frameMat, 7);
+      const bladeHolderTransform = new THREE.Object3D();
+      const bladeTransform = new THREE.Object3D();
+      const bladeMatrix = new THREE.Matrix4();
       for (let b = 0; b < 7; b++) {
-        const holder = new THREE.Group(); holder.rotation.z = (b / 7) * Math.PI * 2;
-        const bl = addBox(0.032, 0.115, 0.012, frameMat, 0, 0.055, 0, holder, false, false);
-        bl.rotation.y = 0.45; holder.add(bl); hub.add(holder);
+        bladeHolderTransform.rotation.z = (b / 7) * Math.PI * 2;
+        bladeHolderTransform.updateMatrix();
+        bladeTransform.position.set(0, 0.055, 0);
+        bladeTransform.rotation.set(0, 0.45, 0);
+        bladeTransform.updateMatrix();
+        bladeMatrix.multiplyMatrices(bladeHolderTransform.matrix, bladeTransform.matrix);
+        bladeInstances.setMatrixAt(b, bladeMatrix);
       }
+      bladeInstances.instanceMatrix.needsUpdate = true;
+      bladeInstances.computeBoundingSphere();
+      bladeInstances.castShadow = false;
+      bladeInstances.receiveShadow = false;
+      hub.add(bladeInstances);
       pcInternals.add(hub);
       spinningFans.push({ hub, speed: 12 });
     } else if (col.kind === 'air') {
@@ -796,10 +933,24 @@ function createShowcasePC(THREE, opts = {}) {
     const gpuSlots = pb.gpu === 'gpu_flagship' ? 3 : (pb.gpu === 'gpu_none' ? 0 : 2);
     const pcieX = -PC_W / 2 - 0.004;
     addBox(0.022, 0.44, 0.036, darkAnodizedMat, pcieX - 0.012, -0.22, -0.22, pcInternals, false, false);
+    const pcieSlotGeometry = new THREE.BoxGeometry(0.018, 0.042, 0.24);
+    const pcieSlotTransforms = new Map();
+    const pcieSlotTransform = new THREE.Object3D();
+    const pcieBlackMat = new THREE.MeshBasicMaterial({ color: '#05070c' });
+    const pcieBlackTransforms = [];
+    const pcieBlackTransform = new THREE.Object3D();
     for (let sl = 0; sl < 7; sl++) {
       const sy = -0.05 - sl * 0.054;
       const isGpuSlot = sl < gpuSlots;
-      addBox(0.018, 0.042, 0.24, isGpuSlot ? silverMetalMat : darkAnodizedMat, pcieX - 0.006, sy, -0.08, pcInternals, false, false);
+      const slotMat = isGpuSlot ? silverMetalMat : darkAnodizedMat;
+      let transforms = pcieSlotTransforms.get(slotMat);
+      if (!transforms) {
+        transforms = [];
+        pcieSlotTransforms.set(slotMat, transforms);
+      }
+      pcieSlotTransform.position.set(pcieX - 0.006, sy, -0.08);
+      pcieSlotTransform.updateMatrix();
+      transforms.push(pcieSlotTransform.matrix.clone());
       const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.018, 10), silverMetalMat);
       sc.rotation.z = Math.PI / 2; sc.position.set(pcieX - 0.024, sy, -0.22);
       pcInternals.add(sc);
@@ -812,8 +963,32 @@ function createShowcasePC(THREE, opts = {}) {
           addBox(0.021, 0.020, 0.038, new THREE.MeshBasicMaterial({ color: '#06080d' }), pcieX - 0.008, sy, -0.15 + v * 0.052, pcInternals, false, false);
         }
       } else {
-        addBox(0.020, 0.010, 0.18, new THREE.MeshBasicMaterial({ color: '#05070c' }), pcieX - 0.007, sy, -0.08, pcInternals, false, false);
+        pcieBlackTransform.position.set(pcieX - 0.007, sy, -0.08);
+        pcieBlackTransform.updateMatrix();
+        pcieBlackTransforms.push(pcieBlackTransform.matrix.clone());
       }
+    }
+    for (const [slotMat, transforms] of pcieSlotTransforms) {
+      const slots = new THREE.InstancedMesh(pcieSlotGeometry, slotMat, transforms.length);
+      for (let i = 0; i < transforms.length; i++) slots.setMatrixAt(i, transforms[i]);
+      slots.instanceMatrix.needsUpdate = true;
+      slots.computeBoundingSphere();
+      slots.castShadow = false;
+      slots.receiveShadow = false;
+      pcInternals.add(slots);
+    }
+    if (pcieBlackTransforms.length) {
+      const blackInserts = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.020, 0.010, 0.18),
+        pcieBlackMat,
+        pcieBlackTransforms.length
+      );
+      for (let i = 0; i < pcieBlackTransforms.length; i++) blackInserts.setMatrixAt(i, pcieBlackTransforms[i]);
+      blackInserts.instanceMatrix.needsUpdate = true;
+      blackInserts.computeBoundingSphere();
+      blackInserts.castShadow = false;
+      blackInserts.receiveShadow = false;
+      pcInternals.add(blackInserts);
     }
 
     // ---- CASE FAN BAYS ----
@@ -866,6 +1041,7 @@ function createShowcasePC(THREE, opts = {}) {
         addBox(PC_W - 0.36, 0.012, 0.022, mkStripMat(5.6), 0, -PC_H / 2 - 0.008, REAR_Z + 0.14, pcInternals, false, false);
       }
     }
+    flushPhillipsScrews();
   }
 
   function setGlassVisible(visible) {
