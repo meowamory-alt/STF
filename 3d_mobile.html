@@ -77729,31 +77729,42 @@ function makeRamSVG(sticks = 1, rgb = false) {
   </svg>`;
 }
 
-function makeGpuSVG(tier = 1) {
+function makeGpuSVG(tier = 1, rgb = false) {
   if (tier === 0) {
     return `<svg viewBox="0 0 32 32" width="24" height="24"><rect x="7" y="7" width="18" height="18" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/><rect x="11" y="11" width="10" height="10" fill="#334155"/></svg>`;
   }
   if (tier === 1) {
+    const stroke = rgb ? '#ec4899' : '#64748b';
+    const fanRing = rgb ? '#22d3ee' : '#94a3b8';
+    const bar = rgb ? `<rect x="7" y="10" width="17" height="2" rx="0.8" fill="#a855f7"/>` : '';
     return `<svg viewBox="0 0 32 32" width="24" height="24">
-      <rect x="5" y="9" width="21" height="13" rx="2" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
-      <circle cx="15.5" cy="15.5" r="4.5" fill="#090d16" stroke="#94a3b8" stroke-width="1.4"/>
+      <rect x="5" y="8.5" width="21" height="13.5" rx="2" fill="#1e293b" stroke="${stroke}" stroke-width="1.6"/>
+      ${bar}
+      <line x1="6.5" y1="19.5" x2="24.5" y2="19.5" stroke="#c87533" stroke-width="1.4"/>
+      <circle cx="15.5" cy="15.5" r="4.3" fill="#090d16" stroke="${fanRing}" stroke-width="1.4"/>
       <rect x="9" y="22" width="12" height="2.4" fill="#eab308"/>
     </svg>`;
   }
   if (tier === 2) {
+    const stroke = rgb ? '#a855f7' : '#64748b';
+    const fanRing = rgb ? '#38bdf8' : '#94a3b8';
+    const bar = rgb ? `<rect x="5" y="9.2" width="22" height="2.2" rx="0.8" fill="#22d3ee"/>` : '';
     return `<svg viewBox="0 0 32 32" width="24" height="24">
-      <rect x="3" y="8" width="26" height="14" rx="2" fill="#1e293b" stroke="#22d3ee" stroke-width="1.6"/>
-      <circle cx="11" cy="15" r="4.2" fill="#090d16" stroke="#38bdf8" stroke-width="1.3"/>
-      <circle cx="21" cy="15" r="4.2" fill="#090d16" stroke="#38bdf8" stroke-width="1.3"/>
+      <rect x="3" y="7.5" width="26" height="14.5" rx="2" fill="#1e293b" stroke="${stroke}" stroke-width="1.6"/>
+      ${bar}
+      <line x1="4.5" y1="20" x2="27.5" y2="20" stroke="#c87533" stroke-width="1.5"/>
+      <circle cx="11" cy="15.2" r="4.0" fill="#090d16" stroke="${fanRing}" stroke-width="1.3"/>
+      <circle cx="21" cy="15.2" r="4.0" fill="#090d16" stroke="${fanRing}" stroke-width="1.3"/>
       <rect x="6" y="22" width="16" height="2.5" fill="#eab308"/>
     </svg>`;
   }
   return `<svg viewBox="0 0 32 32" width="24" height="24">
     <rect x="2" y="7" width="28" height="16" rx="2" fill="#0f172a" stroke="#f43f5e" stroke-width="1.6"/>
     <rect x="4" y="8.5" width="24" height="2.5" rx="1" fill="#ec4899"/>
-    <circle cx="8.5" cy="16.5" r="3.4" fill="#020617" stroke="#38bdf8" stroke-width="1.2"/>
-    <circle cx="16" cy="16.5" r="3.4" fill="#020617" stroke="#a855f7" stroke-width="1.2"/>
-    <circle cx="23.5" cy="16.5" r="3.4" fill="#020617" stroke="#22d3ee" stroke-width="1.2"/>
+    <line x1="3.5" y1="21" x2="28.5" y2="21" stroke="#c87533" stroke-width="1.6"/>
+    <circle cx="8.5" cy="16.2" r="3.3" fill="#020617" stroke="#38bdf8" stroke-width="1.2"/>
+    <circle cx="16" cy="16.2" r="3.3" fill="#020617" stroke="#a855f7" stroke-width="1.2"/>
+    <circle cx="23.5" cy="16.2" r="3.3" fill="#020617" stroke="#22d3ee" stroke-width="1.2"/>
     <rect x="5" y="23" width="18" height="2.6" fill="#eab308"/>
   </svg>`;
 }
@@ -77855,45 +77866,47 @@ const PC_PART_DEFAULTS = {
 
 const PC_PART_ITEMS = [
   // STOCK DEFAULTS (price 0, always owned as fallback)
-  { id: 'mobo_budget', pcSlot: 'mobo', pcCat: 'mobo', name: 'H610 Budget ATX', price: 0, speedPct: 0, watts: 25, cooling: 0, ramCap: 2, svg: makeMoboSVG('budget'), desc: 'Stock ATX board (2 RAM slots).' },
-  { id: 'cooler_stock', pcSlot: 'cooler', pcCat: 'cooler', kind: 'stock', name: 'Stock Radial Cooler', price: 0, speedPct: 0, watts: 65, cooling: 8, svg: '<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="16" cy="16" r="12" fill="#334155" stroke="#64748b" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="#0f172a"/><path d="M16 6 L18 13 L14 13 Z M26 16 L19 18 L19 14 Z M16 26 L14 19 L18 19 Z M6 16 L13 14 L13 18 Z" fill="#94a3b8"/></svg>', desc: 'Stock CPU blower.' },
-  { id: 'ram_1x8', pcSlot: 'ram', pcCat: 'ram', name: '1x8GB Green DDR', price: 0, speedPct: 0, watts: 5, cooling: 0, sticks: 1, svg: makeRamSVG(1, false), desc: 'Stock single RAM stick.' },
-  { id: 'gpu_none', pcSlot: 'gpu', pcCat: 'gpu', name: 'Integrated Graphics', price: 0, speedPct: 0, watts: 0, cooling: 0, svg: makeGpuSVG(0), desc: 'No discrete GPU.' },
-  { id: 'stor_sata', pcSlot: 'storage', pcCat: 'storage', name: 'Budget SATA Drive', price: 0, speedPct: 0, watts: 5, cooling: 0, svg: '<svg viewBox="0 0 32 32" width="24" height="24"><rect x="6" y="5" width="20" height="22" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/><circle cx="16" cy="15" r="5" fill="#090d16" stroke="#94a3b8" stroke-width="1.2"/></svg>', desc: 'Stock SATA storage.' },
-  { id: 'psu_450', pcSlot: 'psu', pcCat: 'psu', name: '450W Generic PSU', price: 0, speedPct: 0, watts: 0, capacity: 450, cooling: 0, svg: makePsuSVG('generic'), desc: 'Stock 450W PSU.' },
+  { id: 'mobo_budget', pcSlot: 'mobo', pcCat: 'mobo', name: 'CoreBase M10 ATX', price: 0, speedPct: 0, watts: 25, cooling: 0, ramCap: 2, svg: makeMoboSVG('budget'), desc: 'Stock ATX board (2 RAM slots).' },
+  { id: 'cooler_stock', pcSlot: 'cooler', pcCat: 'cooler', kind: 'stock', name: 'BreezeLite Stock Blower', price: 0, speedPct: 0, watts: 65, cooling: 8, svg: '<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="16" cy="16" r="12" fill="#334155" stroke="#64748b" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="#0f172a"/><path d="M16 6 L18 13 L14 13 Z M26 16 L19 18 L19 14 Z M16 26 L14 19 L18 19 Z M6 16 L13 14 L13 18 Z" fill="#94a3b8"/></svg>', desc: 'Stock CPU blower.' },
+  { id: 'ram_1x8', pcSlot: 'ram', pcCat: 'ram', name: '1x8GB Basic Slab RAM', price: 0, speedPct: 0, watts: 5, cooling: 0, sticks: 1, svg: makeRamSVG(1, false), desc: 'Stock single RAM stick.' },
+  { id: 'gpu_none', pcSlot: 'gpu', pcCat: 'gpu', name: 'Onboard Core Display', price: 0, speedPct: 0, watts: 0, cooling: 0, fans: 0, rgb: false, svg: makeGpuSVG(0, false), desc: 'No discrete GPU.' },
+  { id: 'stor_sata', pcSlot: 'storage', pcCat: 'storage', name: 'VaultDisk 500 SATA', price: 0, speedPct: 0, watts: 5, cooling: 0, svg: '<svg viewBox="0 0 32 32" width="24" height="24"><rect x="6" y="5" width="20" height="22" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/><circle cx="16" cy="15" r="5" fill="#090d16" stroke="#94a3b8" stroke-width="1.2"/></svg>', desc: 'Stock SATA storage.' },
+  { id: 'psu_450', pcSlot: 'psu', pcCat: 'psu', name: 'VoltBox 450W Standard', price: 0, speedPct: 0, watts: 0, capacity: 450, cooling: 0, svg: makePsuSVG('generic'), desc: 'Stock 450W PSU.' },
 
   // MOTHERBOARDS
-  { id: 'mobo_b650', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'B650 Gaming ATX', price: 28.00, speedPct: 6, watts: 35, cooling: 4, ramCap: 4, svg: makeMoboSVG('b650'), desc: 'VRM heatsinks, 4 RAM slots & armored PCIe (+6% speed).' },
-  { id: 'mobo_flagship', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'Z790 Apex RGB ATX', price: 65.00, speedPct: 14, watts: 50, cooling: 8, ramCap: 4, svg: makeMoboSVG('flagship'), desc: 'RGB VRM armor, dual M.2 shields & Q-Code display (+14% speed).' },
+  { id: 'mobo_b650', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'StrataForge B60 ATX', price: 28.00, speedPct: 6, watts: 35, cooling: 4, ramCap: 4, svg: makeMoboSVG('b650'), desc: 'VRM heatsinks, 4 RAM slots & armored PCIe (+6% speed).' },
+  { id: 'mobo_flagship', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'ApexVault Z99 Halo RGB', price: 65.00, speedPct: 14, watts: 50, cooling: 8, ramCap: 4, svg: makeMoboSVG('flagship'), desc: 'RGB VRM armor, dual M.2 shields & Q-Code display (+14% speed).' },
 
-  // CPU COOLERS (Non-RGB & RGB Vertical Tower + 1..3 Fan Water Coolers)
-  { id: 'cooler_air_1_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 1, rgb: false, name: 'DeepCool Single-Fan Tower', price: 8.99, speedPct: 5, watts: 72, cooling: 18, svg: makeTowerCoolerSVG(1, false), desc: 'Single vertical non-RGB fan tower (+5% speed).' },
-  { id: 'cooler_air_2_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 2, rgb: false, name: 'DeepCool Dual-Fan Tower', price: 12.99, speedPct: 7.5, watts: 78, cooling: 26, svg: makeTowerCoolerSVG(2, false), desc: 'Dual vertical non-RGB fan twin tower (+7.5% speed).' },
-  { id: 'cooler_air_1_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 1, rgb: true, name: 'DeepCool 1-Fan RGB Tower', price: 19.99, speedPct: 10, watts: 76, cooling: 20, svg: makeTowerCoolerSVG(1, true), desc: 'Single vertical RGB fan tower (+10% speed).' },
-  { id: 'cooler_air_2_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 2, rgb: true, name: 'DeepCool 2-Fan RGB Tower', price: 24.99, speedPct: 15, watts: 84, cooling: 30, svg: makeTowerCoolerSVG(2, true), desc: 'Dual vertical RGB fan twin tower (+15% speed).' },
-  { id: 'cooler_aio_1_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 1, rgb: false, radTopCount: 1, name: '120mm Water Cooler (1-Fan)', price: 40.00, speedPct: 25, watts: 88, cooling: 34, svg: makeAioCoolerSVG(1, false), desc: 'Stealth 1-fan liquid AIO (+25% speed, uses Top 1).' },
-  { id: 'cooler_aio_2_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 2, rgb: false, radTopCount: 2, name: '240mm Water Cooler (2-Fan)', price: 45.00, speedPct: 35, watts: 96, cooling: 44, svg: makeAioCoolerSVG(2, false), desc: 'Stealth 2-fan liquid AIO (+35% speed, uses Top 1-2).' },
-  { id: 'cooler_aio_3_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 3, rgb: false, radTopCount: 3, name: '360mm Water Cooler (3-Fan)', price: 50.00, speedPct: 40, watts: 105, cooling: 54, svg: makeAioCoolerSVG(3, false), desc: 'Stealth 3-fan liquid AIO (+40% speed, uses Top 1-3).' },
-  { id: 'cooler_aio_1_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 1, rgb: true, radTopCount: 1, name: '120mm RGB Water Cooler', price: 49.99, speedPct: 60, watts: 94, cooling: 38, svg: makeAioCoolerSVG(1, true), desc: '1-fan RGB AIO liquid cooler (+60% speed, uses Top 1).' },
-  { id: 'cooler_aio_2_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 2, rgb: true, radTopCount: 2, name: '240mm RGB Water Cooler', price: 59.99, speedPct: 70, watts: 104, cooling: 48, svg: makeAioCoolerSVG(2, true), desc: '2-fan RGB AIO liquid cooler (+70% speed, uses Top 1-2).' },
-  { id: 'cooler_aio_3_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 3, rgb: true, radTopCount: 3, name: '360mm RGB Water Cooler LCD', price: 69.67, speedPct: 80, watts: 118, cooling: 60, svg: makeAioCoolerSVG(3, true), desc: '3-fan RGB LCD AIO (+80% speed, uses Top 1-3).' },
+  // CPU COOLERS (Non-RGB & RGB Vertical Tower + 1..3 Fan Liquid Coolers)
+  { id: 'cooler_air_1_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 1, rgb: false, name: 'FrostVane S1 Tower', price: 8.99, speedPct: 5, watts: 72, cooling: 18, svg: makeTowerCoolerSVG(1, false), desc: 'Single vertical non-RGB fan tower (+5% speed).' },
+  { id: 'cooler_air_2_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 2, rgb: false, name: 'FrostVane D2 Twin Tower', price: 12.99, speedPct: 7.5, watts: 78, cooling: 26, svg: makeTowerCoolerSVG(2, false), desc: 'Dual vertical non-RGB fan twin tower (+7.5% speed).' },
+  { id: 'cooler_air_1_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 1, rgb: true, name: 'FrostVane S1 Glow RGB', price: 19.99, speedPct: 10, watts: 76, cooling: 20, svg: makeTowerCoolerSVG(1, true), desc: 'Single vertical RGB fan tower (+10% speed).' },
+  { id: 'cooler_air_2_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 2, rgb: true, name: 'FrostVane D2 Glow RGB', price: 24.99, speedPct: 15, watts: 84, cooling: 30, svg: makeTowerCoolerSVG(2, true), desc: 'Dual vertical RGB fan twin tower (+15% speed).' },
+  { id: 'cooler_aio_1_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 1, rgb: false, radTopCount: 1, name: 'CryoLoop 120 Stealth AIO', price: 40.00, speedPct: 25, watts: 88, cooling: 34, svg: makeAioCoolerSVG(1, false), desc: 'Stealth 1-fan liquid AIO (+25% speed, uses Top 1).' },
+  { id: 'cooler_aio_2_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 2, rgb: false, radTopCount: 2, name: 'CryoLoop 240 Stealth AIO', price: 45.00, speedPct: 35, watts: 96, cooling: 44, svg: makeAioCoolerSVG(2, false), desc: 'Stealth 2-fan liquid AIO (+35% speed, uses Top 1-2).' },
+  { id: 'cooler_aio_3_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 3, rgb: false, radTopCount: 3, name: 'CryoLoop 360 Stealth AIO', price: 50.00, speedPct: 40, watts: 105, cooling: 54, svg: makeAioCoolerSVG(3, false), desc: 'Stealth 3-fan liquid AIO (+40% speed, uses Top 1-3).' },
+  { id: 'cooler_aio_1_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 1, rgb: true, radTopCount: 1, name: 'CryoLoop 120 Aura RGB', price: 49.99, speedPct: 60, watts: 94, cooling: 38, svg: makeAioCoolerSVG(1, true), desc: '1-fan RGB AIO liquid cooler (+60% speed, uses Top 1).' },
+  { id: 'cooler_aio_2_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 2, rgb: true, radTopCount: 2, name: 'CryoLoop 240 Aura RGB', price: 59.99, speedPct: 70, watts: 104, cooling: 48, svg: makeAioCoolerSVG(2, true), desc: '2-fan RGB AIO liquid cooler (+70% speed, uses Top 1-2).' },
+  { id: 'cooler_aio_3_rgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'aio', fanCount: 3, rgb: true, radTopCount: 3, name: 'CryoLoop 360 Vista LCD', price: 69.67, speedPct: 80, watts: 118, cooling: 60, svg: makeAioCoolerSVG(3, true), desc: '3-fan RGB LCD AIO (+80% speed, uses Top 1-3).' },
 
   // RAM
-  { id: 'ram_2x16', cat: 'accessory', pcSlot: 'ram', pcCat: 'ram', name: '2x16GB Obsidian DDR', price: 14.00, speedPct: 7, watts: 10, cooling: 2, sticks: 2, svg: makeRamSVG(2, false), desc: 'Dual-channel anodized RAM kit (+7% speed).' },
-  { id: 'ram_4x16_rgb', cat: 'accessory', pcSlot: 'ram', pcCat: 'ram', name: '4x16GB Dominator RGB', price: 34.00, speedPct: 15, watts: 18, cooling: 4, sticks: 4, svg: makeRamSVG(4, true), desc: 'Quad flowing RGB sticks (+15% speed, needs 4-slot ATX).' },
+  { id: 'ram_2x16', cat: 'accessory', pcSlot: 'ram', pcCat: 'ram', name: '2x16GB Obsidian Pulse RAM', price: 14.00, speedPct: 7, watts: 10, cooling: 2, sticks: 2, svg: makeRamSVG(2, false), desc: 'Dual-channel anodized RAM kit (+7% speed).' },
+  { id: 'ram_4x16_rgb', cat: 'accessory', pcSlot: 'ram', pcCat: 'ram', name: '4x16GB Lumina Crown RGB', price: 34.00, speedPct: 15, watts: 18, cooling: 4, sticks: 4, svg: makeRamSVG(4, true), desc: 'Quad flowing RGB sticks (+15% speed, needs 4-slot ATX).' },
 
-  // GPUS
-  { id: 'gpu_single', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'GTX Compact Single-Fan', price: 18.00, speedPct: 10, watts: 75, cooling: 4, svg: makeGpuSVG(1), desc: 'Entry discrete GPU (+10% speed, 75W).' },
-  { id: 'gpu_dual', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RTX Dual-Fan OC', price: 44.00, speedPct: 22, watts: 170, cooling: 10, svg: makeGpuSVG(2), desc: '2-slot dual-fan GPU with cyan LED bar (+22% speed).' },
-  { id: 'gpu_flagship', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'RTX 5090 RGB Brick', price: 95.00, speedPct: 40, watts: 340, cooling: 18, svg: makeGpuSVG(3), desc: '3-slot triple-fan RGB flagship + sag pillar (+40% speed, 340W).' },
+  // GPUS (1-Fan Non-RGB/RGB, 2-Fan Non-RGB/RGB, 3-Fan RGB Only)
+  { id: 'gpu_single', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'Veltrix V10 Compact', price: 18.00, speedPct: 10, watts: 75, cooling: 4, fans: 1, rgb: false, svg: makeGpuSVG(1, false), desc: 'Single-fan stealth GPU with twin copper heatpipes (+10% speed, 75W).' },
+  { id: 'gpu_single_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'Veltrix V10 Pulse RGB', price: 28.00, speedPct: 14, watts: 82, cooling: 6, fans: 1, rgb: true, svg: makeGpuSVG(1, true), desc: 'Single-fan RGB GPU with lit fan ring & copper heatpipes (+14% speed, 82W).' },
+  { id: 'gpu_dual', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'Kovara K25 Stealth', price: 42.00, speedPct: 22, watts: 170, cooling: 10, fans: 2, rgb: false, svg: makeGpuSVG(2, false), desc: 'Dual-fan matte gunmetal GPU with 4 copper heatpipes (+22% speed, 170W).' },
+  { id: 'gpu_dual_rgb', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'Kovara K25 Prism RGB', price: 56.00, speedPct: 28, watts: 185, cooling: 12, fans: 2, rgb: true, svg: makeGpuSVG(2, true), desc: 'Dual-fan RGB GPU with side lightbar, fan halos & 4 heatpipes (+28% speed, 185W).' },
+  { id: 'gpu_flagship', cat: 'accessory', pcSlot: 'gpu', pcCat: 'gpu', name: 'Aetherion X99 Nova RGB', price: 95.00, speedPct: 40, watts: 340, cooling: 18, fans: 3, rgb: true, svg: makeGpuSVG(3, true), desc: '3-slot triple-fan RGB flagship with 6 copper heatpipes & sag pillar (+40% speed, 340W).' },
 
   // M.2 STORAGE
-  { id: 'stor_nvme', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: '1TB Gen4 NVMe M.2', price: 11.00, speedPct: 4, watts: 7, cooling: 1, svg: makeNvmeSVG(false), desc: 'Sleek motherboard M.2 SSD (+4% speed).' },
-  { id: 'stor_nvme_rgb', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: '2TB Gen5 RGB NVMe', price: 24.00, speedPct: 9, watts: 10, cooling: 4, svg: makeNvmeSVG(true), desc: 'RGB heatsink Gen5 M.2 SSD (+9% speed).' },
+  { id: 'stor_nvme', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'FlashCore 1TB M.2', price: 11.00, speedPct: 4, watts: 7, cooling: 1, svg: makeNvmeSVG(false), desc: 'Sleek motherboard M.2 SSD (+4% speed).' },
+  { id: 'stor_nvme_rgb', cat: 'accessory', pcSlot: 'storage', pcCat: 'storage', name: 'FlashCore 2TB Halo RGB', price: 24.00, speedPct: 9, watts: 10, cooling: 4, svg: makeNvmeSVG(true), desc: 'RGB heatsink Gen5 M.2 SSD (+9% speed).' },
 
   // PSUS (hidden under steel shroud; dictates wattage cap & cable style)
-  { id: 'psu_650', cat: 'accessory', pcSlot: 'psu', pcCat: 'psu', name: '650W 80+ Bronze PSU', price: 19.00, speedPct: 2, watts: 0, capacity: 650, cooling: 2, svg: makePsuSVG('bronze'), desc: 'Black sleeved cables & 650W power headroom (+2% speed).' },
-  { id: 'psu_1000', cat: 'accessory', pcSlot: 'psu', pcCat: 'psu', name: '1000W Modular Braided PSU', price: 45.00, speedPct: 6, watts: 0, capacity: 1000, cooling: 5, svg: makePsuSVG('modular'), desc: 'Cyan braided cables, 1000W headroom & lower power draw (+6% speed).' }
+  { id: 'psu_650', cat: 'accessory', pcSlot: 'psu', pcCat: 'psu', name: 'GridIron 650W Bronze', price: 19.00, speedPct: 2, watts: 0, capacity: 650, cooling: 2, svg: makePsuSVG('bronze'), desc: 'Black sleeved cables & 650W power headroom (+2% speed).' },
+  { id: 'psu_1000', cat: 'accessory', pcSlot: 'psu', pcCat: 'psu', name: 'NovaWatt 1000W Modular', price: 45.00, speedPct: 6, watts: 0, capacity: 1000, cooling: 5, svg: makePsuSVG('modular'), desc: 'Cyan braided cables, 1000W headroom & lower power draw (+6% speed).' }
 ];
 
 const PC_STORE_ITEMS = PC_PART_ITEMS.filter(it => it.price > 0);
@@ -81397,25 +81410,245 @@ function createShowcasePC(THREE, opts = {}) {
       addBox(0.28, 0.018, 0.014, nMat, m2X, m2Y, m2Z + 0.041, pcInternals, false, false);
     }
 
-    // ---- GPU (flush to rear PCIe wall, angled cable clear of mobo & bottom fans) ----
+    // ---- GPU (high-detail multi-part build: spinning axial fans, copper heatpipes, fin stack, backplate vents, PCIe fingers, I/O ports & sag pillar) ----
     if (pb.gpu !== 'gpu_none') {
-      const isGMax = pb.gpu === 'gpu_flagship', isGDual = pb.gpu === 'gpu_dual';
-      const gw = isGMax ? 1.00 : (isGDual ? 0.86 : 0.66);
-      const gh = isGMax ? 0.19 : (isGDual ? 0.16 : 0.13);
-      const gd = isGMax ? 0.34 : (isGDual ? 0.28 : 0.24);
-      const gx = -PC_W / 2 + 0.06 + gw / 2, gy = mbY - 0.23, gz = mbZ + 0.04 + gd / 2;
-      addBox(gw, gh, gd, darkAnodizedMat, gx, gy, gz, pcInternals);
-      addBox(gw - 0.01, 0.016, gd - 0.01, new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.78, roughness: 0.28 }), gx, gy + gh / 2 + 0.008, gz, pcInternals, false, false);
-      addBox(gw * 0.92, gh * 0.46, 0.014, new THREE.MeshStandardMaterial({ map: radFinTex, metalness: 0.75, roughness: 0.35 }), gx, gy - gh * 0.12, gz + gd / 2 + 0.002, pcInternals, false, false);
-      const barM = new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: isGMax ? '#22d3ee' : '#0284c7', emissiveIntensity: 1.6 });
-      if (isGMax) rgbMats.push({ mat: barM, off: 3.1 });
-      addBox(gw * 0.72, 0.026, 0.018, barM, gx, gy + gh * 0.24, gz + gd / 2 + 0.006, pcInternals, false, false);
+      const gpuSpec = (typeof PC_PART_ITEMS !== 'undefined' && PC_PART_ITEMS.find(p => p.id === pb.gpu)) || {};
+      const gpuFans = gpuSpec.fans || (pb.gpu === 'gpu_flagship' ? 3 : ((pb.gpu === 'gpu_dual' || pb.gpu === 'gpu_dual_rgb') ? 2 : 1));
+      const gpuRgb = typeof gpuSpec.rgb === 'boolean' ? gpuSpec.rgb : (pb.gpu === 'gpu_flagship' || pb.gpu.endsWith('_rgb'));
+      const isGMax = gpuFans === 3, isGDual = gpuFans === 2;
 
-      const pwrX = isGMax ? 0.10 : (isGDual ? -0.02 : -0.26);
-      const pwrY = gy + 0.02;
-      const pwrZ = gz + gd / 2;
-      addBox(0.095, 0.038, 0.036, darkAnodizedMat, pwrX, pwrY, pwrZ + 0.012, pcInternals, false, false);
-      addBraidedCable([[pwrX, pwrY, pwrZ + 0.026], [pwrX + 0.04, pwrY - 0.075, pwrZ + 0.056], [0.34, -0.435, 0.02], [0.34, -0.455, -0.18], [0.34, -0.455, -0.365]], psuColors, isGMax ? psuStrands : Math.min(3, psuStrands), 0.012, 0.0058, 'x', [0.24, 0.62], combMat, pcInternals);
+      const gw = isGMax ? 1.06 : (isGDual ? 0.88 : 0.66);
+      const gh = isGMax ? 0.21 : (isGDual ? 0.165 : 0.135);
+      const gd = isGMax ? 0.36 : (isGDual ? 0.30 : 0.25);
+      const gx = -PC_W / 2 + 0.05 + gw / 2;
+      const gy = mbY - 0.23;
+      const gz = mbZ + 0.04 + gd / 2;
+      const xLeft = gx - gw / 2;
+      const xRight = gx + gw / 2;
+      const yTop = gy + gh / 2;
+      const yBot = gy - gh / 2;
+      const zBack = gz - gd / 2;
+      const zFront = gz + gd / 2;
+
+      // Dedicated high-detail PBR materials
+      const shroudMat = new THREE.MeshStandardMaterial({ color: isGMax ? '#0f141c' : '#1b222e', metalness: 0.68, roughness: 0.30 });
+      const backplateMat = new THREE.MeshStandardMaterial({ color: isGMax ? '#1f2937' : '#2a3342', metalness: 0.82, roughness: 0.24 });
+      const finAlumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.86, roughness: 0.28 });
+      const gpuCopperMat = new THREE.MeshStandardMaterial({ color: '#c87533', metalness: 0.90, roughness: 0.22 });
+      const pcbGpuMat = new THREE.MeshStandardMaterial({ color: '#0d261c', roughness: 0.72, metalness: 0.12 });
+      const goldPinMat = new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.92, roughness: 0.24 });
+      const bladeMat = new THREE.MeshStandardMaterial({ color: gpuRgb ? '#e2e8f0' : '#111827', metalness: gpuRgb ? 0.18 : 0.45, roughness: gpuRgb ? 0.22 : 0.38 });
+      const trimAccentMat = new THREE.MeshStandardMaterial({ color: isGMax ? '#334155' : '#475569', metalness: 0.84, roughness: 0.22 });
+
+      // 1. PCB board & gold PCIe x16 contact fingers entering motherboard slot
+      const pcbY = yTop - 0.022;
+      addBox(gw - 0.05, 0.012, gd - 0.02, pcbGpuMat, gx - 0.01, pcbY, gz, pcInternals, false, false);
+      const pcieLen = 0.28;
+      const pcieX0 = xLeft + 0.10;
+      addBox(pcieLen, 0.014, 0.042, pcbGpuMat, pcieX0 + pcieLen / 2, pcbY, zBack - 0.012, pcInternals, false, false);
+      for (let gpi = 0; gpi < 12; gpi++) {
+        addBox(0.016, 0.015, 0.018, goldPinMat, pcieX0 + 0.018 + gpi * 0.022, pcbY, zBack - 0.026, pcInternals, false, false);
+      }
+
+      // 2. Brushed metal backplate with CNC flow-through fin cutout window + screws + X-bracket
+      const bpY = yTop + 0.008;
+      const flowW = gw * 0.26;
+      const mainBpW = gw - flowW - 0.02;
+      addBox(mainBpW, 0.014, gd - 0.008, backplateMat, xLeft + mainBpW / 2, bpY, gz, pcInternals, false, false);
+      // Flow-through frame rails on right end revealing the stacked fins underneath
+      const fwX = xRight - flowW / 2;
+      addBox(flowW, 0.014, 0.022, backplateMat, fwX, bpY, zBack + 0.015, pcInternals, false, false);
+      addBox(flowW, 0.014, 0.022, backplateMat, fwX, bpY, zFront - 0.015, pcInternals, false, false);
+      addBox(0.026, 0.014, gd - 0.008, backplateMat, xRight - 0.013, bpY, gz, pcInternals, false, false);
+      // Diagonal brushed louver bars inside the flow-through cutout
+      for (let lv = 0; lv < 3; lv++) {
+        const lBar = addBox(flowW * 0.90, 0.006, 0.010, trimAccentMat, fwX, bpY, gz + (lv - 1) * (gd * 0.22), pcInternals, false, false);
+        lBar.rotation.y = 0.0;
+      }
+      // Die retention X-bracket & 4 spring screws directly above GPU core
+      const dieX = xLeft + gw * 0.34;
+      const xb1 = addBox(0.115, 0.006, 0.018, silverMetalMat, dieX, bpY + 0.009, gz, pcInternals, false, false);
+      xb1.rotation.y = Math.PI * 0.25;
+      const xb2 = addBox(0.115, 0.006, 0.018, silverMetalMat, dieX, bpY + 0.009, gz, pcInternals, false, false);
+      xb2.rotation.y = -Math.PI * 0.25;
+      [[-0.038, -0.038], [0.038, -0.038], [-0.038, 0.038], [0.038, 0.038]].forEach(([sx, sz]) => {
+        const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 8), silverMetalMat);
+        scr.position.set(dieX + sx, bpY + 0.011, gz + sz);
+        pcInternals.add(scr);
+      });
+      // Perimeter backplate mounting screws
+      [[xLeft + 0.03, zBack + 0.025], [xLeft + 0.03, zFront - 0.025], [xLeft + mainBpW - 0.03, zBack + 0.025], [xLeft + mainBpW - 0.03, zFront - 0.025], [xRight - 0.022, zBack + 0.025], [xRight - 0.022, zFront - 0.025]].forEach(([sx, sz]) => {
+        const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 6), silverMetalMat);
+        bs.position.set(sx, bpY + 0.009, sz);
+        pcInternals.add(bs);
+      });
+
+      // 3. Dense real stacked aluminum heatsink fin array (individual metal plates!)
+      const finCount = isGMax ? 36 : (isGDual ? 28 : 20);
+      const finH = gh - 0.056;
+      const finD = gd - 0.038;
+      const finY = gy + 0.004;
+      const finGeo = new THREE.BoxGeometry(0.0055, finH, finD);
+      for (let fi = 0; fi < finCount; fi++) {
+        const fx = xLeft + 0.03 + (fi / Math.max(1, finCount - 1)) * (gw - 0.06);
+        const fin = new THREE.Mesh(finGeo, finAlumMat);
+        fin.position.set(fx, finY, gz);
+        pcInternals.add(fin);
+      }
+
+      // 4. Copper cold-plate & real curved U-bent Copper Heatpipes with soldered end-caps
+      addBox(0.11, 0.016, 0.11, gpuCopperMat, dieX, yBot + 0.044, gz, pcInternals, false, false);
+      const pipeCount = isGMax ? 6 : (isGDual ? 4 : 2);
+      const pipeR = isGMax ? 0.0105 : 0.0092;
+      for (let pi = 0; pi < pipeCount; pi++) {
+        const frac = pipeCount === 1 ? 0.5 : pi / (pipeCount - 1);
+        const pz = zBack + 0.052 + frac * (gd - 0.104);
+        const pyLow = yBot + 0.048 + (pi % 2) * 0.018;
+        const pyHigh = finY + finH * 0.22 - (pi % 2) * 0.014;
+        const curvePts = [
+          new THREE.Vector3(dieX - 0.03, pyLow, pz),
+          new THREE.Vector3(xLeft + 0.035, pyLow + 0.008, pz + (pi % 2 === 0 ? -0.006 : 0.006)),
+          new THREE.Vector3(xLeft + 0.018, (pyLow + pyHigh) * 0.5, Math.min(zFront - 0.016, pz + 0.014)),
+          new THREE.Vector3(xLeft + 0.06, pyHigh, Math.min(zFront - 0.014, pz + 0.018)),
+          new THREE.Vector3(xRight - 0.04, pyHigh, zFront - 0.014 - (pi % 3) * 0.014),
+          new THREE.Vector3(xRight - 0.018, pyLow + 0.012, zFront - 0.018 - (pi % 3) * 0.012)
+        ];
+        const hpCurve = new THREE.CatmullRomCurve3(curvePts);
+        pcInternals.add(new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 26, pipeR, 8, false), gpuCopperMat));
+        // Visible front-side horizontal heatpipe segment & gleaming copper end-cap
+        const capR = new THREE.Mesh(new THREE.SphereGeometry(pipeR * 1.10, 10, 8), gpuCopperMat);
+        capR.position.copy(curvePts[curvePts.length - 1]);
+        pcInternals.add(capR);
+        const capL = new THREE.Mesh(new THREE.SphereGeometry(pipeR * 1.06, 10, 8), gpuCopperMat);
+        capL.position.set(xLeft + 0.022, pyLow + 0.014, Math.min(zFront - 0.018, zFront - 0.030 - (pi % 2) * 0.014));
+        pcInternals.add(capL);
+      }
+      // Signature exposed copper heatpipe bundle running along the tempered-glass front edge
+      const frontPipes = isGMax ? 3 : (isGDual ? 2 : 1);
+      for (let fp = 0; fp < frontPipes; fp++) {
+        const fpy = yBot + 0.044 + fp * (pipeR * 2.35);
+        const fpGeo = new THREE.CylinderGeometry(pipeR * 0.92, pipeR * 0.92, gw - 0.14, 10);
+        fpGeo.rotateZ(Math.PI * 0.5);
+        const fpMesh = new THREE.Mesh(fpGeo, gpuCopperMat);
+        fpMesh.position.set(gx, fpy, zFront - 0.012);
+        pcInternals.add(fpMesh);
+      }
+
+      // 5. Sculpted lower outer shroud frame (surrounds the heatsink & leaves open recesses for fans below)
+      const shroudT = 0.016;
+      const shroudSideH = gh * 0.44;
+      const shroudSideY = yBot + shroudSideH * 0.5 + 0.012;
+      // Front side fascia with chamfered top bevel
+      addBox(gw, shroudSideH, shroudT, shroudMat, gx, shroudSideY, zFront - shroudT * 0.5 + 0.004, pcInternals, false, false);
+      // Back side rail
+      addBox(gw, shroudSideH * 0.85, shroudT, shroudMat, gx, shroudSideY, zBack + shroudT * 0.5, pcInternals, false, false);
+      // Left & right sculpted shroud end caps
+      addBox(0.022, gh * 0.72, gd + 0.008, shroudMat, xLeft + 0.011, gy - gh * 0.08, gz, pcInternals, false, false);
+      addBox(0.022, gh * 0.72, gd + 0.008, shroudMat, xRight - 0.011, gy - gh * 0.08, gz, pcInternals, false, false);
+      // Chamfered gunmetal accent rail across top front fascia
+      addBox(gw - 0.03, 0.014, 0.016, trimAccentMat, gx, yTop - 0.034, zFront + 0.005, pcInternals, false, false);
+
+      // 6. RGB lightbars & side accents (ONLY on RGB variants; synced live with pcRgbState!)
+      const barY = yTop - 0.022;
+      if (gpuRgb) {
+        const barM = new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.7, roughness: 0.16 });
+        rgbMats.push({ mat: barM, off: 3.1 });
+        addBox(gw * (isGMax ? 0.84 : (isGDual ? 0.72 : 0.56)), 0.024, 0.016, barM, gx, barY, zFront + 0.008, pcInternals, false, false);
+        // Secondary top backplate edge accent bar on flagship & dual RGB
+        if (isGMax || isGDual) {
+          const topBarM = new THREE.MeshStandardMaterial({ color: '#ec4899', emissive: '#ec4899', emissiveIntensity: 1.45, roughness: 0.18 });
+          rgbMats.push({ mat: topBarM, off: 4.4 });
+          addBox(gw * 0.42, 0.010, 0.014, topBarM, gx - gw * 0.14, bpY + 0.010, zFront - 0.014, pcInternals, false, false);
+        }
+      } else {
+        // Stealth brushed gunmetal badge plate (non-RGB)
+        addBox(gw * 0.44, 0.020, 0.012, trimAccentMat, gx, barY, zFront + 0.005, pcInternals, false, false);
+      }
+
+      // 7. Real downward-facing spinning Axial-Tech Fans (1, 2, or 3!)
+      const fanR = Math.min((gd - 0.045) * 0.48, ((gw - 0.07) / gpuFans) * 0.47);
+      const fanY = yBot + 0.004;
+      const fanSpacing = (gw - 0.08) / gpuFans;
+      for (let fi = 0; fi < gpuFans; fi++) {
+        const fx = xLeft + 0.04 + fanSpacing * (fi + 0.5);
+        // Shrouded intake bezel ring
+        const bezel = new THREE.Mesh(new THREE.TorusGeometry(fanR + 0.006, 0.009, 10, 28), shroudMat);
+        bezel.rotation.x = Math.PI * 0.5;
+        bezel.position.set(fx, fanY + 0.006, gz);
+        pcInternals.add(bezel);
+        // Optional RGB glowing halo ring inside bezel
+        if (gpuRgb) {
+          const fRgbM = new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.4, roughness: 0.2 });
+          rgbMats.push({ mat: fRgbM, off: 2.4 + fi * 0.9 });
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(fanR - 0.001, 0.0042, 8, 28), fRgbM);
+          halo.rotation.x = Math.PI * 0.5;
+          halo.position.set(fx, fanY + 0.002, gz);
+          pcInternals.add(halo);
+        }
+        // Horizontal fan mount (rotateX +90deg so hub.rotation.z spins in the XZ plane!)
+        const fanMount = new THREE.Group();
+        fanMount.position.set(fx, fanY + 0.008, gz);
+        fanMount.rotation.x = Math.PI * 0.5;
+        const hub = new THREE.Group();
+        // Central metallic motor hub + spinner cap
+        const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(fanR * 0.28, fanR * 0.28, 0.016, 18), trimAccentMat);
+        hubCore.rotation.x = Math.PI * 0.5;
+        hub.add(hubCore);
+        const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(fanR * 0.16, fanR * 0.16, 0.019, 14), silverMetalMat);
+        hubCap.rotation.x = Math.PI * 0.5;
+        hub.add(hubCap);
+        // 9 angled airfoil blades + Axial-Tech outer barrier ring
+        const bladeCount = 9;
+        for (let b = 0; b < bladeCount; b++) {
+          const bHolder = new THREE.Group();
+          bHolder.rotation.z = (b / bladeCount) * Math.PI * 2;
+          const bl = new THREE.Mesh(new THREE.BoxGeometry(fanR * 0.24, fanR * 0.66, 0.0045), bladeMat);
+          bl.position.set(0, fanR * 0.54, 0);
+          bl.rotation.y = 0.42;
+          bl.rotation.z = -0.18;
+          bHolder.add(bl);
+          hub.add(bHolder);
+        }
+        const tipRing = new THREE.Mesh(new THREE.TorusGeometry(fanR * 0.90, 0.0042, 6, 26), bladeMat);
+        hub.add(tipRing);
+        fanMount.add(hub);
+        pcInternals.add(fanMount);
+        // Counter-rotate center fan on 3-fan flagship just like real GPUs
+        const dir = (gpuFans === 3 && fi === 1) ? -1 : 1;
+        spinningFans.push({ hub, speed: dir * (gpuRgb ? 11.5 : 9.5) });
+      }
+
+      // 8. Stainless rear I/O bracket with DisplayPort / HDMI port cutouts
+      addBox(0.014, gh + 0.03, gd + 0.012, silverMetalMat, xLeft - 0.006, gy, gz, pcInternals, false, false);
+      for (let ip = 0; ip < 4; ip++) {
+        const ipz = zBack + 0.055 + ip * ((gd - 0.11) / 3);
+        addBox(0.020, 0.018, 0.032, new THREE.MeshBasicMaterial({ color: '#05080f' }), xLeft - 0.010, gy + 0.024, ipz, pcInternals, false, false);
+      }
+
+      // 9. Anti-sag support pillar resting on PSU shroud (dual-fan & triple-fan GPUs)
+      if (isGMax || isGDual) {
+        const supX = xRight - 0.075;
+        const supZ = zFront - 0.045;
+        const shroudTopY = -0.46; // PSU shroud top surface inside showcasePC
+        const supH = Math.max(0.08, yBot - shroudTopY);
+        const supBase = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.016, 16), darkAnodizedMat);
+        supBase.position.set(supX, shroudTopY + 0.008, supZ);
+        pcInternals.add(supBase);
+        const supRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, supH, 14), trimAccentMat);
+        supRod.position.set(supX, shroudTopY + supH * 0.5, supZ);
+        pcInternals.add(supRod);
+        const supCap = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.014, 14), gpuCopperMat);
+        supCap.position.set(supX, yBot - 0.002, supZ);
+        pcInternals.add(supCap);
+      }
+
+      // 10. PCIe power connector (12VHPWR 16-pin on flagship, 2x8-pin on dual, 8-pin on single) & braided cables
+      const pwrX = isGMax ? (gx + 0.12) : (isGDual ? (gx + 0.06) : (gx - 0.06));
+      const pwrY = gy + 0.024;
+      const pwrZ = zFront;
+      const connW = isGMax ? 0.105 : (isGDual ? 0.095 : 0.062);
+      addBox(connW, 0.038, 0.038, darkAnodizedMat, pwrX, pwrY, pwrZ + 0.014, pcInternals, false, false);
+      addBraidedCable([[pwrX, pwrY, pwrZ + 0.028], [pwrX + 0.04, pwrY - 0.075, pwrZ + 0.056], [0.34, -0.435, 0.02], [0.34, -0.455, -0.18], [0.34, -0.455, -0.365]], psuColors, isGMax ? psuStrands : Math.min(3, psuStrands), 0.012, 0.0058, 'x', [0.24, 0.62], combMat, pcInternals);
       addBraidedCable([[0.34, -0.455, -0.37], [0.24, -0.455, -0.45], [-0.36, -0.46, -0.46]], psuColors, isGMax ? psuStrands : Math.min(3, psuStrands), 0.012, 0.0058, 'y', [], null, pcInternals);
     }
 
