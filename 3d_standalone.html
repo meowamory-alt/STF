@@ -86701,6 +86701,107 @@ const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.45, 2.18), backl
 const backlightHaloMat = new THREE.MeshBasicMaterial({ map: backlightTexShared, color:'#22d3ee', transparent:true, opacity:0.42, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false });
 const backlightHaloPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.0), backlightHaloMat); backlightHaloPlane.position.set(1.52, 1.54, -3.97); backlightHaloPlane.visible = false; scene.add(backlightHaloPlane);
 
+// Aesthetic Nanoleaf-style RGB Hexagon Wall Panels (mounted on back wall above the main monitor)
+const hexWallG = new THREE.Group();
+hexWallG.position.set(1.52, 2.74, -3.98);
+const hexPanels = [];
+const HEX_R = 0.205;
+const HEX_DX = HEX_R * 1.5 + 0.032;
+const HEX_DY = HEX_R * Math.sqrt(3) + 0.032;
+const hexBaseMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.55, metalness: 0.32 });
+const hexBloomTex = makeRgbBloomTex();
+
+// 10-panel winged honeycomb layout: lowest edge ~2.16m (above monitor 1.99m), top edge ~3.32m (below ceiling 3.55m)
+const hexLayout = [
+  [-2,  0.0],
+  [-1, -0.5],
+  [-1,  0.5],
+  [ 0, -1.0],
+  [ 0,  0.0],
+  [ 0,  1.0],
+  [ 1, -0.5],
+  [ 1,  0.5],
+  [ 2,  0.0],
+  [ 2,  1.0]
+];
+
+const hexBaseGeo = new THREE.CylinderGeometry(HEX_R, HEX_R * 1.03, 0.022, 6);
+hexBaseGeo.rotateX(Math.PI / 2);
+hexBaseGeo.rotateZ(Math.PI / 6); // flat-top orientation
+
+const hexFaceGeo = new THREE.CylinderGeometry(HEX_R * 0.87, HEX_R * 0.87, 0.012, 6);
+hexFaceGeo.rotateX(Math.PI / 2);
+hexFaceGeo.rotateZ(Math.PI / 6);
+
+const hexRimGeo = new THREE.RingGeometry(HEX_R * 0.83, HEX_R * 0.90, 6);
+hexRimGeo.rotateZ(Math.PI / 6);
+
+hexLayout.forEach(([col, row], idx) => {
+  const px = col * HEX_DX;
+  const py = row * HEX_DY;
+  const pg = new THREE.Group();
+  pg.position.set(px, py, 0);
+
+  // Dark beveled mounting shell flush to wall
+  const base = new THREE.Mesh(hexBaseGeo, hexBaseMat);
+  base.position.z = 0.011;
+  pg.add(base);
+
+  // Emissive frosted RGB diffuser face (toneMapped: false for rich neon bloom)
+  const faceMat = new THREE.MeshStandardMaterial({
+    color: '#22d3ee',
+    emissive: '#22d3ee',
+    emissiveIntensity: 1.0,
+    roughness: 0.24,
+    metalness: 0.05,
+    toneMapped: false
+  });
+  const face = new THREE.Mesh(hexFaceGeo, faceMat);
+  face.position.z = 0.023;
+  pg.add(face);
+
+  // Crisp bright inner rim highlight
+  const rimMat = new THREE.MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.35,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const rim = new THREE.Mesh(hexRimGeo, rimMat);
+  rim.position.z = 0.030;
+  pg.add(rim);
+
+  // Additive soft radial bloom halo projecting onto the wall behind each panel
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: hexBloomTex,
+    color: '#22d3ee',
+    transparent: true,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(HEX_R * 3.8, HEX_R * 3.8), haloMat);
+  halo.position.z = 0.004;
+  pg.add(halo);
+
+  hexWallG.add(pg);
+  hexPanels.push({
+    faceMat,
+    rimMat,
+    haloMat,
+    off: idx * 0.48 + (col + 2) * 0.25
+  });
+});
+
+// Soft RGB wall-wash PointLight centered on the hexagon cluster
+const hexWallLight = new THREE.PointLight('#22d3ee', 0, 6.2, 1.5);
+hexWallLight.position.set(1.52, 2.74, -3.55);
+scene.add(hexWallLight);
+scene.add(hexWallG);
+
 const mmC = document.createElement('canvas'); mmC.width = 960; mmC.height = 558;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC);
 mmTex.colorSpace = THREE.SRGBColorSpace;
@@ -91090,6 +91191,41 @@ function animate() {
     monitorLight.intensity = game.lightOn ? 2.6 : 3.4;
   } else {
     monitorLight.intensity = 0.06;
+  }
+
+  // RGB Hexagon Wall Panels (above monitor) synced with live room RGB presets & bloom
+  if (typeof hexPanels !== 'undefined' && hexPanels.length) {
+    if (rgbState.active) {
+      const hColTmp = _roomRgbTmp;
+      const hHsl = { h: 0, s: 0, l: 0 };
+      const hexBaseOp = game.lightOn ? 0.34 : 0.62;
+      for (let i = 0; i < hexPanels.length; i++) {
+        const hp = hexPanels[i];
+        evalRoomRgbColor(t, rgbState, hp.off, hColTmp);
+        hColTmp.getHSL(hHsl);
+        hColTmp.setHSL(hHsl.h, Math.min(1.0, hHsl.s * 1.24), Math.max(0.46, Math.min(0.60, hHsl.l)));
+        hp.faceMat.color.copy(hColTmp).multiplyScalar(0.58 + 0.62 * rgbState.effBright);
+        hp.faceMat.emissive.copy(hColTmp).multiplyScalar(2.35 * rgbState.effBright);
+        hp.rimMat.color.copy(hColTmp);
+        hp.rimMat.opacity = (game.lightOn ? 0.32 : 0.55) * rgbState.effBright;
+        hp.haloMat.color.copy(hColTmp);
+        hp.haloMat.opacity = hexBaseOp * rgbState.effBright;
+      }
+      evalRoomRgbColor(t, rgbState, 1.2, hColTmp);
+      hColTmp.getHSL(hHsl);
+      hColTmp.setHSL(hHsl.h, Math.min(1.0, hHsl.s * 1.22), Math.max(0.46, Math.min(0.58, hHsl.l)));
+      hexWallLight.color.copy(hColTmp);
+      hexWallLight.intensity = (game.lightOn ? 3.2 : 6.4) * rgbState.effBright;
+    } else {
+      for (let i = 0; i < hexPanels.length; i++) {
+        const hp = hexPanels[i];
+        hp.faceMat.color.set('#1e293b');
+        hp.faceMat.emissive.set('#000000');
+        hp.rimMat.opacity = 0;
+        hp.haloMat.opacity = 0;
+      }
+      hexWallLight.intensity = 0;
+    }
   }
 
   // Live main monitor + right HUD tachometer every frame; chat/thermo/vitals at 20Hz
