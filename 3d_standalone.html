@@ -77778,6 +77778,18 @@ function makeNvmeSVG(rgb = false) {
   </svg>`;
 }
 
+function makeCpuSVG(cores = 4, threads = 8) {
+  const accent = cores >= 12 ? '#f43f5e' : (cores >= 8 ? '#a855f7' : (cores >= 6 ? '#38bdf8' : '#94a3b8'));
+  const htDot = threads > cores ? `<circle cx="23" cy="9" r="2" fill="#22d3ee"/>` : '';
+  return `<svg viewBox="0 0 32 32" width="24" height="24">
+    <rect x="5" y="5" width="22" height="22" rx="3" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
+    <rect x="9" y="9" width="14" height="14" rx="1.5" fill="#334155" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="16" y="18.2" text-anchor="middle" font-size="6.4" font-family="monospace" font-weight="bold" fill="#f8fafc">${cores}C</text>
+    <path d="M9 3 V5 M14 3 V5 M18 3 V5 M23 3 V5 M9 27 V29 M14 27 V29 M18 27 V29 M23 27 V29 M3 9 H5 M3 14 H5 M3 18 H5 M3 23 H5 M27 9 H29 M27 14 H29 M27 18 H29 M27 23 H29" stroke="#eab308" stroke-width="1.2"/>
+    ${htDot}
+  </svg>`;
+}
+
 function makePsuSVG(tier = 'bronze') {
   const rim = tier === 'modular' ? '#38bdf8' : (tier === 'bronze' ? '#f59e0b' : '#94a3b8');
   return `<svg viewBox="0 0 32 32" width="24" height="24">
@@ -77857,6 +77869,7 @@ const GAMER_STORE_ITEMS = [
 
 const PC_PART_DEFAULTS = {
   mobo: 'mobo_budget',
+  cpu: 'cpu_4c8t',
   cooler: 'cooler_stock',
   ram: 'ram_1x8',
   gpu: 'gpu_none',
@@ -77873,9 +77886,20 @@ const PC_PART_ITEMS = [
   { id: 'stor_sata', pcSlot: 'storage', pcCat: 'storage', name: 'VaultDisk 500 SATA', price: 0, speedPct: 0, watts: 5, cooling: 0, svg: '<svg viewBox="0 0 32 32" width="24" height="24"><rect x="6" y="5" width="20" height="22" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/><circle cx="16" cy="15" r="5" fill="#090d16" stroke="#94a3b8" stroke-width="1.2"/></svg>', desc: 'Stock SATA storage.' },
   { id: 'psu_450', pcSlot: 'psu', pcCat: 'psu', name: 'VoltBox 450W Standard', price: 0, speedPct: 0, watts: 0, capacity: 450, cooling: 0, svg: makePsuSVG('generic'), desc: 'Stock 450W PSU.' },
 
+  // STOCK CPU (4C/8T default)
+  { id: 'cpu_4c8t', pcSlot: 'cpu', pcCat: 'cpu', name: 'CorePulse Q4 (4C/8T)', price: 0, speedPct: 0, watts: 65, cooling: 0, cores: 4, threads: 8, svg: makeCpuSVG(4, 8), desc: 'Default fitted 4-core / 8-thread CPU.' },
+
   // MOTHERBOARDS
   { id: 'mobo_b650', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'StrataForge B60 ATX', price: 28.00, speedPct: 6, watts: 35, cooling: 4, ramCap: 4, svg: makeMoboSVG('b650'), desc: 'VRM heatsinks, 4 RAM slots & armored PCIe (+6% speed).' },
   { id: 'mobo_flagship', cat: 'accessory', pcSlot: 'mobo', pcCat: 'mobo', name: 'ApexVault Z99 Halo RGB', price: 65.00, speedPct: 14, watts: 50, cooling: 8, ramCap: 4, svg: makeMoboSVG('flagship'), desc: 'RGB VRM armor, dual M.2 shields & Q-Code display (+14% speed).' },
+
+  // CPUs (no 3D visual needed)
+  { id: 'cpu_6c6t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'NovaChip H6 (6C/6T)',    price: 16.00, speedPct: 6,  watts: 75,  cooling: 0, cores: 6,  threads: 6,  svg: makeCpuSVG(6, 6),   desc: 'Entry 6-core / 6-thread desktop CPU (+6% speed, 75W).' },
+  { id: 'cpu_6c12t',  cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'NovaChip H6X (6C/12T)',  price: 24.00, speedPct: 10, watts: 85,  cooling: 0, cores: 6,  threads: 12, svg: makeCpuSVG(6, 12),  desc: 'Multi-threaded 6-core / 12-thread CPU (+10% speed, 85W).' },
+  { id: 'cpu_8c8t',   cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'VortexCore O8 (8C/8T)',  price: 34.00, speedPct: 15, watts: 95,  cooling: 0, cores: 8,  threads: 8,  svg: makeCpuSVG(8, 8),   desc: 'Pure 8-core / 8-thread gaming CPU (+15% speed, 95W).' },
+  { id: 'cpu_8c16t',  cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'VortexCore O8X (8C/16T)',price: 48.00, speedPct: 22, watts: 115, cooling: 0, cores: 8,  threads: 16, svg: makeCpuSVG(8, 16),  desc: 'Multi-threaded 8-core / 16-thread CPU (+22% speed, 115W).' },
+  { id: 'cpu_12c12t', cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'TitanGrid D12 (12C/12T)',price: 68.00, speedPct: 30, watts: 145, cooling: 0, cores: 12, threads: 12, svg: makeCpuSVG(12, 12), desc: 'Heavy 12-core / 12-thread workstation CPU (+30% speed, 145W).' },
+  { id: 'cpu_12c24t', cat: 'accessory', pcSlot: 'cpu', pcCat: 'cpu', name: 'TitanGrid D12X (12C/24T)',price: 92.00, speedPct: 42, watts: 175, cooling: 0, cores: 12, threads: 24, svg: makeCpuSVG(12, 24), desc: 'Flagship 12-core / 24-thread CPU (+42% speed, 175W).' },
 
   // CPU COOLERS (Non-RGB & RGB Vertical Tower + 1..3 Fan Liquid Coolers)
   { id: 'cooler_air_1_nonrgb', cat: 'accessory', pcSlot: 'cooler', pcCat: 'cooler', kind: 'air', fanCount: 1, rgb: false, name: 'FrostVane S1 Tower', price: 8.99, speedPct: 5, watts: 72, cooling: 18, svg: makeTowerCoolerSVG(1, false), desc: 'Single vertical non-RGB fan tower (+5% speed).' },
@@ -78278,6 +78302,7 @@ class StoreManager {
       { id: 'all', label: 'All' },
       { id: 'peripherals', label: 'Peripherals' },
       { id: 'mobo', label: 'Mobo' },
+      { id: 'cpu', label: 'CPU' },
       { id: 'cooler', label: 'Cooler' },
       { id: 'ram', label: 'RAM' },
       { id: 'gpu', label: 'GPU' },
@@ -78745,6 +78770,7 @@ class StoreManager {
   getPcRigMetrics() {
     const pb = this.pcBuild || { ...PC_PART_DEFAULTS, strip: false };
     const mobo = this.getItem(pb.mobo) || PC_PART_ITEMS[0];
+    const cpu = this.getItem(pb.cpu) || this.getItem('cpu_4c8t');
     const cooler = this.getItem(pb.cooler) || PC_PART_ITEMS[1];
     const ram = this.getItem(pb.ram) || PC_PART_ITEMS[2];
     const gpu = this.getItem(pb.gpu) || PC_PART_ITEMS[3];
@@ -78759,6 +78785,7 @@ class StoreManager {
     const stripSpeed = pb.strip ? 3 : 0;
     const speedPct = Number((
       (mobo.speedPct || 0) +
+      ((cpu && cpu.speedPct) || 0) +
       (cooler.speedPct || 0) +
       ramSpeed +
       (gpu.speedPct || 0) +
@@ -78773,7 +78800,7 @@ class StoreManager {
       else { fanWatts += 4; fanCooling += 6; }
     }
 
-    const totalWatts = (mobo.watts || 0) + (cooler.watts || 0) + (ram.watts || 0) +
+    const totalWatts = (mobo.watts || 0) + ((cpu && cpu.watts) || 0) + (cooler.watts || 0) + (ram.watts || 0) +
       (gpu.watts || 0) + (stor.watts || 0) + (pb.strip ? 5 : 0) + fanWatts;
     const capacity = psu.capacity || 450;
     const overloaded = totalWatts > capacity;
@@ -78781,7 +78808,7 @@ class StoreManager {
       (stor.cooling || 0) + (psu.cooling || 0) + fanCooling;
 
     return {
-      mobo, cooler, ram, gpu, stor, psu,
+      mobo, cpu, cooler, ram, gpu, stor, psu,
       radSlots, activeSticks,
       speedPct, totalWatts, capacity, overloaded, totalCooling
     };
@@ -78945,6 +78972,7 @@ class StoreManager {
 
     this.pcBuild = {
       mobo: 'mobo_flagship',
+      cpu: 'cpu_12c24t',
       cooler: 'cooler_aio_3_rgb',
       ram: 'ram_4x16_rgb',
       gpu: 'gpu_flagship',
@@ -79233,7 +79261,7 @@ class StoreManager {
       );
       const equippedPcParts = [];
       if (this.pcBuild) {
-        for (const sl of ['mobo', 'cooler', 'ram', 'gpu', 'storage', 'psu']) {
+        for (const sl of ['mobo', 'cpu', 'cooler', 'ram', 'gpu', 'storage', 'psu']) {
           const curId = this.pcBuild[sl];
           if (curId && curId !== PC_PART_DEFAULTS[sl]) {
             const pItem = this.getItem(curId);
