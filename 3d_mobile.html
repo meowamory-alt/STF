@@ -81901,40 +81901,88 @@ function createShowcasePC(THREE, opts = {}) {
     const modeGain = rgbMode === 'breathe' ? breathWave : (rgbMode === 'ember' ? emberWave : 1.0);
     const effBright = isRgbActive ? (brightness * modeGain) : 0;
 
+    // Lazy-attach lightweight additive bloom halo sprites inside the PC case for rich neon glow
+    if (!pcGroup.userData._rgbBloomSprites && typeof makeRgbBloomTex === 'function') {
+      const bTex = makeRgbBloomTex();
+      const sChamber = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: bTex, color: '#22d3ee', transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+      }));
+      sChamber.scale.set(1.55, 1.45, 1);
+      sChamber.position.set(0.05, 0.14, 0.24);
+      const sUnder = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: bTex, color: '#ec4899', transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+      }));
+      sUnder.scale.set(1.85, 0.95, 1);
+      sUnder.position.set(0.0, -0.58, 0.12);
+      pcGroup.add(sChamber);
+      pcGroup.add(sUnder);
+      pcGroup.userData._rgbBloomSprites = { sChamber, sUnder };
+    }
+
+    const boostNeon = (col) => {
+      const hsl = { h: 0, s: 0, l: 0 };
+      col.getHSL(hsl);
+      hsl.s = Math.min(1.0, hsl.s * 1.22);
+      hsl.l = Math.max(0.46, Math.min(0.60, hsl.l));
+      col.setHSL(hsl.h, hsl.s, hsl.l);
+      return col;
+    };
+
     for (const r of rgbMats) {
+      if (!r.mat._rgbTuned) {
+        r.mat.toneMapped = false;
+        r.mat._rgbTuned = true;
+      }
       if (!isRgbActive) {
         r.mat.color.set('#1e293b');
         if (r.mat.emissive) r.mat.emissive.set('#000000');
       } else {
-        evalRgbColor(r.off || 0, tmpCol);
-        r.mat.color.copy(tmpCol).multiplyScalar(0.32 + 0.68 * effBright);
+        boostNeon(evalRgbColor(r.off || 0, tmpCol));
+        r.mat.color.copy(tmpCol).multiplyScalar(0.55 + 0.65 * effBright);
         if (r.mat.emissive) {
-          tmpEm.copy(tmpCol).multiplyScalar(effBright * 0.85);
+          tmpEm.copy(tmpCol).multiplyScalar(effBright * 2.35);
           r.mat.emissive.copy(tmpEm);
+          if (typeof r.mat.emissiveIntensity === 'number') r.mat.emissiveIntensity = 1.0;
         }
       }
     }
 
     if (rgbBtnLedMat) {
+      rgbBtnLedMat.toneMapped = false;
       if (!isRgbActive) {
         rgbBtnLedMat.color.set('#0f172a');
       } else {
-        evalRgbColor(0, tmpCol);
-        rgbBtnLedMat.color.copy(tmpCol).multiplyScalar(0.45 + 0.55 * effBright);
+        boostNeon(evalRgbColor(0, tmpCol));
+        rgbBtnLedMat.color.copy(tmpCol).multiplyScalar(0.75 + 1.15 * effBright);
       }
     }
 
     const hasAnyRgb = rgbMats.length > 0;
+    const bloomSp = pcGroup.userData._rgbBloomSprites;
     if (hasAnyRgb && isRgbActive) {
-      const rgbFactor = Math.min(1.0, 0.38 + (rgbMats.length / 18) * 0.62);
-      const ambientBoost = hasUnderglow ? 1.15 : 1.0;
-      chamberLight.intensity = (3.8 * rgbFactor) * ambientBoost * effBright;
-      underglowLight.intensity = (4.2 * rgbFactor) * ambientBoost * effBright;
-      chamberLight.color.copy(evalRgbColor(0.8, tmpCol));
-      underglowLight.color.copy(evalRgbColor(3.6, tmpEm));
+      const rgbFactor = Math.min(1.0, 0.48 + (rgbMats.length / 16) * 0.52);
+      const ambientBoost = hasUnderglow ? 1.25 : 1.0;
+      const cCol = boostNeon(evalRgbColor(0.8, tmpCol));
+      const uCol = boostNeon(evalRgbColor(3.6, tmpEm));
+      chamberLight.intensity = (7.8 * rgbFactor) * ambientBoost * effBright;
+      underglowLight.intensity = (9.0 * rgbFactor) * ambientBoost * effBright;
+      chamberLight.color.copy(cCol);
+      underglowLight.color.copy(uCol);
+      if (bloomSp) {
+        bloomSp.sChamber.material.color.copy(cCol);
+        bloomSp.sChamber.material.opacity = Math.min(0.46, 0.34 * rgbFactor * effBright);
+        bloomSp.sUnder.material.color.copy(uCol);
+        bloomSp.sUnder.material.opacity = Math.min(0.40, 0.28 * rgbFactor * effBright * ambientBoost);
+      }
     } else {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
+      if (bloomSp) {
+        bloomSp.sChamber.material.opacity = 0;
+        bloomSp.sUnder.material.opacity = 0;
+      }
     }
   }
 
@@ -82512,11 +82560,22 @@ function makeRugTexture(bg, a1, a2) {
 }
 function makeBacklightTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 192;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,12,128,96,128);
-  gr.addColorStop(0,'rgba(255,255,255,0.58)');
-  gr.addColorStop(0.45,'rgba(255,255,255,0.22)');
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(128,96,10,128,96,128);
+  gr.addColorStop(0,'rgba(255,255,255,0.96)');
+  gr.addColorStop(0.28,'rgba(255,255,255,0.62)');
+  gr.addColorStop(0.60,'rgba(255,255,255,0.24)');
   gr.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0,0,256,192); return new THREE.CanvasTexture(c);
+}
+function makeRgbBloomTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,4,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,0.95)');
+  gr.addColorStop(0.25,'rgba(255,255,255,0.52)');
+  gr.addColorStop(0.55,'rgba(255,255,255,0.18)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
 }
 function makeTrimTex(c0, c1, c2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 16;
@@ -86636,8 +86695,11 @@ const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.105), new THREE.Mes
 acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
-const backlightMat = new THREE.MeshBasicMaterial({ map: makeBacklightTex(), color:'#22d3ee', transparent:true, opacity:0.36, depthWrite:false, blending:THREE.AdditiveBlending });
-const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), backlightMat); backlightPlane.position.set(1.52, 1.54, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
+const backlightTexShared = makeBacklightTex();
+const backlightMat = new THREE.MeshBasicMaterial({ map: backlightTexShared, color:'#22d3ee', transparent:true, opacity:0.75, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false });
+const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.45, 2.18), backlightMat); backlightPlane.position.set(1.52, 1.54, -3.96); backlightPlane.visible = false; scene.add(backlightPlane);
+const backlightHaloMat = new THREE.MeshBasicMaterial({ map: backlightTexShared, color:'#22d3ee', transparent:true, opacity:0.42, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false });
+const backlightHaloPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.0), backlightHaloMat); backlightHaloPlane.position.set(1.52, 1.54, -3.97); backlightHaloPlane.visible = false; scene.add(backlightHaloPlane);
 
 const mmC = document.createElement('canvas'); mmC.width = 960; mmC.height = 558;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC);
@@ -90973,27 +91035,56 @@ function animate() {
     dualA: rgbState.dualA,
     dualB: rgbState.dualB
   });
-  // Front desk LED edge strip synced with room RGB
+  // Front desk LED edge strip synced with room RGB (rich neon emissivity + additive bloom ribbon)
+  if (!deskTrimMat.userData || !deskTrimMat.userData._rgbBloomInit) {
+    deskTrimMat.toneMapped = false;
+    deskTrimMat.userData = deskTrimMat.userData || {};
+    deskTrimMat.userData._rgbBloomInit = true;
+    const dHaloTex = makeBacklightTex();
+    const dHaloMat = new THREE.MeshBasicMaterial({
+      map: dHaloTex, color: '#22d3ee', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    });
+    const dHaloMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.65, 0.42), dHaloMat);
+    dHaloMesh.position.set(1.63, DESK_Y - 0.045, -1.975);
+    scene.add(dHaloMesh);
+    deskTrimMat.userData.haloMat = dHaloMat;
+    deskTrimMat.userData.haloMesh = dHaloMesh;
+  }
   if (rgbState.active) {
     const deskRgb = evalRoomRgbColor(t, rgbState, 1.4, _roomRgbTmp);
-    deskTrimMat.color.copy(deskRgb).multiplyScalar(0.32 + 0.68 * rgbState.effBright);
+    const dHsl = { h: 0, s: 0, l: 0 };
+    deskRgb.getHSL(dHsl);
+    deskRgb.setHSL(dHsl.h, Math.min(1.0, dHsl.s * 1.25), Math.max(0.46, Math.min(0.60, dHsl.l)));
+    deskTrimMat.color.copy(deskRgb).multiplyScalar(0.55 + 0.65 * rgbState.effBright);
     deskTrimMat.emissive.copy(deskRgb);
-    deskTrimMat.emissiveIntensity = 0.85 * rgbState.effBright;
+    deskTrimMat.emissiveIntensity = 2.6 * rgbState.effBright;
+    deskTrimMat.userData.haloMesh.visible = true;
+    deskTrimMat.userData.haloMat.color.copy(deskRgb);
+    deskTrimMat.userData.haloMat.opacity = (game.lightOn ? 0.34 : 0.56) * rgbState.effBright;
   } else {
     deskTrimMat.color.set('#1e293b');
     deskTrimMat.emissive.set('#000000');
     deskTrimMat.emissiveIntensity = 0.0;
+    deskTrimMat.userData.haloMesh.visible = false;
   }
   const stressHeat = Math.max(game.pcHeat, (activeRig.overloaded && pcLit) ? 0.24 : 0);
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
   const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
-  backlightPlane.visible = !!(game.pcBuild.backlight && pcLit && rgbState.active);
-  if (backlightPlane.visible) {
+  const showBacklight = !!(game.pcBuild.backlight && pcLit && rgbState.active);
+  backlightPlane.visible = showBacklight;
+  backlightHaloPlane.visible = showBacklight;
+  if (showBacklight) {
     const blCol = evalRoomRgbColor(t, rgbState, 2.0, _roomRgbTmp);
+    const bHsl = { h: 0, s: 0, l: 0 };
+    blCol.getHSL(bHsl);
+    blCol.setHSL(bHsl.h, Math.min(1.0, bHsl.s * 1.25), Math.max(0.46, Math.min(0.58, bHsl.l)));
     backlightMat.color.copy(blCol);
-    backlightMat.opacity = (game.lightOn ? 0.28 : 0.42) * rgbState.effBright;
+    backlightMat.opacity = (game.lightOn ? 0.64 : 0.94) * rgbState.effBright;
+    backlightHaloMat.color.copy(blCol);
+    backlightHaloMat.opacity = (game.lightOn ? 0.34 : 0.56) * rgbState.effBright;
     monitorLight.color.copy(blCol);
-    monitorLight.intensity = (game.lightOn ? 3.8 : 4.8) * rgbState.effBright;
+    monitorLight.intensity = (game.lightOn ? 7.8 : 10.5) * rgbState.effBright;
   } else if (monLit) {
     monitorLight.color.set('#7dd3fc');
     monitorLight.intensity = game.lightOn ? 2.6 : 3.4;
