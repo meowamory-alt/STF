@@ -86124,34 +86124,35 @@ function updateTennisJuggle(dt, t) {
     }
 
     // Authentic clockwise "Shower" juggling pattern (siteswap 2n-1, 1: 31 / 51 / 71 / 91)
-    // Phase A (throwFrac): tall parabolic arch throw from Left hand -> high center apex -> Right hand
-    // Phase B (passFrac):  fast, nearly straight horizontal zip from Right hand -> Left hand
+    // Phase A (throwFrac): tall smooth parabolic arch from Left hand -> high apex -> Right hand
+    // Phase B (passFrac):  fast, nearly straight eased horizontal pass from Right hand -> Left hand
     const SHOWER_THROW_FRAC = { 1: 0.68, 2: 0.72, 3: 0.76, 4: 0.79, 5: 0.82 };
     const throwFrac = SHOWER_THROW_FRAC[n] || 0.76;
     const passFrac = 1 - throwFrac;
-    juggleState.phase += dt / (diff.cycleDur * (2.0 + n * 0.16));
-    const baseDist = 0.88;
-    const handX = 0.23 + n * 0.018;
-    const handY = -0.17;
-    const peakH = 0.26 + n * 0.042;
-    const wobbleX = isInside ? 0 : Math.sin(t * 24) * 0.015;
-    const wobbleY = isInside ? 0 : Math.cos(t * 20) * 0.009;
+    const safeDt = Math.min(dt, 0.05);
+    juggleState.phase += safeDt / (diff.cycleDur * (2.0 + n * 0.16));
+    const baseDist = 0.96;
+    const handX = 0.24 + n * 0.018;
+    const handY = -0.21;
+    const peakH = 0.34 + n * 0.056; // taller, crisp upward throw arch
     for (let i = 0; i < n; i++) {
       const b = heldTennisBalls[i];
       const u = ((juggleState.phase + i / n) % 1 + 1) % 1;
       let x, y, z, spinSpeed;
       if (u < throwFrac) {
-        // High throw arch: steep launch from left hand, high hang at center apex, steep drop to right hand
+        // High throw arch: steep launch from left hand, smooth hang at apex, clean drop into right hand
         const s = u / throwFrac;
-        x = -handX + 2 * handX * s + wobbleX;
-        y = handY + peakH * (4 * s * (1 - s)) + wobbleY;
+        x = -handX + 2 * handX * s;
+        y = handY + peakH * (4 * s * (1 - s));
         z = baseDist;
         spinSpeed = 6.2;
       } else {
-        // Quick flat pass: almost straight horizontal line from right hand back to left hand
+        // Quick flat pass: almost straight horizontal line with soft hand catch/release easing
         const p = (u - throwFrac) / passFrac;
-        x = handX - 2 * handX * p + wobbleX;
-        y = handY + 0.016 * (4 * p * (1 - p)) + wobbleY;
+        const pEase = p * p * (3 - 2 * p);
+        const px = p * 0.35 + pEase * 0.65;
+        x = handX - 2 * handX * px;
+        y = handY + 0.014 * Math.sin(p * Math.PI);
         // Pass travels slightly closer to the player so it never shares the throw plane
         z = baseDist - 0.03 * Math.sin(p * Math.PI);
         spinSpeed = 10.5;
@@ -86160,8 +86161,8 @@ function updateTennisJuggle(dt, t) {
         .addScaledVector(_tbFwd, z)
         .addScaledVector(_tbRight, x)
         .addScaledVector(_tbUp, y);
-      b.mesh.rotation.x += dt * (spinSpeed * 0.7);
-      b.mesh.rotation.z -= dt * spinSpeed;
+      b.mesh.rotation.x += safeDt * (spinSpeed * 0.7);
+      b.mesh.rotation.z -= safeDt * spinSpeed;
     }
 
     syncJuggleUI(isInside);
