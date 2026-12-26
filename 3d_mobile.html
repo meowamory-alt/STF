@@ -64031,9 +64031,12 @@ function createBallClimbEngine(host) {      const SFX = {
 
       function generatePlatformsBounded(targetY) {
         const BASE_W = 145;
-        for (let iter = 0; iter < 64 && state.highestPlatformY > targetY; iter++) {
-          // Check if we're approaching an unbuilt boss arena
-          const nextArena = state.bossArenas.find(a => !a.built);
+        // High safety cap ensures truly indefinite spawning across any jump/altitude
+        for (let iter = 0; iter < 256 && state.highestPlatformY > targetY; iter++) {
+          // Only trigger an unbuilt boss arena when approaching it from below (never get stuck on skipped arenas)
+          const nextArena = state.bossArenas.find(
+            a => !a.built && state.highestPlatformY >= a.ceilY - 220
+          );
           if (nextArena && state.highestPlatformY <= nextArena.floorY + 435) {
             buildBossArena(nextArena);
             continue;
@@ -64155,6 +64158,30 @@ function createBallClimbEngine(host) {      const SFX = {
           const prevGenerated = state.platforms[state.platforms.length - 1];
           if (type === 'sticky' && prevGenerated && prevGenerated.type === 'sticky') {
             type = 'standard';
+          }
+
+          // Hard geometric rule: never stack a platform directly over the one underneath it.
+          // Ensure at least 40% horizontal offset to either the left or right side.
+          if (prevGenerated && prevGenerated.type !== 'rooftop' && !prevGenerated.isBossFloor) {
+            const minOffset = Math.max(prevGenerated.w, platW) * 0.40;
+            if (Math.abs(cx - prevGenerated.cx) < minOffset) {
+              const effMinX = type === 'moving' ? (PLAY_L + platW / 2 + moveRange + wallGap) : (isWallAnchor ? PLAY_L + platW / 2 : minX);
+              const effMaxX = type === 'moving' ? (PLAY_R - platW / 2 - moveRange - wallGap) : (isWallAnchor ? PLAY_R - platW / 2 : maxX);
+              const leftCand = prevGenerated.cx - minOffset;
+              const rightCand = prevGenerated.cx + minOffset;
+              const canLeft = leftCand >= effMinX;
+              const canRight = rightCand <= effMaxX;
+              if (canLeft && canRight) {
+                cx = (prevGenerated.cx - effMinX) >= (effMaxX - prevGenerated.cx) ? leftCand : rightCand;
+              } else if (canLeft) {
+                cx = leftCand;
+              } else if (canRight) {
+                cx = rightCand;
+              } else {
+                // Fallback: pick whichever wall side gives maximum clearance
+                cx = (prevGenerated.cx - effMinX) >= (effMaxX - prevGenerated.cx) ? effMinX : effMaxX;
+              }
+            }
           }
 
           const newPl = createPlatform({
@@ -64367,6 +64394,51 @@ function createBallClimbEngine(host) {      const SFX = {
         spawnParticles(WORLD_W / 2, py, burstColor1, 36, 280);
         spawnParticles(WORLD_W / 2, py, burstColor2, 26, 240);
         spawnPopup(WORLD_W / 2, py - 24, `${label} (+${bonus})`, '#34d399', 17);
+        // Restore all interior arena platforms so the player is never trapped
+        if (ar.interiorPlats) {
+          ar.interiorPlats.forEach(p => {
+            p.collapsed = false;
+            p.touched = false;
+            p.holdTimer = p.maxHold;
+            p.angle = p.baseAngle;
+          });
+        }
+        // Keep exit platform alive & uncollapsed
+        if (ar.exitPlat) {
+          ar.exitPlat.collapsed = false;
+          ar.exitPlat.touched = false;
+          ar.exitPlat.holdTimer = ar.exitPlat.maxHold;
+        }
+        // Guarantee a permanent staggered staircase from the boss floor up to the ceiling exit
+        if (!ar.exitStairsBuilt) {
+          ar.exitStairsBuilt = true;
+          const stairSpecs = [
+            { dy: -76,  cx: PLAY_L + 112,  w: 118 },
+            { dy: -148, cx: PLAY_R - 112,  w: 118 },
+            { dy: -220, cx: PLAY_L + 118,  w: 118 },
+            { dy: -292, cx: PLAY_R - 118,  w: 118 },
+            { dy: -360, cx: WORLD_W / 2,   w: 132 }
+          ];
+          for (let i = 0; i < stairSpecs.length; i++) {
+            const sp = stairSpecs[i];
+            const stPl = createPlatform({
+              cx: sp.cx,
+              cy: ar.floorY + sp.dy,
+              w: sp.w,
+              type: 'standard',
+              isWindSave: true,
+              bossIdx: ar.idx
+            });
+            stPl.hasTimeout = false;
+            state.platforms.push(stPl);
+            if (!ar.interiorPlats) ar.interiorPlats = [];
+            ar.interiorPlats.push(stPl);
+          }
+        }
+        // Ensure continuous indefinite tower exists well above the arena exit
+        state.highestPlatformY = Math.min(state.highestPlatformY, ar.ceilY - 64);
+        ensureTowerUpTo(ar.ceilY - 1800);
+
         state.bossClearBannerTimer = 2.6;
         syncBossHud();
       }
@@ -66157,14 +66229,16 @@ function createBallClimbEngine(host) {      const SFX = {
             ctx.textAlign = 'center';
             ctx.fillText(`▲ ${ar.name} • ${ar.altM}m ▲`, WORLD_W / 2, ar.floorY - 18 - pulse * 4);
           } else if (ar.sealed && !ar.defeated) {
-            // Sealed laser lock seam across the closed entrance
+            // Solid full-width sealed boss arena floor highlight from PLAY_L to PLAY_R
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(PLAY_L, ar.floorY, PLAY_R - PLAY_L, 24);
             ctx.strokeStyle = ar.accent;
             ctx.lineWidth = 3;
             ctx.shadowColor = ar.accent;
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 12;
             ctx.beginPath();
-            ctx.moveTo(gapL - 4, ar.floorY + 2);
-            ctx.lineTo(gapR + 4, ar.floorY + 2);
+            ctx.moveTo(PLAY_L, ar.floorY + 1.5);
+            ctx.lineTo(PLAY_R, ar.floorY + 1.5);
             ctx.stroke();
             ctx.shadowBlur = 0;
           }
@@ -67111,7 +67185,7 @@ function createBallClimbEngine(host) {      const SFX = {
         const camAr = getActiveArena();
         const inArenaCam = camAr && camAr.sealed && !camAr.defeated &&
           !(camAr.kind === 'cat' && state.boss && state.boss.phase === 'chase');
-        const targetCamY = inArenaCam ? (camAr.floorY - 165) : (b.y - state.ch * 0.14);
+        const targetCamY = inArenaCam ? (camAr.floorY - 125) : (b.y - state.ch * 0.14);
         state.camY += (targetCamY - state.camY) * Math.min(1, dt * 6.5);
 
         // 8. VFX Update
@@ -67519,7 +67593,7 @@ function createBallClimbEngine(host) {      const SFX = {
         // Platforms
         for (let i = 0; i < state.platforms.length; i++) {
           const pl = state.platforms[i];
-          if (pl.cy < viewTopY - 60 || pl.cy > viewBotY + 60) continue;
+          if (pl.cy < viewTopY - 120 || pl.cy > viewBotY + 120) continue;
           drawPlatform(pl);
         }
 
@@ -67960,14 +68034,22 @@ function createBallClimbEngine(host) {      const SFX = {
 
         if (pl.type === 'rooftop') {
           const g = ctx.createLinearGradient(0, -pl.hh, 0, pl.hh);
-          g.addColorStop(0, '#334155');
+          g.addColorStop(0, pl.isBossFloor ? '#475569' : '#334155');
           g.addColorStop(1, '#0f172a');
           ctx.fillStyle = g;
           ctx.fill();
           ctx.shadowBlur = 0;
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.5;
+          const arObj = (pl.isBossFloor && pl.bossIdx >= 0 && state.bossArenas[pl.bossIdx]) ? state.bossArenas[pl.bossIdx] : null;
+          ctx.strokeStyle = arObj ? arObj.accent : '#38bdf8';
+          ctx.lineWidth = pl.isBossFloor ? 2.6 : 1.5;
           ctx.stroke();
+          if (pl.isBossFloor) {
+            // Crisp glowing top deck highlight so the full-width arena floor always stands out clearly
+            ctx.fillStyle = arObj ? arObj.accent : '#38bdf8';
+            ctx.globalAlpha = 0.85;
+            ctx.fillRect(-pl.hw, -pl.hh, pl.w, 3.5);
+            ctx.globalAlpha = 1;
+          }
         } else if (pl.type === 'glass') {
           const g = ctx.createLinearGradient(-pl.hw, -pl.hh, pl.hw, pl.hh);
           g.addColorStop(0, 'rgba(165,243,252,0.44)');
