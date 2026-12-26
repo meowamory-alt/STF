@@ -85863,6 +85863,7 @@ const juggleState = {
   zoneTarget: 0.5,
   zoneTimer: 1.2,
   progress: 0,
+  locked100: false,
   fumbleGrace: 0,
   hasScoredInside: false,
   elapsed: 0,
@@ -85881,12 +85882,17 @@ const juggleSweetEl = document.getElementById('juggle-sweet');
 const juggleCursorEl = document.getElementById('juggle-cursor');
 const juggleTimerEl = document.getElementById('juggle-timer');
 
+const droppedTennisBalls = [];
+
 function placeTennisBallOnTray(b) {
   const slot = tennisSlotOffsets[b.idx];
   b.state = 'TRAY';
   b.x = tennisTrayPos.x + slot.x;
   b.y = slot.y;
   b.z = tennisTrayPos.z + slot.z;
+  b.vx = b.vy = b.vz = 0;
+  b.wx = b.wy = b.wz = 0;
+  b.returnTimer = 0;
   b.mesh.position.set(b.x, b.y, b.z);
   b.mesh.rotation.set(b.idx * 0.4, b.idx * 1.1, 0);
 }
@@ -85895,7 +85901,7 @@ for (let i = 0; i < TENNIS_COUNT; i++) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(TENNIS_R, 20, 16), tennisMat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  const b = { idx: i, mesh, state: 'TRAY', x: 0, y: 0, z: 0 };
+  const b = { idx: i, mesh, state: 'TRAY', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, returnTimer: 0 };
   placeTennisBallOnTray(b);
   scene.add(mesh);
   tagObj(mesh, 'tennisBall', () => {
@@ -85952,6 +85958,7 @@ function stopJuggling(silent = false) {
   juggleState.holdingInput = false;
   juggleState.cursorVel = 0;
   juggleState.progress = 0;
+  juggleState.locked100 = false;
   juggleState.fumbleGrace = 0;
   juggleState.hasScoredInside = false;
   syncJuggleUI(false);
@@ -85971,6 +85978,75 @@ function returnAllTennisBalls(silent = false) {
   if (hadAny && !silent) {
     sfx.playBeep(210, 'triangle', 0.06);
     toast('Put tennis balls back in the tray.', 'neutral');
+  }
+}
+
+function dropAllTennisBalls() {
+  stopJuggling(true);
+  camera.getWorldDirection(_tbFwd);
+  _tbRight.crossVectors(_tbFwd, _tbUp.copy(_tbWorldUp)).normalize();
+  if (_tbRight.lengthSq() < 0.0001) _tbRight.set(1, 0, 0);
+  while (heldTennisBalls.length > 0) {
+    const b = heldTennisBalls.pop();
+    b.state = 'DROPPED';
+    b.x = b.mesh.position.x;
+    b.y = b.mesh.position.y;
+    b.z = b.mesh.position.z;
+    const spread = (Math.random() - 0.5) * 2.1;
+    const fwdPush = 0.35 + Math.random() * 0.85;
+    b.vx = _tbRight.x * spread + _tbFwd.x * fwdPush;
+    b.vz = _tbRight.z * spread + _tbFwd.z * fwdPush;
+    b.vy = 0.3 + Math.random() * 0.9;
+    b.wx = (Math.random() - 0.5) * 9;
+    b.wy = (Math.random() - 0.5) * 6;
+    b.wz = (Math.random() - 0.5) * 9;
+    b.returnTimer = 5.0;
+    droppedTennisBalls.push(b);
+  }
+}
+
+function updateDroppedTennisBalls(dt) {
+  if (droppedTennisBalls.length === 0) return;
+  const g = 9.8;
+  const floorRest = 0.62;
+  const wallRest = 0.55;
+  for (let i = droppedTennisBalls.length - 1; i >= 0; i--) {
+    const b = droppedTennisBalls[i];
+    b.returnTimer -= dt;
+    if (b.returnTimer <= 0) {
+      droppedTennisBalls.splice(i, 1);
+      placeTennisBallOnTray(b);
+      continue;
+    }
+    b.vy -= g * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.z += b.vz * dt;
+    if (b.y < TENNIS_R) {
+      b.y = TENNIS_R;
+      if (Math.abs(b.vy) > 0.35) {
+        b.vy = -b.vy * floorRest;
+        b.vx *= 0.84;
+        b.vz *= 0.84;
+        b.wx *= 0.82;
+        b.wz *= 0.82;
+      } else {
+        b.vy = 0;
+        b.vx *= Math.pow(0.18, dt);
+        b.vz *= Math.pow(0.18, dt);
+        b.wx *= Math.pow(0.12, dt);
+        b.wy *= Math.pow(0.12, dt);
+        b.wz *= Math.pow(0.12, dt);
+      }
+    }
+    if (b.x < ROOM_MIN_X + TENNIS_R) { b.x = ROOM_MIN_X + TENNIS_R; b.vx = Math.abs(b.vx) * wallRest; }
+    if (b.x > ROOM_MAX_X - TENNIS_R) { b.x = ROOM_MAX_X - TENNIS_R; b.vx = -Math.abs(b.vx) * wallRest; }
+    if (b.z < ROOM_MIN_Z + TENNIS_R) { b.z = ROOM_MIN_Z + TENNIS_R; b.vz = Math.abs(b.vz) * wallRest; }
+    if (b.z > ROOM_MAX_Z - TENNIS_R) { b.z = ROOM_MAX_Z - TENNIS_R; b.vz = -Math.abs(b.vz) * wallRest; }
+    b.mesh.position.set(b.x, b.y, b.z);
+    b.mesh.rotation.x += b.wx * dt;
+    b.mesh.rotation.y += b.wy * dt;
+    b.mesh.rotation.z += b.wz * dt;
   }
 }
 
@@ -86011,6 +86087,7 @@ function startJuggling() {
   juggleState.zoneTarget = 0.5;
   juggleState.zoneTimer = 0.7;
   juggleState.progress = 0.12;
+  juggleState.locked100 = false;
   juggleState.fumbleGrace = 0;
   juggleState.hasScoredInside = false;
   juggleState.elapsed = 0;
@@ -86024,6 +86101,7 @@ function startJuggling() {
 function resetTennisJuggle() {
   juggleState.streak = 0;
   juggleState.bestTime = 0;
+  droppedTennisBalls.length = 0;
   returnAllTennisBalls(true);
   tennisBalls.forEach(b => placeTennisBallOnTray(b));
 }
@@ -86034,6 +86112,8 @@ const _tbUp = new THREE.Vector3();
 const _tbWorldUp = new THREE.Vector3(0, 1, 0);
 
 function updateTennisJuggle(dt, t) {
+  const _safeDropDt = Math.min(dt, 0.05);
+  updateDroppedTennisBalls(_safeDropDt);
   const n = heldTennisBalls.length;
   if (n === 0) {
     if (juggleState.active) stopJuggling(true);
@@ -86097,30 +86177,33 @@ function updateTennisJuggle(dt, t) {
     juggleState.elapsed += dt;
     if (juggleState.elapsed > juggleState.bestTime) juggleState.bestTime = juggleState.elapsed;
 
-    if (isInside) {
+    if (juggleState.locked100) {
+      // Once the meter hits 100%, lock it at 100% — never drop below 100%
+      juggleState.progress = 1;
+      juggleState.fumbleGrace = 0;
+    } else if (isInside) {
       juggleState.hasScoredInside = true;
       juggleState.fumbleGrace = 0;
       juggleState.progress = Math.min(1, juggleState.progress + diff.fillRate * dt);
+      if (juggleState.progress >= 1) {
+        juggleState.progress = 1;
+        juggleState.locked100 = true;
+        juggleState.streak += 1;
+        sfx.playBeep(660, 'triangle', 0.08);
+        setTimeout(() => { if (juggleState.active) sfx.playBeep(880, 'triangle', 0.10); }, 70);
+        toast(`${n}-BALL JUGGLE 100%! Streak ×${juggleState.streak}`, 'good');
+      }
     } else {
       juggleState.progress = Math.max(0, juggleState.progress - diff.decayRate * dt);
       if (juggleState.progress <= 0.001 && juggleState.hasScoredInside) {
         juggleState.fumbleGrace += dt;
         if (juggleState.fumbleGrace >= 1.1) {
           sfx.playBeep(155, 'sawtooth', 0.14);
-          toast(`Dropped the ${n}-ball juggle! Balls returned to tray.`, 'warn');
-          returnAllTennisBalls(true);
+          toast(`Dropped the ${n}-ball juggle! Returning in 5s.`, 'warn');
+          dropAllTennisBalls();
           return;
         }
       }
-    }
-
-    if (juggleState.progress >= 1) {
-      juggleState.streak += 1;
-      juggleState.progress = 0.22;
-      juggleState.fumbleGrace = 0;
-      sfx.playBeep(660, 'triangle', 0.08);
-      setTimeout(() => { if (juggleState.active) sfx.playBeep(880, 'triangle', 0.10); }, 70);
-      toast(`${n}-BALL JUGGLE CLEAR! Streak ×${juggleState.streak}`, 'good');
     }
 
     // Authentic clockwise "Shower" juggling pattern (siteswap 2n-1, 1: 31 / 51 / 71 / 91)
