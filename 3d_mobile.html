@@ -64287,7 +64287,7 @@ function createBallClimbEngine(host) {      const SFX = {
 
       function addPot(base) {
         const mult = (state.activePerks && state.activePerks.surge > 0 ? 2.0 : 1.0);
-        const gained = Math.round(base * state.flowMult * mult);
+        const gained = Math.round(base * 0.25 * state.flowMult * mult);
         state.score = (state.score || 0) + gained;
         if (state.score > state.bestScore) {
           state.bestScore = state.score;
@@ -64303,7 +64303,8 @@ function createBallClimbEngine(host) {      const SFX = {
       }
 
       function bumpFlow(delta) {
-        state.flowMult = clamp(+(state.flowMult + delta).toFixed(2), 1.0, 6.0);
+        const maxFlow = (state.activePerks && state.activePerks.surge > 0) ? 15.0 : 10.0;
+        state.flowMult = clamp(+(state.flowMult + delta).toFixed(2), 1.0, maxFlow);
         if (state.flowMult > state.peakMult) state.peakMult = state.flowMult;
         if (state.flowMult >= 2.5) _emitBallTrigger('highFlow');
         else if (-state.ball.y / 25 >= 500) _emitBallTrigger('climb');
@@ -67208,6 +67209,9 @@ function createBallClimbEngine(host) {      const SFX = {
               perkDirty = true;
             }
           });
+          if (!(state.activePerks.surge > 0) && state.flowMult > 10.0) {
+            state.flowMult = 10.0;
+          }
           if (perkDirty) syncPerkHud();
         }
         if (state.perks && state.perks.length) {
