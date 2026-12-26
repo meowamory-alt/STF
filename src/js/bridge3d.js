@@ -308,12 +308,9 @@
   function isPlayerInDeskZone() {
     if (!adapter) return false;
     const { player, game } = adapter;
-    if (global.peripherals && peripherals.isWirelessDeskZoneActive()) {
-      return player.x >= -0.75 && player.x <= 4.35 && player.z >= -2.20 && player.z <= -0.35;
-    }
     if (game.seated) return true;
     const distToChair = Math.hypot(player.x - 1.48, player.z + 1.22);
-    return distToChair <= 1.15;
+    return distToChair <= 0.44;
   }
 
   function canRunBallRunner() {

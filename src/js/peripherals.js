@@ -3,8 +3,8 @@
 // ========================================================
 
 const gameScreenCanvas = document.createElement('canvas');
-gameScreenCanvas.width = 135;
-gameScreenCanvas.height = 80;
+gameScreenCanvas.width = 960;
+gameScreenCanvas.height = 558;
 const gameScreenCtx = gameScreenCanvas.getContext('2d');
 
 // Multi-port USB configuration: ports 2 and 3 are reserved for spare and active controllers.

@@ -123,59 +123,30 @@ class StreamChatManager {
         }
       }
 
-      // 2. If no pending reply is ready, pick contextually or randomly:
+      // 2. If no pending reply is ready, pick organically (no ball-game or reactive chats):
       if (!replyFound) {
         if (typeof chatDeckManager !== 'undefined' && chatDeckManager) {
-          // Detect current situational context safely using window references (immune to TDZ)
-          const ig = window.innerGame;
           const gs = window.gameState;
-
           const isStreamStarting = (this.spawnedCount <= 7 || (gs && gs.timePlayed < 18));
-          const isLastLife = (ig && ig.lives === 1);
-          const isSlowdown = (ig && ig.speedRatio < 0.85);
-          const isHighHype = (gs && gs.score >= 1200) || (ig && ig.speedRatio >= 1.10);
 
-          // Check if situational reaction should take priority
-          let situationType = null;
           if (isStreamStarting && Math.random() < 0.75) {
-            situationType = 'starting';
-          } else if (isLastLife && Math.random() < 0.65) {
-            situationType = 'last_life';
-          } else if (isSlowdown && Math.random() < 0.65) {
-            situationType = 'slowdown';
-          } else if (isHighHype && Math.random() < 0.55) {
-            situationType = 'hype';
-          }
-
-          if (situationType === 'starting') {
             text = chatDeckManager.getNextStreamStarting();
-          } else if (situationType === 'last_life') {
-            text = chatDeckManager.getNextLastLife();
-          } else if (situationType === 'slowdown') {
-            text = chatDeckManager.getNextSlowdown();
-          } else if (situationType === 'hype') {
-            text = chatDeckManager.getNextHype();
           } else {
             // Organic varied chat stream:
-            // 25% Conversational Q&A thread
-            // 25% Speedrunning BallRunner gameplay technical talk
-            // 25% Propaganda / Glaze patrol / Mod timeout jokes
-            // 25% Movies, games, pop culture & memes
+            // 34% Conversational Q&A thread
+            // 33% Propaganda / Glaze patrol / Mod timeout jokes
+            // 33% Movies, games, pop culture & memes
             const roll = Math.random();
-            if (roll < 0.25) {
+            if (roll < 0.34) {
               text = chatDeckManager.getNextQA(user);
-            } else if (roll < 0.50) {
-              text = chatDeckManager.getNextGame();
-            } else if (roll < 0.75) {
+            } else if (roll < 0.67) {
               text = chatDeckManager.getNextPropaganda();
             } else {
               text = chatDeckManager.getNextPopCulture();
             }
           }
         } else {
-          text = (typeof GAMEPLAY_CHATS !== 'undefined' && GAMEPLAY_CHATS.length > 0)
-            ? GAMEPLAY_CHATS[Math.floor(Math.random() * GAMEPLAY_CHATS.length)]
-            : "Let's go, WR pace!";
+          text = "Let's go, stream vibes!";
         }
       }
     }
@@ -305,9 +276,7 @@ class StreamChatManager {
   }
 
   draw(ctx, sx, sy, sw, sh, duplicatedScreenCanvas) {
-    // Authored against the 88x72 panel; every metric below tracks the real monitor size.
-    const k = sw / 88;
-    const pad = 2 * k;
+    const pad = Math.round(sw * 0.026);
 
     ctx.save();
     ctx.beginPath();
@@ -320,11 +289,11 @@ class StreamChatManager {
     // ========================================================
     // 1. TOP STREAM BAR (LIVE STATUS & VIEWER COUNT)
     // ========================================================
-    const barH = 10 * k;
+    const barH = Math.round(sw * 0.062);
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(sx, sy, sw, barH);
     ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 0.8 * k;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(sx, sy + barH);
     ctx.lineTo(sx + sw, sy + barH);
@@ -333,57 +302,87 @@ class StreamChatManager {
     // Red live indicator dot + label
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.arc(sx + 5 * k, sy + barH / 2, 2 * k, 0, Math.PI * 2);
+    ctx.arc(sx + pad + 8, sy + barH / 2, 6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = `bold ${5.5 * k}px 'VT323', monospace`;
-    ctx.fillText('LIVE', sx + 9.5 * k, sy + barH - 2.8 * k);
+    ctx.font = `bold ${Math.round(barH * 0.62)}px 'VT323', monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText('LIVE', sx + pad + 20, sy + barH / 2 + 1);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = `${5 * k}px 'VT323', monospace`;
+    ctx.font = `${Math.round(barH * 0.56)}px 'VT323', monospace`;
     const viewerTxt = `👁 ${this.viewers}`;
-    ctx.fillText(viewerTxt, sx + sw - ctx.measureText(viewerTxt).width - 3 * k, sy + barH - 3 * k);
+    ctx.fillText(viewerTxt, sx + sw - ctx.measureText(viewerTxt).width - pad, sy + barH / 2 + 1);
 
     // ========================================================
-    // 2. LEFT SIDE: CHAT FEED COLUMN (DUPLICATE OF THE VIRTUAL CHAT BOX)
+    // 2. TOP SECTION: SMALLER GAME STREAM PREVIEW (50% SMALLER)
+    // ========================================================
+    const streamLabelH = Math.round(sw * 0.040);
+    const streamW = Math.round(sw * 0.42);
+    const streamH = Math.round(streamW * (558 / 960));
+    const streamX = sx + Math.round((sw - streamW) / 2);
+    const streamY = sy + barH + pad + streamLabelH;
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = `bold ${Math.round(sw * 0.040)}px 'VT323', monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('BALL CLIMB • STREAM FEED', sx + sw / 2, sy + barH + pad + streamLabelH * 0.5);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#0b0f19';
+    ctx.fillRect(streamX - 4, streamY - 4, streamW + 8, streamH + 8);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(streamX - 2, streamY - 2, streamW + 4, streamH + 4);
+
+    ctx.drawImage(duplicatedScreenCanvas, streamX, streamY, streamW, streamH);
+
+    // Audio/bitrate bar under stream preview
+    const meterY = streamY + streamH + 8;
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(streamX, meterY, streamW * 0.72, 5);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(streamX + streamW * 0.72, meterY, streamW * 0.28, 5);
+
+    // ========================================================
+    // 3. REST OF VERTICAL MONITOR: CLEAR STREAM CHAT
     // ========================================================
     const chatX = sx + pad;
-    const chatY = sy + barH + pad;
-    const chatW = Math.round(sw * 0.40);
-    const chatH = sh - barH - pad * 2;
+    const chatY = meterY + 14;
+    const chatW = sw - pad * 2;
+    const chatH = Math.max(120, sy + sh - pad - chatY);
 
-    // Chat sidebar background
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.92)';
+    ctx.fillStyle = 'rgba(10, 13, 20, 0.96)';
     ctx.fillRect(chatX, chatY, chatW, chatH);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.lineWidth = Math.max(0.6, 0.8 * k);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+    ctx.lineWidth = 2;
     ctx.strokeRect(chatX, chatY, chatW, chatH);
 
-    // Chat sub-header
-    const headH = 6.5 * k;
+    const headH = Math.round(sw * 0.064);
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(chatX, chatY, chatW, headH);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = `bold ${3.8 * k}px 'VT323', monospace`;
-    ctx.fillText('STREAM CHAT', chatX + 2 * k, chatY + headH - 1.9 * k);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = `bold ${Math.round(headH * 0.62)}px 'VT323', monospace`;
+    ctx.fillText('STREAM CHAT', chatX + 12, chatY + headH / 2 + 1);
     ctx.strokeStyle = '#1e293b';
     ctx.beginPath();
     ctx.moveTo(chatX, chatY + headH);
     ctx.lineTo(chatX + chatW, chatY + headH);
     ctx.stroke();
 
-    // Wrapped chat lines, newest at the bottom
-    const fs = 4.2 * k;
+    // Crisp, large wrapped chat lines (3-4 messages), newest at the bottom
+    ctx.textBaseline = 'alphabetic';
+    const fs = Math.max(28, Math.round(sw * 0.054));
     const plainFont = `${fs}px 'VT323', monospace`;
     const boldFont = `bold ${fs}px 'VT323', monospace`;
-    const lineH = fs * 1.4;
-    const innerX = chatX + 2 * k;
-    const lines = this.buildChatLines(ctx, chatW - 4 * k, fs);
-    const capacity = Math.max(1, Math.floor((chatH - headH - 3 * k) / lineH));
+    const lineH = Math.round(fs * 1.24);
+    const innerX = chatX + 12;
+    const lines = this.buildChatLines(ctx, chatW - 24, fs);
+    const capacity = Math.max(1, Math.floor((chatH - headH - 14) / lineH));
     const visible = lines.slice(Math.max(0, lines.length - capacity));
 
-    let lineY = chatY + chatH - 2.5 * k;
+    let lineY = chatY + chatH - 12;
     for (let i = visible.length - 1; i >= 0; i--) {
       let x = innerX;
       for (const seg of visible[i]) {
@@ -394,39 +393,6 @@ class StreamChatManager {
       }
       lineY -= lineH;
     }
-
-    // ========================================================
-    // 3. RIGHT MIDDLE: SMALLER STREAM PROJECTION (0 DELAY DUPE)
-    // ========================================================
-    const streamAreaX = chatX + chatW + pad;
-    const streamAreaW = sx + sw - pad - streamAreaX;
-    const streamW = Math.min(46 * k, streamAreaW);
-    const streamH = Math.round(streamW * (80 / 135));
-
-    // Centered in the right middle
-    const streamX = streamAreaX + Math.max(k / 2, (streamAreaW - streamW) / 2);
-    const streamY = chatY + (chatH - streamH) / 2;
-
-    // Outer stream frame
-    ctx.fillStyle = '#0b0f19';
-    ctx.fillRect(streamX - 2 * k, streamY - 2 * k, streamW + 4 * k, streamH + 4 * k);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = k;
-    ctx.strokeRect(streamX - k, streamY - k, streamW + 2 * k, streamH + 2 * k);
-
-    // Literal 100% real-time duplicate projection from gameScreenCanvas!
-    ctx.drawImage(duplicatedScreenCanvas, streamX, streamY, streamW, streamH);
-
-    // Title label above smaller stream
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = `bold ${4.5 * k}px 'VT323', monospace`;
-    ctx.fillText('BALLRUNNER', streamX, streamY - 3.5 * k);
-
-    // Bottom stream audio/bitrate info bar
-    ctx.fillStyle = '#10b981';
-    ctx.fillRect(streamX, streamY + streamH + 3 * k, streamW * 0.7, 1.8 * k);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(streamX + streamW * 0.7, streamY + streamH + 3 * k, streamW * 0.3, 1.8 * k);
 
     ctx.restore();
   }
@@ -513,6 +479,9 @@ class DonationManager {
     this.tierChanceBias = 0;
     this.ignoreTokens = 1;
     this.questionsSinceToken = 0;
+    this.triggeredQueue = [];
+    this.usedTriggerIds = new Set();
+    this.triggerCooldowns = {};
     this.initDeck();
     if (this.domDockDonationsTotal) this.domDockDonationsTotal.textContent = '$0.00';
     if (this.domDockDonationsCount) this.domDockDonationsCount.textContent = '(0 supporters)';
@@ -529,6 +498,31 @@ class DonationManager {
 
   initDeck() {
     this.deck = this._shuffle(Array.from({ length: ALL_DONATION_QUESTIONS.length }, (_, i) => i));
+  }
+
+  queueBallClimbTrigger(tag) {
+    if (!tag || !window.BALL_CLIMB_DONATION_QUESTIONS || !window.BALL_CLIMB_DONATION_QUESTIONS.length) return false;
+    const now = Date.now();
+    if (!this.triggerCooldowns) this.triggerCooldowns = {};
+    if (!this.triggeredQueue) this.triggeredQueue = [];
+    if (!this.usedTriggerIds) this.usedTriggerIds = new Set();
+    if (this.triggerCooldowns[tag] && (now - this.triggerCooldowns[tag]) < 28000) return false;
+    const pool = window.BALL_CLIMB_DONATION_QUESTIONS.filter(q => q.trigger === tag);
+    if (!pool.length) return false;
+    let fresh = pool.filter(q => !this.usedTriggerIds.has(q.id));
+    if (!fresh.length) {
+      pool.forEach(q => this.usedTriggerIds.delete(q.id));
+      fresh = pool;
+    }
+    const picked = fresh[Math.floor(Math.random() * fresh.length)];
+    this.usedTriggerIds.add(picked.id);
+    this.triggerCooldowns[tag] = now;
+    if (this.triggeredQueue.length >= 2) this.triggeredQueue.shift();
+    this.triggeredQueue.push(picked);
+    if (!this.active && this.cooldown > 2.2) {
+      this.cooldown = 1.2;
+    }
+    return true;
   }
 
   // Tier only sizes the wallet — it never unlocks anything and never changes the question.
@@ -797,7 +791,9 @@ class DonationManager {
     if (!this.deck || this.deck.length === 0) {
       this.initDeck();
     }
-    const q = ALL_DONATION_QUESTIONS[this.deck.pop()];
+    const q = (this.triggeredQueue && this.triggeredQueue.length > 0)
+      ? this.triggeredQueue.shift()
+      : ALL_DONATION_QUESTIONS[this.deck.pop()];
 
     let donorPool, amountVal, ignoreSanityPenalty, ignoreViewerPenalty;
     let goodSanity;
@@ -1154,7 +1150,7 @@ class DonationManager {
     else {
       if (this.domAlert) this.domAlert.classList.add('hidden');
       const dock = document.getElementById('virtual-chat-dock');
-      if (dock) dock.classList.remove('hidden');
+      if (dock) dock.classList.add('hidden');
     }
   }
   update(dt) {

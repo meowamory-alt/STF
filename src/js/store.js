@@ -105,10 +105,8 @@ const STORE_ITEMS = [
     cat: 'drink',
     energyDrink: true,
     price: 0.55,
-    desc: '+25% Speed (20s), +3 Sanity',
-    sanity: 3,
-    speedPct: 25,
-    speedSec: 20
+    desc: '+3 Sanity, Restores Hydration',
+    sanity: 3
   },
   {
     id: 'blue_cow',
@@ -118,10 +116,8 @@ const STORE_ITEMS = [
     cat: 'drink',
     energyDrink: true,
     price: 0.65,
-    desc: 'Wings Burst: +35% Speed (12s)',
-    sanity: 0,
-    speedPct: 35,
-    speedSec: 12
+    desc: 'Restores Hydration',
+    sanity: 0
   },
   {
     id: 'gamer_sludge',
@@ -131,10 +127,8 @@ const STORE_ITEMS = [
     cat: 'drink',
     energyDrink: true,
     price: 0.70,
-    desc: '+15% Speed (25s), +8 Sanity',
-    sanity: 8,
-    speedPct: 15,
-    speedSec: 25
+    desc: '+8 Sanity, Restores Hydration',
+    sanity: 8
   },
   {
     id: 'nuclear_fizz',
@@ -144,10 +138,8 @@ const STORE_ITEMS = [
     cat: 'drink',
     energyDrink: true,
     price: 0.75,
-    desc: '+18 Sanity, +10% Speed (15s)',
-    sanity: 18,
-    speedPct: 10,
-    speedSec: 15
+    desc: '+18 Sanity, Restores Hydration',
+    sanity: 18
   },
   {
     id: 'cryo_dew',
@@ -1382,24 +1374,22 @@ class StoreManager {
     if (typeof innerGame === 'undefined' || !innerGame) return;
     const rig = this.getPcRigMetrics();
     if (rig.overloaded) {
-      innerGame.applySpeedModifier('pcUpgrades', -40, 0);
+      innerGame.applySpeedModifier('pcUpgrades', 0, 0);
       if (!this._psuOverloadWarned && typeof donationManager !== 'undefined' && donationManager) {
         this._psuOverloadWarned = true;
-        donationManager.showToast(`<span style="color:#ef4444;font-weight:bold;">⚡ PSU OVERLOADED (${rig.totalWatts}W > ${rig.capacity}W)! -40% speed until PSU upgraded!</span>`, 'toxic');
+        donationManager.showToast(`<span style="color:#ef4444;font-weight:bold;">⚡ PSU OVERLOADED (${rig.totalWatts}W > ${rig.capacity}W)! Upgrade PSU!</span>`, 'toxic');
       }
     } else {
       this._psuOverloadWarned = false;
-      innerGame.applySpeedModifier('pcUpgrades', rig.speedPct, 0);
+      innerGame.applySpeedModifier('pcUpgrades', 0, 0);
     }
   }
 
   applyCaseFanBoost() {
     if (typeof innerGame === 'undefined' || !innerGame) return;
-    let boost = 0;
-    for (const f of this.equippedFans) {
-      boost += f === 'rgb' ? 5 : 2;
+    if (typeof innerGame !== 'undefined' && innerGame) {
+      innerGame.applySpeedModifier('caseFans', 0, 0);
     }
-    innerGame.applySpeedModifier('caseFans', boost, 0);
     this.applyPcUpgradesBuff();
   }
 
@@ -2280,11 +2270,6 @@ class StoreManager {
     if (item.sanity) {
       gameState.sanity = Math.min(100, gameState.sanity + item.sanity);
       parts.push({ color: '#34d399', text: `+${item.sanity} SANITY` });
-    }
-    if (item.speedPct && item.speedSec && typeof innerGame !== 'undefined' && innerGame) {
-      const slot = item.cat === 'drink' ? 'storeDrink' : 'storeFood';
-      innerGame.applySpeedModifier(slot, item.speedPct, item.speedSec);
-      parts.push({ color: '#38bdf8', text: `+${item.speedPct}% SPEED ${item.speedSec}s` });
     }
     if (item.shieldSec) {
       this.sanityShieldTimer = Math.max(this.sanityShieldTimer, item.shieldSec);

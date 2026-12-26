@@ -1,7 +1,7 @@
 // ========================================================
 // GIRLFRIEND TEXTING SYSTEM (smartphone on the desk)
 // ========================================================
-const GF_FIRST_TEXT_AFTER = 60;
+const GF_FIRST_TEXT_AFTER = 120;
 const GF_TEXT_GAP = [40, 60];
 const GF_TYPING_SECONDS = 2.6;
 // Answer her and she is typing again inside two or three seconds.

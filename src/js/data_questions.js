@@ -220,16 +220,6 @@ const TIER_1_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 23,
-    tier: 1,
-    message: "If your ball could write a self-help book what would the title be after a death like that?",
-    answers: [
-      { text: "Keep Rolling Forward Beyond The Obstacle.", type: 'good' },
-      { text: "How To Stop Donating Pointless Claptrap.", type: 'toxic' },
-      { text: "A Brief Guide To Repeated Game Attempts.", type: 'neutral' }
-    ]
-  },
-  {
     id: 24,
     tier: 1,
     message: "IShowSpeed would have broken at least one controller by now. How is yours still in one piece?",
@@ -701,16 +691,6 @@ const TIER_1_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 206,
-    tier: 1,
-    message: "If the ball had feelings what do you think it would say every time you hit a spike?",
-    answers: [
-      { text: "It would tell me to shake it off and try again.", type: 'good' },
-      { text: "It would tell you to uninstall your browser.", type: 'toxic' },
-      { text: "It is just pixels and collision coordinates.", type: 'neutral' }
-    ]
-  },
-  {
     id: 207,
     tier: 1,
     message: "Why is your keyboard wire stretched so tight? One sneeze and it disconnects again.",
@@ -718,16 +698,6 @@ const TIER_1_DONATION_QUESTIONS = [
       { text: "Tension keeps the input delay minimal.", type: 'good' },
       { text: "My cords are fine, your eyesight is disconnected.", type: 'toxic' },
       { text: "I have to leave room on the desk for movement.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 208,
-    tier: 1,
-    message: "That last double spike jump looked like pure blind luck. Can you replicate it?",
-    answers: [
-      { text: "Repetition is the mother of all speedrun skill.", type: 'good' },
-      { text: "Call it luck when you see me on the leaderboard.", type: 'toxic' },
-      { text: "The buffer window allows consistent replication.", type: 'neutral' }
     ]
   },
   {
@@ -748,16 +718,6 @@ const TIER_1_DONATION_QUESTIONS = [
       { text: "No excuses, we adapt to the room conditions.", type: 'good' },
       { text: "Your mom is my excuse, she distracted my screen.", type: 'toxic' },
       { text: "The wind hurdle is accounted for in the split times.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 211,
-    tier: 1,
-    message: "Your room temperature is climbing. Are you playing a game or hosting a sauna?",
-    answers: [
-      { text: "Sweating builds character and sharp reflexes.", type: 'good' },
-      { text: "It is hot because my gameplay is pure fire.", type: 'toxic' },
-      { text: "I need to toggle the AC remote to 16C soon.", type: 'neutral' }
     ]
   },
   {
@@ -823,21 +783,11 @@ const TIER_1_DONATION_QUESTIONS = [
   {
     id: 218,
     tier: 1,
-    message: "What is harder: speedrunning BallRunner or explaining what you do to your parents?",
+    message: "What is harder: speedrunning Ball Climb or explaining what you do to your parents?",
     answers: [
       { text: "Both require relentless dedication and persistence.", type: 'good' },
       { text: "Explaining basic arithmetic to you is way harder.", type: 'toxic' },
       { text: "Parental comprehension of esports has steadily improved.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 219,
-    tier: 1,
-    message: "Are you blaming the cat because you choked that triple spike jump?",
-    answers: [
-      { text: "The cat was innocent on that one, my error.", type: 'good' },
-      { text: "I am blaming your bad energy for the collision.", type: 'toxic' },
-      { text: "The input dropped due to casing fan friction.", type: 'neutral' }
     ]
   },
   {
@@ -848,16 +798,6 @@ const TIER_1_DONATION_QUESTIONS = [
       { text: "Power is cheap compared to world record glory.", type: 'good' },
       { text: "Less power than your mom uses for her hairdryer.", type: 'toxic' },
       { text: "Default is 1.5 dollars per min plus thermal surges.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 221,
-    tier: 1,
-    message: "If the multiplier reaches 120% speed can human eyes even track the spikes?",
-    answers: [
-      { text: "Human reflex adapts to whatever velocity is given.", type: 'good' },
-      { text: "My eyes can track it, yours struggle with text.", type: 'toxic' },
-      { text: "Reaction window drops from 340ms down to 260ms.", type: 'neutral' }
     ]
   },
   {
@@ -883,7 +823,7 @@ const TIER_1_DONATION_QUESTIONS = [
   {
     id: 224,
     tier: 1,
-    message: "What is your favorite platformer of all time besides BallRunner?",
+    message: "What is your favorite platformer of all time besides Ball Climb?",
     answers: [
       { text: "Celeste and Super Meat Boy have legendary physics.", type: 'good' },
       { text: "Anything that does not have you in the audience.", type: 'toxic' },
@@ -971,16 +911,6 @@ const TIER_1_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 233,
-    tier: 1,
-    message: "Your ball jumped so early it landed right in the center of the spike pit.",
-    answers: [
-      { text: "Early jump read, timing adjustment in progress.", type: 'good' },
-      { text: "You were born too early and came out unfinished.", type: 'toxic' },
-      { text: "Input was registered 4 frames before the coyote margin.", type: 'neutral' }
-    ]
-  },
-  {
     id: 234,
     tier: 1,
     message: "Why do chatters spam W when you clearly missed the gold split time?",
@@ -988,26 +918,6 @@ const TIER_1_DONATION_QUESTIONS = [
       { text: "Community encouragement keeps the stream spirit strong.", type: 'good' },
       { text: "Because unlike you, chat actually wants me to succeed.", type: 'toxic' },
       { text: "Chat momentum lags behind the split timer by 3 seconds.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 235,
-    tier: 1,
-    message: "Is it true that closing the curtains makes speedruns eighty percent faster?",
-    answers: [
-      { text: "Keeping wind away prevents the screen from getting masked.", type: 'good' },
-      { text: "Closing your mouth would make the stream 100% better.", type: 'toxic' },
-      { text: "Window curtains mitigate room drafts and monitor drag.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 236,
-    tier: 1,
-    message: "Can you beat the run without using the buffer jump mechanic at all?",
-    answers: [
-      { text: "True purists try it, but buffer jumps are essential tech.", type: 'good' },
-      { text: "Can you donate without being deeply annoying?", type: 'toxic' },
-      { text: "Sector 4 triple spikes require buffer jump registration.", type: 'neutral' }
     ]
   },
   {
@@ -1764,36 +1674,6 @@ const TIER_2_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 244,
-    tier: 2,
-    message: "If you had to teach your younger sister how to beat Sector 3 what advice would you give?",
-    answers: [
-      { text: "Trust your muscle memory and watch the floating blocks.", type: 'good' },
-      { text: "Advice: avoid reading stream chat at all costs.", type: 'toxic' },
-      { text: "Buffer the jump two frames before the platform edge.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 245,
-    tier: 2,
-    message: "Do you believe the obstacle pattern in Sector 5 is deliberately designed to induce rage?",
-    answers: [
-      { text: "Great game design tests both technical skill and emotional calm.", type: 'good' },
-      { text: "It induces rage only in casuals like you.", type: 'toxic' },
-      { text: "The spike spacing alternates between 40px and 85px intervals.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 246,
-    tier: 2,
-    message: "What is your stance on pause-buffering? Legitimate strategy or cheap exploit?",
-    answers: [
-      { text: "If the arcade engine allows it without mods, it is fair tech.", type: 'good' },
-      { text: "I paused to look at your donation and regret it completely.", type: 'toxic' },
-      { text: "Leaderboard rules dictate separate categories for pause abuse.", type: 'neutral' }
-    ]
-  },
-  {
     id: 247,
     tier: 2,
     message: "Your casing fans sound like a jet engine preparing for takeoff. Are the thermal pads fried?",
@@ -1836,21 +1716,11 @@ const TIER_2_DONATION_QUESTIONS = [
   {
     id: 251,
     tier: 2,
-    message: "Why did you choose BallRunner over other platformers like Super Mario 64 or Portal?",
+    message: "Why did you choose Ball Climb over other platformers like Super Mario 64 or Portal?",
     answers: [
       { text: "The pure 2D momentum physics are unmatched in responsiveness.", type: 'good' },
       { text: "Because I wanted a game difficult enough to filter you out.", type: 'toxic' },
       { text: "Deterministic physics engines allow tighter routing execution.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 252,
-    tier: 2,
-    message: "That last jump cleared the obstacle with exactly one pixel of clearance. Intentional or panic?",
-    answers: [
-      { text: "Every single pixel was calculated three seconds in advance.", type: 'good' },
-      { text: "Panic is what your mother felt when you were born.", type: 'toxic' },
-      { text: "Hitbox margin on the spike tip is 2.5 pixels wide.", type: 'neutral' }
     ]
   },
   {
@@ -1894,16 +1764,6 @@ const TIER_2_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 257,
-    tier: 2,
-    message: "Is it harder to maintain a hundred points per second or survive with only one heart left?",
-    answers: [
-      { text: "Both test the limits of calm execution under pressure.", type: 'good' },
-      { text: "Hardest part is enduring your donation messages without crying.", type: 'toxic' },
-      { text: "Score efficiency is directly proportional to speed and sanity.", type: 'neutral' }
-    ]
-  },
-  {
     id: 258,
     tier: 2,
     message: "If you had a sponsor banner on screen would you put it over the chat or over the game?",
@@ -1921,16 +1781,6 @@ const TIER_2_DONATION_QUESTIONS = [
       { text: "Mastering any discipline to its absolute limit is art.", type: 'good' },
       { text: "My response is: show me your world record or be quiet.", type: 'toxic' },
       { text: "High execution gaming trains neuroplasticity and rapid decision making.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 260,
-    tier: 2,
-    message: "Your efficiency meter just spiked to one hundred fifteen percent. Can you hold it for two minutes?",
-    answers: [
-      { text: "Locked in and holding the line until the finish.", type: 'good' },
-      { text: "I can hold it longer than you can hold a job.", type: 'toxic' },
-      { text: "120% boost requires room temperature maintained at 16C.", type: 'neutral' }
     ]
   },
   {
@@ -2748,16 +2598,6 @@ const TIER_3_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 275,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: Your ball moves like a comet when the AC hits sixteen degrees. Is cold the true meta?",
-    answers: [
-      { text: "The cold sharpens hardware cooling and human mental acuity.", type: 'good' },
-      { text: "Cold meta or warm meta, I still run circles around your life.", type: 'toxic' },
-      { text: "Thermal throttling is eliminated when ambient temp is sub 20C.", type: 'neutral' }
-    ]
-  },
-  {
     id: 276,
     tier: 3,
     message: "VIP DONOR SPEAKS: If this run claims the world record will you retire on top or defend the throne?",
@@ -2780,21 +2620,11 @@ const TIER_3_DONATION_QUESTIONS = [
   {
     id: 278,
     tier: 3,
-    message: "VIP DONOR SPEAKS: If an AI was programmed to play BallRunner perfectly would you challenge it to a match?",
+    message: "VIP DONOR SPEAKS: If an AI was programmed to play Ball Climb perfectly would you challenge it to a match?",
     answers: [
       { text: "Human spirit and creative adaptation will always challenge algorithms.", type: 'good' },
       { text: "I would beat the AI and unplug its power cord just like my mouse.", type: 'toxic' },
       { text: "TAS tool-assisted runs establish the theoretical frame limit.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 279,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: Five thousand viewers are watching your hands right now. Feel any trembling?",
-    answers: [
-      { text: "Steady as stone, breathing in sync with the runner momentum.", type: 'good' },
-      { text: "Hands are steady, only thing trembling is your bank account.", type: 'toxic' },
-      { text: "Adrenaline spikes are managed through steady tactical breathing.", type: 'neutral' }
     ]
   },
   {
@@ -2838,16 +2668,6 @@ const TIER_3_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 284,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: Your efficiency is climbing above one hundred points per second. Is this peak human speed?",
-    answers: [
-      { text: "Human potential expands the moment you believe it can.", type: 'good' },
-      { text: "This is peak me, which is light years ahead of peak you.", type: 'toxic' },
-      { text: "Point generation scales linearly with velocity and active inputs.", type: 'neutral' }
-    ]
-  },
-  {
     id: 285,
     tier: 3,
     message: "VIP DONOR SPEAKS: What is your message to the kids watching your stream who want to be speedrunners?",
@@ -2878,16 +2698,6 @@ const TIER_3_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 288,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: Is the red ball a metaphor for the human heart racing through the obstacles of life?",
-    answers: [
-      { text: "Poetic and true: rolling forward despite every spike in the road.", type: 'good' },
-      { text: "It is a red ball in an arcade game, stop doing philosophy.", type: 'toxic' },
-      { text: "Geometric sprites minimize rendering overhead on HTML5 canvas.", type: 'neutral' }
-    ]
-  },
-  {
     id: 289,
     tier: 3,
     message: "VIP DONOR SPEAKS: How do you stay humble when thousands of viewers worship your inputs in chat?",
@@ -2898,16 +2708,6 @@ const TIER_3_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 290,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: If you could add one new obstacle to Sector 6 what diabolical trap would you design?",
-    answers: [
-      { text: "A moving laser gate that tests vertical buffer rhythm.", type: 'good' },
-      { text: "A trap that sends your donation directly back to your mother.", type: 'toxic' },
-      { text: "Staggered oscillating gravity pads with inverse acceleration.", type: 'neutral' }
-    ]
-  },
-  {
     id: 291,
     tier: 3,
     message: "VIP DONOR SPEAKS: Your focus is locked at maximum. Can you feel the room disappearing around you?",
@@ -2915,16 +2715,6 @@ const TIER_3_DONATION_QUESTIONS = [
       { text: "Pure tunnel vision: only the red ball and the next jump.", type: 'good' },
       { text: "The room is gone, but unfortunately your text is still here.", type: 'toxic' },
       { text: "Hyperfocus suppresses peripheral visual and auditory stimuli.", type: 'neutral' }
-    ]
-  },
-  {
-    id: 292,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: If you drop the gamepad right now I will donate five hundred dollars. Do you flinch?",
-    answers: [
-      { text: "Not a chance; integrity cannot be bought with any amount.", type: 'good' },
-      { text: "I would rather drop you out the window than drop my gamepad.", type: 'toxic' },
-      { text: "Drop the gamepad and the ball stops dead, no donation needed.", type: 'neutral' }
     ]
   },
   {
@@ -3008,16 +2798,6 @@ const TIER_3_DONATION_QUESTIONS = [
     ]
   },
   {
-    id: 301,
-    tier: 3,
-    message: "VIP DONOR SPEAKS: What is the legacy you want to leave behind in the speedrunning hall of fame?",
-    answers: [
-      { text: "A runner who never gave up and inspired others to push past failure.", type: 'good' },
-      { text: "The legacy of a savage streamer who destroyed trolls for breakfast.", type: 'toxic' },
-      { text: "Pioneering the Sector 3 and 4 buffer routing standards.", type: 'neutral' }
-    ]
-  },
-  {
     id: 302,
     tier: 3,
     message: "VIP DONOR SPEAKS: If you fail this jump right here, will you look chat in the eye and apologize?",
@@ -3026,26 +2806,350 @@ const TIER_3_DONATION_QUESTIONS = [
       { text: "I will look chat in the eye and tell you all to get lost.", type: 'toxic' },
       { text: "Accountability is demonstrated through immediate analytical reset.", type: 'neutral' }
     ]
-  },
-  {
-    id: 303,
-    tier: 3,
-    message: "FINAL VIP QUESTION: The clock is ticking down. Give us your final words before the finish line!",
-    answers: [
-      { text: "For the chat, for the run, for the glory: we take it home!", type: 'good' },
-      { text: "Goodbye doubters, enjoy watching me stand on the top step!", type: 'toxic' },
-      { text: "Final buffer jump initiated, timer stopping at 1:08:42.", type: 'neutral' }
-    ]
   }
 
 ];
 
-// Unified deck of all 303 questions for dynamic random tier assignment
+const BALL_CLIMB_DONATION_QUESTIONS = [
+  {
+    id: 304,
+    tier: 1,
+    trigger: 'overcharge',
+    message: "Bro held Spacebar for three business days just to bonk his head on the platform directly above him.",
+    answers: [
+      { text: "It is called testing the ceiling physics, chat.", type: 'good' },
+      { text: "Hold your breath for three business days and see what happens.", type: 'toxic' },
+      { text: "Overcharging the launch angle caused an early vertical collision.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 305,
+    tier: 1,
+    trigger: 'fall',
+    message: "Watching you fall 200 meters past four Save Areas just to land back at 0m is better than Netflix.",
+    answers: [
+      { text: "Glad I could provide free Midnight Arc entertainment.", type: 'good' },
+      { text: "Cancel your Netflix and your internet while you are at it.", type: 'toxic' },
+      { text: "Skipping the restore prompt preserves a life at the cost of altitude.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 306,
+    tier: 1,
+    trigger: 'bank',
+    message: "Why did you bank a 40-point pot at Sector 1? Are you saving up to buy a single grain of rice?",
+    answers: [
+      { text: "A banked point and a free heart keep the run alive.", type: 'good' },
+      { text: "I am saving up to buy you a better personality.", type: 'toxic' },
+      { text: "Banking secures unbanked pot and restores one lost life.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 307,
+    tier: 1,
+    trigger: 'climb',
+    message: "My grandma aims her shopping cart better than you aim that dotted line in Ball Climb.",
+    answers: [
+      { text: "Tell grandma she is welcome to sub in for Sector 2.", type: 'good' },
+      { text: "Your grandma probably carries you in every game you play.", type: 'toxic' },
+      { text: "Trajectory preview shows initial launch arc before wall bounce.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 308,
+    tier: 1,
+    trigger: 'doubledown',
+    message: "You doubled down at Sector Clear and fell off the very next platform in 1.4 seconds. Respect the greed.",
+    answers: [
+      { text: "Live by the Double Down, fall by the Double Down.", type: 'good' },
+      { text: "At least I have the spine to double down, unlike your wallet.", type: 'toxic' },
+      { text: "Double Down adds 1.0x Flow multiplier while keeping the pot at risk.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 309,
+    tier: 1,
+    trigger: 'overcharge',
+    message: "The ball literally has a glowing aiming guide and you STILL missed a platform the size of a parking lot.",
+    answers: [
+      { text: "The parking lot was clearly iced over, chat.", type: 'good' },
+      { text: "Your brain has a glowing guide and you still typed that.", type: 'toxic' },
+      { text: "Charge duration determines velocity independently of aim angle.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 310,
+    tier: 1,
+    trigger: 'flowReset',
+    message: "Every time your Flow resets to 1.0x a tiny violin plays in my head. How is your ego holding up?",
+    answers: [
+      { text: "My ego is fine, we build the Flow right back up.", type: 'good' },
+      { text: "Play that violin somewhere else before I mute you.", type: 'toxic' },
+      { text: "Flow multiplier resets when a fall or miss breaks the climb streak.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 311,
+    tier: 1,
+    trigger: 'climb',
+    message: "Imagine getting humbled by a glowing red marble in a dark shaft at three in the morning.",
+    answers: [
+      { text: "The Midnight Arc shaft humbles everyone eventually.", type: 'good' },
+      { text: "Imagine paying three dollars to watch me play a marble game.", type: 'toxic' },
+      { text: "Gravity and restitution physics demand precise arc control.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 312,
+    tier: 1,
+    trigger: 'wallBounce',
+    message: "Did you just try to bounce off the side wall like it is Trickshot Simulator and plunge straight into the void?",
+    answers: [
+      { text: "Calculated bank shot, just miscalculated the gravity part.", type: 'good' },
+      { text: "Plunge yourself into a job application.", type: 'toxic' },
+      { text: "Wall rebounds invert horizontal velocity while conserving momentum.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 313,
+    tier: 1,
+    trigger: 'lifeLost',
+    message: "Chat says if you lose all five hearts in Ball Climb before reaching 500m you owe everyone pizza.",
+    answers: [
+      { text: "Challenge accepted, watch me climb past 500m.", type: 'good' },
+      { text: "You owe yourself a salad and a reality check.", type: 'toxic' },
+      { text: "Five lives allow four checkpoint restorations before Game Over.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 314,
+    tier: 2,
+    trigger: 'boss',
+    message: "The Phantom boss literally has two attacks and you still jumped directly into its spikes like a magnet.",
+    answers: [
+      { text: "I was trying to hug The Phantom for moral support.", type: 'good' },
+      { text: "You are a magnet for bad takes in chat.", type: 'toxic' },
+      { text: "Boss arena hazards deal one life of damage on contact.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 315,
+    tier: 2,
+    trigger: 'boss',
+    message: "How does it feel knowing a digital cat boss asks harder questions than your college professors?",
+    answers: [
+      { text: "Honestly the cat boss grades much fairer.", type: 'good' },
+      { text: "Still smarter than whatever school rejected you.", type: 'toxic' },
+      { text: "The Cat Boss Q&A phase pauses combat until answered.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 316,
+    tier: 2,
+    trigger: 'wind',
+    message: "You hit the wind zone and flew sideways like a plastic bag in a hurricane. Was that part of the route?",
+    answers: [
+      { text: "Do you ever feel like a plastic bag? Because I sure did.", type: 'good' },
+      { text: "Only thing blowing harder than that wind is your chat.", type: 'toxic' },
+      { text: "Wind zones apply lateral acceleration every 250 meters.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 317,
+    tier: 2,
+    trigger: 'fall',
+    message: "I blinked for two seconds and your altitude went from 640m to 12m. Did you discover fast travel?",
+    answers: [
+      { text: "Fast travel unlocked, one-way ticket to the bottom.", type: 'good' },
+      { text: "Keep your eyes closed for the rest of the stream too.", type: 'toxic' },
+      { text: "Declining a checkpoint save lets gravity carry the ball down.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 318,
+    tier: 2,
+    trigger: 'bank',
+    message: "Your unbanked pot is bigger than your actual score. Are you allergic to pressing A at Sector Clear?",
+    answers: [
+      { text: "Scared money does not climb the Midnight Arc.", type: 'good' },
+      { text: "I am allergic to backseat gamers with two-dollar tips.", type: 'toxic' },
+      { text: "High unbanked pots increase potential reward but remain vulnerable.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 319,
+    tier: 2,
+    trigger: 'overcharge',
+    message: "That tiny tap jump barely cleared three pixels. Did your finger slip or are you playing on 1 HP irl?",
+    answers: [
+      { text: "Micro-spacing at its finest, totally intentional.", type: 'good' },
+      { text: "My finger slipped less than your parents' standards.", type: 'toxic' },
+      { text: "Short charge inputs produce low-arc precision hops.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 320,
+    tier: 2,
+    trigger: 'highFlow',
+    message: "Why is the ball glowing brighter than your future every time your Flow hits 3.0x?",
+    answers: [
+      { text: "Because 3.0x Flow IS my future, baby.", type: 'good' },
+      { text: "Dimmer than your future is mathematically impossible.", type: 'toxic' },
+      { text: "Higher Flow tiers amplify trail luminescence and pot scaling.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 321,
+    tier: 2,
+    trigger: 'playLock',
+    message: "You locked movement with E to play Ball Climb, then immediately forgot how A and D work.",
+    answers: [
+      { text: "Brain takes a second to switch from walking to aiming.", type: 'good' },
+      { text: "You forgot how silence works the second you opened Twitch.", type: 'toxic' },
+      { text: "Play lock remaps A and D from strafing to launch aim angle.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 322,
+    tier: 2,
+    trigger: 'fragile',
+    message: "That crumbling platform gave you a whole second of warning and you stood on it like a tourist.",
+    answers: [
+      { text: "The view of the night city skyline was too good to leave.", type: 'good' },
+      { text: "You stand in chat like a tourist who never buys anything.", type: 'toxic' },
+      { text: "Fragile platforms collapse shortly after initial ball contact.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 323,
+    tier: 2,
+    trigger: 'boss',
+    message: "Do you even look at the boss HP bar or do you just pray the ball hits something important?",
+    answers: [
+      { text: "Pure faith and ricochet physics, works every time.", type: 'good' },
+      { text: "I pray you find a different stream to annoy.", type: 'toxic' },
+      { text: "Striking the boss core reduces its HP bar per hit.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 324,
+    tier: 3,
+    trigger: 'fall',
+    message: "VIP DONOR: Five lives, zero excuses, and you still managed to fall onto the starting floor. Explain yourself.",
+    answers: [
+      { text: "Just wanted to say hello to the city skyline at 0m again.", type: 'good' },
+      { text: "Explain why a VIP donor still has zero chill.", type: 'toxic' },
+      { text: "Returning to the base floor resets altitude without ending the run.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 325,
+    tier: 3,
+    trigger: 'boss',
+    message: "VIP DONOR: If you beat the next boss without losing a single heart I will double my respect for you.",
+    answers: [
+      { text: "Locking in now, watch a flawless boss clear.", type: 'good' },
+      { text: "Keep your respect, just keep the donations coming.", type: 'toxic' },
+      { text: "Avoiding boss projectiles preserves all five lives for later sectors.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 326,
+    tier: 3,
+    trigger: 'wallBounce',
+    message: "VIP DONOR: That 360-degree wall ricochet into a Save Area looked accidental, admit it.",
+    answers: [
+      { text: "Ninety percent luck, ten percent Midnight Arc intuition.", type: 'good' },
+      { text: "Your birth was accidental too, stop projecting.", type: 'toxic' },
+      { text: "Unintended wall bounces occasionally align with lower Save Areas.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 327,
+    tier: 3,
+    trigger: 'climb',
+    message: "VIP DONOR: Why does your Ball Climb stream look more peaceful than your actual room right now?",
+    answers: [
+      { text: "Night skyline is calm, my room is pure survival horror.", type: 'good' },
+      { text: "Because you are not physically inside my room yet.", type: 'toxic' },
+      { text: "External room hazards operate independently of the monitor simulation.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 328,
+    tier: 3,
+    trigger: 'boss',
+    message: "VIP DONOR: One thousand meters up and you are still gripping the controller like it owes you rent.",
+    answers: [
+      { text: "At 1000m every millimeter of aim angle matters!", type: 'good' },
+      { text: "It owes me less rent than you owe your mom.", type: 'toxic' },
+      { text: "Higher sectors feature narrower platforms and boss arenas.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 329,
+    tier: 3,
+    trigger: 'fall',
+    message: "VIP DONOR: Press SPACE to restore costs 1 heart, pressing S keeps falling. Which one hurts your soul more?",
+    answers: [
+      { text: "Watching the altitude counter plummet with S hurts way more.", type: 'good' },
+      { text: "Reading your messages hurts my soul the most.", type: 'toxic' },
+      { text: "Checkpoint restoration trades one life to prevent altitude loss.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 330,
+    tier: 3,
+    trigger: 'climb',
+    message: "VIP DONOR: Ball Climb: Midnight Arc is literally a test of human patience. How much sanity do you have left?",
+    answers: [
+      { text: "Enough sanity to reach the top and still smile at chat.", type: 'good' },
+      { text: "Less sanity every single time you hit send.", type: 'toxic' },
+      { text: "Sanity and climb altitude are tracked as separate metrics.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 331,
+    tier: 3,
+    trigger: 'climb',
+    message: "VIP DONOR: Real talk, is the glowing moon in Ball Climb judging your missed jumps?",
+    answers: [
+      { text: "That moon has seen things no moon should ever see.", type: 'good' },
+      { text: "Even the moon is judging your weak roast.", type: 'toxic' },
+      { text: "The moon is a static parallax backdrop element in the skybox.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 332,
+    tier: 3,
+    trigger: 'bank',
+    message: "VIP DONOR: You banked right before a boss instead of risking it for 4.0x Flow. Smart or coward?",
+    answers: [
+      { text: "Smart! You cannot spend unbanked pot at zero lives.", type: 'good' },
+      { text: "Call me a coward again and see how fast I ban you.", type: 'toxic' },
+      { text: "Banking before boss encounters secures accumulated pot safely.", type: 'neutral' }
+    ]
+  },
+  {
+    id: 333,
+    tier: 3,
+    trigger: 'climb',
+    message: "VIP DONOR: If you ever reach the top of Midnight Arc, what is the first thing you will say?",
+    answers: [
+      { text: "Thank you to every single viewer who stayed for the climb.", type: 'good' },
+      { text: "Told you doubters to sit down and shut up.", type: 'toxic' },
+      { text: "Completion metrics will be logged upon reaching the summit.", type: 'neutral' }
+    ]
+  }
+];
+
+// Unified deck of random donation questions (Ball Climb questions are trigger-based)
 const ALL_DONATION_QUESTIONS = [
   ...TIER_1_DONATION_QUESTIONS,
   ...TIER_2_DONATION_QUESTIONS,
   ...TIER_3_DONATION_QUESTIONS
 ];
+window.BALL_CLIMB_DONATION_QUESTIONS = BALL_CLIMB_DONATION_QUESTIONS;
 window.ALL_DONATION_QUESTIONS = ALL_DONATION_QUESTIONS;
 // ========================================================
 // SOUND FX

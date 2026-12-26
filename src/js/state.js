@@ -617,9 +617,8 @@ window.syncRightDockUI = function syncRightDockUI() {
   if (gfEl) gfEl.classList.add('hidden');
   if (donActive) {
     if (donEl) donEl.classList.remove('hidden');
-    if (chatEl) chatEl.classList.add('hidden');
   } else {
     if (donEl) donEl.classList.add('hidden');
-    if (chatEl) chatEl.classList.remove('hidden');
   }
+  if (chatEl) chatEl.classList.add('hidden');
 };
