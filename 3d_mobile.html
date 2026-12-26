@@ -82893,14 +82893,14 @@ const sharedLampPoolGeo = new THREE.PlaneGeometry(7.2, 5.4);
 const skyC = document.createElement('canvas'); skyC.width = 512; skyC.height = 256;
 const sctx = skyC.getContext('2d');
 const sg = sctx.createLinearGradient(0, 0, 0, 256);
-sg.addColorStop(0.00, '#02050f'); // deep midnight zenith
-sg.addColorStop(0.36, '#07112a'); // crisp dark night sky
-sg.addColorStop(0.56, '#102046'); // deep twilight indigo above skyline
-sg.addColorStop(0.70, '#1c3468'); // luminous midnight-blue behind tall towers
-sg.addColorStop(0.82, '#2a4a87'); // clear atmospheric city-horizon glow behind silhouettes
-sg.addColorStop(0.89, '#315390'); // horizon glow band (matches SphereGeometry 0° elevation = 0.893)
-sg.addColorStop(0.95, '#0c1528'); // ground fade below horizon
-sg.addColorStop(1.00, '#04070f');
+sg.addColorStop(0.00, '#010208'); // deep midnight zenith
+sg.addColorStop(0.36, '#030714'); // dark night sky
+sg.addColorStop(0.56, '#060d20'); // dark indigo above skyline
+sg.addColorStop(0.70, '#0b1631'); // subtle midnight glow behind tall spires & crowns
+sg.addColorStop(0.82, '#112042'); // soft dark city-horizon band so silhouettes remain legible
+sg.addColorStop(0.89, '#152548'); // subtle horizon glow (matches SphereGeometry 0° elevation = 0.893)
+sg.addColorStop(0.95, '#060a14'); // ground fade below horizon
+sg.addColorStop(1.00, '#020408');
 sctx.fillStyle = sg; sctx.fillRect(0, 0, 512, 256);
 
 // Soft subtle night wisps / clouds across upper sky
@@ -82910,8 +82910,8 @@ for (let i = 0; i < 24; i++) {
   const rw = 36 + extRand() * 72;
   const rh = 7 + extRand() * 14;
   const cg = sctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
-  cg.addColorStop(0, `rgba(58,86,138,${(0.08 + extRand() * 0.08).toFixed(3)})`);
-  cg.addColorStop(1, 'rgba(18,32,64,0)');
+  cg.addColorStop(0, `rgba(28,44,78,${(0.06 + extRand() * 0.05).toFixed(3)})`);
+  cg.addColorStop(1, 'rgba(10,16,32,0)');
   sctx.save();
   sctx.translate(cx, cy);
   sctx.scale(1, rh / rw);
