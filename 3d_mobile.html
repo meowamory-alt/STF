@@ -86123,26 +86123,26 @@ function updateTennisJuggle(dt, t) {
       toast(`${n}-BALL JUGGLE CLEAR! Streak ×${juggleState.streak}`, 'good');
     }
 
-    juggleState.phase += dt / diff.cycleDur;
-    const baseDist = 0.68;
-    const handY = -0.19;
-    const handSpread = 0.22 + Math.min(0.06, (n - 1) * 0.014);
-    const wobble = isInside ? 0 : Math.sin(t * 24) * 0.022;
+    // Smooth clockwise circular orbit with uniform angular spacing so balls never phase into each other
+    juggleState.phase += dt / (diff.cycleDur * 2.4);
+    const baseDist = 0.78;
+    const centerY = -0.02;
+    const circleR = 0.16 + n * 0.020; // guarantees >3x diameter gap even with 5 balls
+    const wobbleX = isInside ? 0 : Math.sin(t * 24) * 0.016;
+    const wobbleY = isInside ? 0 : Math.cos(t * 20) * 0.010;
+    const stepAngle = (Math.PI * 2) / n;
     for (let i = 0; i < n; i++) {
       const b = heldTennisBalls[i];
-      const u = ((juggleState.phase + i / n) % 1 + 1) % 1;
-      const arcDir = (Math.floor(juggleState.phase + i / n) % 2 === 0) ? 1 : -1;
-      const xStart = -arcDir * handSpread;
-      const xEnd = (n % 2 === 0 ? -arcDir : arcDir) * handSpread;
-      const x = xStart + (xEnd - xStart) * u + wobble;
-      const y = handY + 4 * diff.arcH * u * (1 - u);
-      const z = baseDist - Math.sin(u * Math.PI) * 0.05;
+      // Negative phase = clockwise in camera XY plane (12 -> 3 -> 6 -> 9 o'clock)
+      const angle = Math.PI * 0.5 - juggleState.phase * Math.PI * 2 - i * stepAngle;
+      const x = Math.cos(angle) * circleR + wobbleX;
+      const y = centerY + Math.sin(angle) * circleR + wobbleY;
       b.mesh.position.copy(camera.position)
-        .addScaledVector(_tbFwd, z)
+        .addScaledVector(_tbFwd, baseDist)
         .addScaledVector(_tbRight, x)
         .addScaledVector(_tbUp, y);
-      b.mesh.rotation.x += dt * (7.5 + i * 0.6);
-      b.mesh.rotation.z += dt * (arcDir * 4.5);
+      b.mesh.rotation.x += dt * 5.0;
+      b.mesh.rotation.z -= dt * 6.0;
     }
 
     syncJuggleUI(isInside);
