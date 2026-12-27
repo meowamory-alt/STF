@@ -70228,14 +70228,36 @@ window.toggleRoomLight = toggleRoomLight;
 // Wiping only takes the water off the floor. The squall outside keeps pouring for its full
 // 15s, so an open window starts flooding the room again right after the towel comes out.
 function wipeStormWater() {
+  if ((weatherState.rainPuddleProgress || 0) <= 0.01) {
+    weatherState.rainPuddleProgress = 0.0;
+    weatherState.isPuddleSpreading = false;
+    weatherState.puddleWipeCount = 0;
+    return;
+  }
+  const wipes = (weatherState.puddleWipeCount || 0) + 1;
+  weatherState.puddleWipeCount = wipes;
+  sfx.playBeep(360 + wipes * 55, 'sine', 0.1, 0.15);
+
+  if (wipes < 3) {
+    weatherState.rainPuddleProgress = Math.max(0.05, weatherState.rainPuddleProgress - 0.34);
+    if (typeof donationManager !== 'undefined' && donationManager) {
+      const left = 3 - wipes;
+      donationManager.showToast(
+        `<span style="color:#38bdf8;font-weight:bold;">TOWEL: Wiped (${wipes}/3)! ${left} more wipe${left > 1 ? 's' : ''} to dry!</span>`,
+        'neutral'
+      );
+    }
+    return;
+  }
+
   weatherState.rainPuddleProgress = 0.0;
   weatherState.isPuddleSpreading = false;
-  sfx.playBeep(380, 'sine', 0.1, 0.15);
+  weatherState.puddleWipeCount = 0;
   if (typeof donationManager !== 'undefined' && donationManager) {
     const stillPouring = weatherState.isRaining;
     donationManager.showToast(stillPouring
-      ? '<span style="color:#38bdf8;font-weight:bold;">TOWEL: Floor wiped dry! The rain is still hammering down - CLOSE THE WINDOW!</span>'
-      : '<span style="color:#38bdf8;font-weight:bold;">TOWEL: Storm water wiped dry! The multiplug is safe.</span>', 'neutral');
+      ? '<span style="color:#38bdf8;font-weight:bold;">TOWEL: Wiped dry (3/3)! The rain is still hammering down - CLOSE THE WINDOW!</span>'
+      : '<span style="color:#38bdf8;font-weight:bold;">TOWEL: Storm water wiped dry (3/3)! The multiplug is safe.</span>', 'neutral');
   }
 }
 window.wipeStormWater = wipeStormWater;
@@ -85044,7 +85066,7 @@ bayPuddle.position.set(-1.20, 1.097, -4.46);
 bayPuddle.scale.set(0.01, 0.01, 1);
 bayPuddle.visible = false;
 scene.add(bayPuddle);
-tagObj(bayPuddle, 'puddle', () => 'E / Click: Wipe Rainwater!');
+tagObj(bayPuddle, 'puddle', () => `E / Click: Wipe Rainwater! (${weatherState.puddleWipeCount || 0}/3)`);
 
 // Stage 2: ONLY falling cartoonish water droplets matching the exact puddle shade (no vertical lines!)
 const baySpillGroup = new THREE.Group();
@@ -85086,7 +85108,7 @@ puddle.position.set(-1.24, 0.016, -3.52);
 puddle.scale.set(0.01, 0.01, 1);
 puddle.visible = false;
 scene.add(puddle);
-tagObj(puddle, 'puddle', () => 'E / Click: Wipe Rain Puddle!');
+tagObj(puddle, 'puddle', () => `E / Click: Wipe Rain Puddle! (${weatherState.puddleWipeCount || 0}/3)`);
 
 // Cartoon popping splash ripple rings (bay sill under open right pane + floor landing zone)
 const rainSplashRings = [];
@@ -85198,22 +85220,8 @@ winGroup.add(rPane);
 scene.add(winGroup);
 tagObj(winGroup, 'window', () => game.drone.state === 'AT_WINDOW' ? 'E / Click: Open Window for Drone!' : `E / Click: ${game.winOpen?'Close':'Open'} Window`);
 
-// Bay Window Cozy Cushion + Potted Plants & Ceramic Vases (keep right-center open for Mochi)
+// Bay Window Potted Plants & Ceramic Vases (cushion/mat removed per request)
 const bayDecorG = new THREE.Group();
-const cushionSh = new THREE.Shape();
-const cw = 0.42, cd = 0.28, cr = 0.08;
-cushionSh.moveTo(-cw + cr, -cd);
-cushionSh.lineTo(cw - cr, -cd); cushionSh.quadraticCurveTo(cw, -cd, cw, -cd + cr);
-cushionSh.lineTo(cw, cd - cr);  cushionSh.quadraticCurveTo(cw, cd, cw - cr, cd);
-cushionSh.lineTo(-cw + cr, cd); cushionSh.quadraticCurveTo(-cw, cd, -cw, cd - cr);
-cushionSh.lineTo(-cw, -cd + cr); cushionSh.quadraticCurveTo(-cw, -cd, -cw + cr, -cd);
-const cushionGeo = new THREE.ExtrudeGeometry(cushionSh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.008, bevelSegments: 2 });
-const bayCushionMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#33405c', 3, 2), roughness: 0.97, metalness: 0.0 });
-const bayCushion = new THREE.Mesh(cushionGeo, bayCushionMat);
-bayCushion.rotation.x = -Math.PI / 2;
-bayCushion.position.set(-1.24, BAY_Y0 + 0.005, -4.46);
-bayCushion.receiveShadow = true;
-bayDecorG.add(bayCushion);
 
 const potTerracottaMat = new THREE.MeshStandardMaterial({ color:'#a85a3e', roughness:0.88, metalness:0.0 });
 const potCreamMat = new THREE.MeshStandardMaterial({ color:'#e2dcd0', roughness:0.74, metalness:0.0 });
@@ -91832,6 +91840,7 @@ function triggerWeather(kind) {
     weatherState.isRaining = true;
     weatherState.isPuddleSpreading = true;
     weatherState.rainPuddleProgress = isFloodNow ? 0.36 : 0.05;
+    weatherState.puddleWipeCount = 0;
     if (typeof sfx !== 'undefined') sfx.wind();
     if (typeof cat !== 'undefined' && cat && !cat.isPanic && cat.isOnWindowSill()) {
       cat.getWetFromRain();
@@ -92150,7 +92159,7 @@ function triggerInteract(kind, ref) {
       sfx.plug(); toast('🔌 All cords replugged!', 'bonus');
     }
   } else if (kind === 'puddle') {
-    if (game.seated || !isNearRoomPoint(-1.15, -3.35, 2.25)) { toast('Walk closer to the puddle to mop it!', 'warn'); return; }
+    if (game.seated || (!isNearRoomPoint(-1.32, -3.52, 2.35) && !isNearRoomPoint(-1.20, -4.35, 2.35))) { toast('Walk closer to the puddle to mop it!', 'warn'); return; }
     wipeStormWater();
   } else if (kind === 'lego' && ref) {
     if (game.seated || !isNearRoomPoint(ref.x, ref.z, 2.2)) { toast('Walk closer to clean up that toy pile!', 'warn'); return; }
@@ -93423,7 +93432,7 @@ if (DEV_MODE) {
   document.getElementById('devClearW').onclick = () => {
     Object.assign(weatherState, {
       eventActive: null, eventPhase: null, eventTimer: 0,
-      isRaining: false, isPuddleSpreading: false, rainPuddleProgress: 0,
+      isRaining: false, isPuddleSpreading: false, rainPuddleProgress: 0, puddleWipeCount: 0,
       curtainBlowAmount: 0, windSlowdownTimer: 0, cloudCover: 0,
       thunderShake: 0, thunderBoomTimer: 0, lightningFlash: 0,
       windCooldownTimer: STORM_COOLDOWN_SECONDS
@@ -94372,16 +94381,16 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
-  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.118;
+  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.09;
   if (state === 'SLEEPING') {
-    if (spotIdx === 2) return 1.118;
+    if (spotIdx === 2) return 1.09;
     if (spotIdx === 1) return 0.57;
     return 0.09;
   }
   if (wx >= 2.52 && wx <= 3.80 && wz >= -3.32 && wz <= -2.52) return DESK_Y + (PC_H + 0.04) * PC_SCALE;
   if (wx >= 0.72 && wx <= 2.32 && wz >= -3.55 && wz <= -3.05) return DESK_Y + 1.07;
   if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
-  if (Math.abs(wx + 1.24) <= 0.46 && Math.abs(wz + 4.46) <= 0.32) return 1.118;
+  if (Math.abs(wx + 1.24) <= 0.46 && Math.abs(wz + 4.46) <= 0.32) return 1.09;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.09;
   if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
   if (Math.hypot(wx + 3.28, wz + 1.10) <= 0.65) return 0.09;
@@ -94452,9 +94461,9 @@ function updateActorVisuals3d(t, dt) {
         : (1 - ((kP - 0.48) / 0.52 < 0.5
             ? 2 * Math.pow((kP - 0.48) / 0.52, 2)
             : 1 - Math.pow(-2 * ((kP - 0.48) / 0.52) + 2, 2) / 2));
-      // Arc straight from bay window cushion (-1.24, 1.118, -4.46) to the 3D drone hover point (-1.02, 2.02, -5.36)
+      // Arc straight from bay window sill (-1.24, 1.09, -4.46) to the 3D drone hover point (-1.02, 2.02, -5.36)
       catRenderX = -1.24 + (-1.02 - (-1.24)) * kickAmt;
-      targetY    = 1.118 + (2.02 - 1.118) * kickAmt;
+      targetY    = 1.09 + (2.02 - 1.09) * kickAmt;
       catRenderZ = -4.46 + (-5.36 - (-4.46)) * kickAmt;
       game.cat.x = catRenderX;
       game.cat.z = catRenderZ;
