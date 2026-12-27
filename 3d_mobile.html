@@ -73383,6 +73383,7 @@ class OrangeCat {
     this.petActiveTimer = 0;
     this.petSanityAcc = 0;
     this.petSoundTimer = 0;
+    if (typeof pcHeatState !== 'undefined' && pcHeatState) pcHeatState.catOnTop = false;
     const prevSpot = this.spotIndex;
     if (spotIdx === null) {
       const drySpots = this.isWindowMiserable() ? [0, 1] : [0, 1, 2];
@@ -73459,12 +73460,21 @@ class OrangeCat {
     });
   }
 
-  // Hop straight onto the keyboard from the desk stare spot
+  // Hop onto the keyboard (routes safely via desk edge if starting from bed/couch/window)
   goToKeyboard() {
     this.routeSpec = { gen: 'goToKeyboard', args: [] };
     const kbX = POS.keyboard ? POS.keyboard.x + POS.keyboard.w / 2 : POS.desk.x + 140;
     const kbY = POS.keyboard ? POS.keyboard.y + POS.keyboard.h / 2 : POS.desk.y + 75;
-    this.startPath([{ x: kbX, y: kbY, isJump: true, speed: 170 }], 'ON_KEYBOARD', {
+    const wps = [];
+    const onDesk = POS.desk && this.x >= POS.desk.x - 16 && this.x <= POS.desk.x + POS.desk.w + 16 && this.y >= POS.desk.y - 16 && this.y <= POS.desk.y + POS.desk.h + 24;
+    if (!onDesk && typeof NAV !== 'undefined' && NAV.laneY) {
+      const edgeX = POS.catStareDesk ? POS.catStareDesk.x : POS.desk.x + 55;
+      if (this.spotIndex === 1 && this.state === 'SLEEPING' && NAV.bedSide) wps.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
+      else if (this.spotIndex === 2 && this.state === 'SLEEPING' && NAV.windowFront) wps.push({ x: NAV.windowFront.x, y: NAV.windowFront.y, isJump: true, speed: 195 });
+      this.pushWalk(wps, edgeX, NAV.laneY, 145);
+    }
+    wps.push({ x: kbX, y: kbY, isJump: true, speed: 175 });
+    this.startPath(wps, 'ON_KEYBOARD', {
       onComplete: () => {
         this.keyTapTimer = 4.0;
         this.petDuration = 0;
@@ -73489,7 +73499,16 @@ class OrangeCat {
     this.routeSpec = { gen: 'goToCasing', args: [] };
     const pcX = POS.pcCase ? POS.pcCase.x + POS.pcCase.w * 0.48 : POS.desk.x + POS.desk.w - 35;
     const pcY = POS.pcCase ? POS.pcCase.y - Math.max(4, Math.round(this.bodyH * 0.72)) : POS.desk.y + 2;
-    this.startPath([{ x: pcX, y: pcY, isJump: true, speed: 180 }], 'ON_CASING', {
+    const wps = [];
+    const onDesk = POS.desk && this.x >= POS.desk.x - 16 && this.x <= POS.desk.x + POS.desk.w + 16 && this.y >= POS.desk.y - 16 && this.y <= POS.desk.y + POS.desk.h + 24;
+    if (!onDesk && typeof NAV !== 'undefined' && NAV.laneY) {
+      const edgeX = POS.catStareDesk ? POS.catStareDesk.x : POS.desk.x + 55;
+      if (this.spotIndex === 1 && this.state === 'SLEEPING' && NAV.bedSide) wps.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
+      else if (this.spotIndex === 2 && this.state === 'SLEEPING' && NAV.windowFront) wps.push({ x: NAV.windowFront.x, y: NAV.windowFront.y, isJump: true, speed: 195 });
+      this.pushWalk(wps, edgeX, NAV.laneY, 145);
+    }
+    wps.push({ x: pcX, y: pcY, isJump: true, speed: 180 });
+    this.startPath(wps, 'ON_CASING', {
       onComplete: () => {
         this.casingBoops = 0; // Fresh 5 boops required to shoo!
         this.talkBubble = 'Purr... fans warm! 🔥';
@@ -73510,7 +73529,16 @@ class OrangeCat {
     this.routeSpec = { gen: 'goMonitorAttack', args: [] };
     const monX = POS.monitorMain.x + POS.monitorMain.w / 2;
     const monY = POS.monitorMain.y - Math.max(4, Math.round(8 * LAYOUT.s));
-    this.startPath([{ x: monX, y: monY, isJump: true, speed: 220 }], 'PATHING', {
+    const wps = [];
+    const onDesk = POS.desk && this.x >= POS.desk.x - 16 && this.x <= POS.desk.x + POS.desk.w + 16 && this.y >= POS.desk.y - 16 && this.y <= POS.desk.y + POS.desk.h + 24;
+    if (!onDesk && typeof NAV !== 'undefined' && NAV.laneY) {
+      const edgeX = POS.catStareDesk ? POS.catStareDesk.x : POS.desk.x + 55;
+      if (this.spotIndex === 1 && this.state === 'SLEEPING' && NAV.bedSide) wps.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
+      else if (this.spotIndex === 2 && this.state === 'SLEEPING' && NAV.windowFront) wps.push({ x: NAV.windowFront.x, y: NAV.windowFront.y, isJump: true, speed: 195 });
+      this.pushWalk(wps, edgeX, NAV.laneY, 155);
+    }
+    wps.push({ x: monX, y: monY, isJump: true, speed: 220 });
+    this.startPath(wps, 'PATHING', {
       onComplete: () => {
         monitorState.isFallen = true;
         if (typeof sfx !== 'undefined') sfx.thud();
@@ -73641,6 +73669,7 @@ class OrangeCat {
         this.talkBubble = 'HISSS! 🐾';
         this.talkTimer = 1.6;
         this.casingBoops = 0;
+        if (typeof pcHeatState !== 'undefined' && pcHeatState) pcHeatState.catOnTop = false;
         if (typeof chatManager !== 'undefined' && chatManager) {
           chatManager.messages.push({
             user: "Cat",
@@ -89894,6 +89923,108 @@ addBox(0.044, 0.018, 0.018, shadeMat, 0, 0.252, 0.358, catShadesG, false, false)
 catShadesG.visible = false;
 catG.add(catShadesG);
 
+// Crisp 3D floating speech-bubble UI above Mochi (renders cat.talkBubble!)
+const catBubbleCanvas = document.createElement('canvas');
+catBubbleCanvas.width = 480;
+catBubbleCanvas.height = 128;
+const catBubbleCtx = catBubbleCanvas.getContext('2d');
+const catBubbleTex = new THREE.CanvasTexture(catBubbleCanvas);
+catBubbleTex.colorSpace = THREE.SRGBColorSpace;
+const catBubbleMat = new THREE.SpriteMaterial({
+  map: catBubbleTex,
+  transparent: true,
+  opacity: 0,
+  depthTest: false,
+  depthWrite: false
+});
+const catBubbleSprite = new THREE.Sprite(catBubbleMat);
+catBubbleSprite.position.set(0, 0.72, 0.08);
+catBubbleSprite.scale.set(1.26, 0.34, 1);
+catBubbleSprite.renderOrder = 24;
+catBubbleSprite.visible = false;
+catG.add(catBubbleSprite);
+
+let _lastCatBubbleKey = '';
+function updateCatFloatingBubble(text, state, t) {
+  if (!text || !catG.visible) {
+    catBubbleSprite.visible = false;
+    catBubbleMat.opacity = 0;
+    return;
+  }
+  let accent = '#fb923c'; // cozy ginger orange default
+  if (state === 'ON_CASING' || state === 'SHAKING') accent = '#ef4444';
+  else if (state === 'ON_KEYBOARD' || state === 'PLAYING_MULTIPLUG') accent = '#f59e0b';
+  else if (state === 'CHAD_PREP' || state === 'CHAD_KICK' || state === 'CHAD_SMUG') accent = '#38bdf8';
+  const key = state + '|' + accent + '|' + text;
+  if (key !== _lastCatBubbleKey) {
+    _lastCatBubbleKey = key;
+    const ctx = catBubbleCtx;
+    const W = catBubbleCanvas.width, H = catBubbleCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = 'bold 26px system-ui, -apple-system, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const words = String(text).trim().split(/\s+/);
+    const lines = [];
+    let cur = '';
+    const maxW = W - 68;
+    for (const w of words) {
+      const test = cur ? (cur + ' ' + w) : w;
+      if (ctx.measureText(test).width > maxW && cur && lines.length < 1) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    let maxLineW = 0;
+    for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
+    const padX = 30, lineH = 32;
+    const boxW = Math.max(140, Math.min(W - 18, maxLineW + padX * 2));
+    const boxH = lines.length === 1 ? 60 : 88;
+    const bx = (W - boxW) * 0.5;
+    const by = (H - 20 - boxH) * 0.5 + 4;
+    const r = 18;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+    ctx.beginPath();
+    ctx.moveTo(bx + r, by);
+    ctx.lineTo(bx + boxW - r, by);
+    ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
+    ctx.lineTo(bx + boxW, by + boxH - r);
+    ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
+    ctx.lineTo(W * 0.5 + 10, by + boxH);
+    ctx.lineTo(W * 0.5, by + boxH + 13);
+    ctx.lineTo(W * 0.5 - 10, by + boxH);
+    ctx.lineTo(bx + r, by + boxH);
+    ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
+    ctx.lineTo(bx, by + r);
+    ctx.quadraticCurveTo(bx, by, bx + r, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    const textMidY = by + boxH * 0.5;
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], W * 0.5, textMidY + 1);
+    } else {
+      ctx.fillText(lines[0], W * 0.5, textMidY - lineH * 0.46 + 1);
+      ctx.fillText(lines[1], W * 0.5, textMidY + lineH * 0.46 + 1);
+    }
+    catBubbleTex.needsUpdate = true;
+  }
+  catBubbleSprite.visible = true;
+  catBubbleSprite.position.y = (state === 'SLEEPING' ? 0.80 : 0.72) + Math.sin(t * 4.4) * 0.02;
+  catBubbleMat.opacity = 1.0;
+}
+
 const catDropletsGroup = new THREE.Group();
 const catDropletsMeshes = [];
 const catDropletMat = new THREE.MeshBasicMaterial({ color:'#7dd3fc', transparent:true, opacity:0.85 });
@@ -90247,6 +90378,11 @@ applyTheme(game.theme);
 // ---------------- EVENT SPAWNERS ----------------
 function triggerCat(kind) {
   if (!window.cat) return;
+  if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
+    window.DEV_OPTIONS.stopCat = false;
+    const cb = document.getElementById('devOptStopCat');
+    if (cb) cb.checked = false;
+  }
   if (kind === 'ON_KEYBOARD') cat.goToKeyboard();
   else if (kind === 'ON_CASING') cat.goToCasing();
   else if (kind === 'PLAYING_MULTIPLUG') cat.goToMultiplug();
@@ -93038,10 +93174,12 @@ function syncStoreObjectsTo3d() {
   const startX = windowPos.x - 32;
   const progress = Math.max(0, Math.min(1, (drone.x - startX) / (targetX - startX)));
   if (drone.state === 'KICKED') {
-    const kickW = bridge3d.roomToWorld(drone.x, drone.y);
-    game.drone.x = kickW.x;
-    game.drone.y = 2.02 + Math.max(-0.9, (windowPos.y + windowPos.h * 0.42 - drone.y) * 0.015);
-    game.drone.z = -5.36 - Math.min(3.5, Math.abs(drone.x - targetX) * 0.018);
+    const targetY = windowPos.y + windowPos.h * 0.42;
+    const dxKick = (drone.x - targetX) * (9.94 / ROOM.w);
+    const dyKick = (targetY - drone.y) * 0.014;
+    game.drone.x = -1.02 + dxKick;
+    game.drone.y = Math.max(0.85, 2.02 + dyKick);
+    game.drone.z = -5.36 - Math.min(3.8, Math.abs(drone.x - targetX) * 0.018);
     game.drone.spin = drone.spin || 0;
   } else {
     game.drone.x = -2.35 + progress * 1.33;
@@ -93145,18 +93283,29 @@ function updateActorVisuals3d(t, dt) {
     const arcLift = cat.jumpArc ? (-cat.jumpArc / 36) * peakArc : 0;
     const isWalkingFloor = cat.state === 'PATHING' && !cat.isJumping && moveDist > 0.001;
     const floatBob = isWalkingFloor ? (0.045 + Math.abs(Math.sin(t * 11.5)) * 0.048) : 0;
-    let chadKickY = 0;
+    let targetY = baseY + arcLift + floatBob;
+    let catRenderX = game.cat.x;
+    let catRenderZ = game.cat.z;
     if (isChadKick) {
       const kP = Math.max(0, Math.min(1, (cat.chadKickTimer || 0) / Math.max(0.1, cat.chadKickDur || 1.9)));
-      const upCurve = kP < 0.48 ? Math.sin((kP / 0.48) * (Math.PI / 2)) : Math.cos(((kP - 0.48) / 0.52) * (Math.PI / 2));
-      chadKickY = Math.max(0, upCurve) * 1.28;
+      const kickAmt = kP < 0.48
+        ? Math.sin((kP / 0.48) * (Math.PI / 2))
+        : (1 - ((kP - 0.48) / 0.52 < 0.5
+            ? 2 * Math.pow((kP - 0.48) / 0.52, 2)
+            : 1 - Math.pow(-2 * ((kP - 0.48) / 0.52) + 2, 2) / 2));
+      // Arc straight from bay window cushion (-1.24, 1.118, -4.46) to the 3D drone hover point (-1.02, 2.02, -5.36)
+      catRenderX = -1.24 + (-1.02 - (-1.24)) * kickAmt;
+      targetY    = 1.118 + (2.02 - 1.118) * kickAmt;
+      catRenderZ = -4.46 + (-5.36 - (-4.46)) * kickAmt;
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
     }
 
-    const targetY = isChadKick ? (1.11 + chadKickY) : (baseY + arcLift + floatBob);
     game.cat.y = targetY;
     const jitterX = cat.isPanic ? Math.sin(t * 48) * 0.025 : 0;
     const jitterZ = cat.isPanic ? Math.cos(t * 53) * 0.025 : 0;
-    catG.position.set(game.cat.x + jitterX, targetY, game.cat.z + jitterZ);
+    catG.position.set(catRenderX + jitterX, targetY, catRenderZ + jitterZ);
+    updateCatFloatingBubble(cat.talkBubble || '', cat.state, t);
 
     // Facing orientation
     let wantYaw = actorAnimState.catYaw;
