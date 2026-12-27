@@ -93695,7 +93695,10 @@ function updateActorVisuals3d(t, dt) {
       wantYaw = Math.atan2(-0.88 - game.cat.x, -3.28 - game.cat.z);
     } else if (cat.state === 'STARING') {
       wantYaw = Math.PI; // Facing monitors
-    } else if (cat.state === 'ON_KEYBOARD' || cat.state === 'ON_CASING') {
+    } else if (cat.state === 'ON_CASING') {
+      // Face the PC casing front panel direction (+X), no player billboard tracking
+      wantYaw = Math.PI * 0.5;
+    } else if (cat.state === 'ON_KEYBOARD') {
       wantYaw = Math.atan2(player.x - game.cat.x, player.z - game.cat.z);
     } else if (moveDist > 0.002) {
       wantYaw = Math.atan2(dx, dz);
