@@ -62350,8 +62350,15 @@ window.NAV = NAV;
 // PC Casing Overheating state (Cat sitting on top of glowing fans)
 const pcHeatState = {
   catOnTop: false,
-  heatLevel: 0.0, // 0.0 to 1.0 (reaches max in 60s)
-  stutterTimer: 0.0
+  catSitElapsed: 0.0, // continuous seconds cat has been sitting on the PC casing
+  heatLevel: 0.0,     // 0.0 to 1.0 (drives case red overheat glow)
+  cpuTemp: 80.5,      // live CPU temperature value (always tracked even without temp display)
+  cpuTempDisplay: false,
+  stutterPhase: 0,    // 0: none (<10s), 1: micro stutters (10..18s), 2: big freezes (>=18s, never stopped)
+  stutterTimer: 0.0,
+  stutterCooldown: 0.0,
+  stutterScale: 0.20,
+  _overheatWarned: false
 };
 window.pcHeatState = pcHeatState;
 
@@ -68698,6 +68705,7 @@ class InnerSpeedrunGame {
     this.screenShake = 0;
     this.slowTimer = 0;
     this.stutterBurst = 0;
+    this.stutterScale = 0.20;
     this.isPlayLocked = false;
 
     this.speedModifiers = {
@@ -68733,6 +68741,7 @@ class InnerSpeedrunGame {
     this.buffBoost = 0;
     this.slowTimer = 0;
     this.stutterBurst = 0;
+    this.stutterScale = 0.20;
     this.isPlayLocked = false;
     for (const key in this.speedModifiers) {
       this.speedModifiers[key].pct = 0;
@@ -68813,7 +68822,7 @@ class InnerSpeedrunGame {
     // score now comes directly from Ball Climb: Midnight Arc (state.score).
     let simMult = 1.0;
     if (this.slowTimer > 0) simMult *= 0.50;
-    if (this.stutterBurst > 0) simMult *= 0.20;
+    if (this.stutterBurst > 0) simMult *= Math.max(0.03, (typeof this.stutterScale === 'number' ? this.stutterScale : 0.20));
 
     this.speedRatio = 1.0;
     this.currentSpeed = 135.0;
@@ -74310,28 +74319,54 @@ class OrangeCat {
       }
 
       case 'ON_CASING': {
-        // "cat sits on top of the casing, abve the 3 glowing fan. making the pc hotter slowly within 1 min. making the pc red and heat glowing. making the game stutter, slowing the game down."
         pcHeatState.catOnTop = true;
-        const heatMult = (typeof storeManager !== 'undefined' && storeManager && typeof storeManager.getPcHeatRateMult === 'function')
-          ? storeManager.getPcHeatRateMult()
-          : 1.0;
-        pcHeatState.heatLevel = Math.min(1.0, pcHeatState.heatLevel + (dt / 60.0) * heatMult);
+        pcHeatState.catSitElapsed = (pcHeatState.catSitElapsed || 0) + dt;
+        const prof = (typeof storeManager !== 'undefined' && storeManager && typeof storeManager.getCoolerTempProfile === 'function')
+          ? storeManager.getCoolerTempProfile()
+          : { fans: 1, min: 78, max: 83, base: 80.5, timeTo90: 5.0, hasDisplay: false };
+        pcHeatState.cpuTempDisplay = !!prof.hasDisplay;
+        if (typeof pcHeatState.cpuTemp !== 'number' || pcHeatState.cpuTemp < prof.min) {
+          pcHeatState.cpuTemp = prof.base;
+        }
+        // Rise rate hits 90°C in ~12s (3-fan), ~8s (2-fan), ~5s (1-fan), then keeps climbing past 90°C
+        const riseRate = (90.0 - prof.base) / Math.max(1.0, prof.timeTo90);
+        pcHeatState.cpuTemp = Math.min(115.0, pcHeatState.cpuTemp + riseRate * dt);
+        const normHeat = pcHeatState.cpuTemp <= 90.0
+          ? ((pcHeatState.cpuTemp - prof.base) / Math.max(1.0, 90.0 - prof.base)) * 0.55
+          : 0.55 + ((pcHeatState.cpuTemp - 90.0) / 25.0) * 0.45;
+        pcHeatState.heatLevel = Math.max(0.0, Math.min(1.0, normHeat));
 
-        // When hot, causes periodic micro-stutters and slowdown
-        if (pcHeatState.heatLevel > 0.40 && !pcHeatState._overheatWarned) {
+        if (pcHeatState.cpuTemp >= 90.0 && !pcHeatState._overheatWarned) {
           pcHeatState._overheatWarned = true;
           if (typeof donationManager !== 'undefined' && donationManager) {
-            donationManager.showToast('<span style="color:#ef4444;font-weight:bold;">🔥 PC OVERHEATING! Shoo the cat off your casing!</span>', 'toxic');
+            const tempTxt = prof.hasDisplay ? ` (${Math.round(pcHeatState.cpuTemp)}°C)` : '';
+            donationManager.showToast(`<span style="color:#ef4444;font-weight:bold;">🔥 PC OVERHEATING${tempTxt}! Shoo the cat off your casing!</span>`, 'toxic');
           }
         }
-        if (pcHeatState.heatLevel > 0.25) {
-          pcHeatState.stutterTimer += dt;
-          if (pcHeatState.stutterTimer > 1.8) {
-            pcHeatState.stutterTimer = 0;
+
+        // Stutter schedule: starts after 10s -> micro stutters (10..18s) -> big freezes (>=18s, never stopped)
+        const sitT = pcHeatState.catSitElapsed;
+        if (sitT >= 10.0) {
+          const isBig = sitT >= 18.0;
+          pcHeatState.stutterPhase = isBig ? 2 : 1;
+          pcHeatState.stutterCooldown = (pcHeatState.stutterCooldown || 0) - dt;
+          if (pcHeatState.stutterCooldown <= 0 && (!innerGame || innerGame.stutterBurst <= 0)) {
             if (typeof innerGame !== 'undefined' && innerGame) {
-              innerGame.stutterBurst = 0.35; // 0.35s lag spike
+              if (!isBig) {
+                const microP = Math.min(1, (sitT - 10.0) / 8.0);
+                innerGame.stutterBurst = 0.12 + microP * 0.10;
+                innerGame.stutterScale = 0.24 - microP * 0.08;
+                pcHeatState.stutterCooldown = 1.15 - microP * 0.42;
+              } else {
+                innerGame.stutterBurst = 0.45 + Math.random() * 0.40;
+                innerGame.stutterScale = 0.04; // barely creeps forward, never fully stopped!
+                pcHeatState.stutterCooldown = 0.35 + Math.random() * 0.25;
+              }
             }
           }
+        } else {
+          pcHeatState.stutterPhase = 0;
+          pcHeatState.stutterCooldown = 0;
         }
 
         // Requirement: Cat stays on casing until booped 5 times! (Does NOT leave automatically)
@@ -74429,16 +74464,35 @@ class OrangeCat {
       }
     }
 
-    // Cool down PC if cat is not on casing
+    // Cool down PC & keep live CPU temp value ticking within cooler's idle range when cat is not on casing
     if (this.state !== 'ON_CASING') {
       pcHeatState.catOnTop = false;
-      if (pcHeatState.heatLevel > 0) {
+      pcHeatState.catSitElapsed = 0.0;
+      pcHeatState.stutterPhase = 0;
+      pcHeatState.stutterCooldown = 0.0;
+      const prof = (typeof storeManager !== 'undefined' && storeManager && typeof storeManager.getCoolerTempProfile === 'function')
+        ? storeManager.getCoolerTempProfile()
+        : { fans: 1, min: 78, max: 83, base: 80.5, timeTo90: 5.0, hasDisplay: false };
+      pcHeatState.cpuTempDisplay = !!prof.hasDisplay;
+      const idleWave = 0.5 + 0.5 * Math.sin(this.tailTimer * 0.42);
+      const idleTarget = prof.min + (prof.max - prof.min) * idleWave;
+      if (typeof pcHeatState.cpuTemp !== 'number' || pcHeatState.cpuTemp > prof.max + 0.15) {
         const coolMult = (typeof storeManager !== 'undefined' && storeManager && typeof storeManager.getPcCoolRateMult === 'function')
           ? storeManager.getPcCoolRateMult()
           : 1.0;
-        pcHeatState.heatLevel = Math.max(0, pcHeatState.heatLevel - (dt / 25.0) * coolMult); // Cools in ~25s (faster with upgrades)
-        if (pcHeatState.heatLevel <= 0.25) pcHeatState._overheatWarned = false;
+        pcHeatState.cpuTemp = Math.max(idleTarget, (pcHeatState.cpuTemp || prof.base) - 3.2 * coolMult * dt);
+      } else {
+        pcHeatState.cpuTemp += (idleTarget - pcHeatState.cpuTemp) * Math.min(1, dt * 1.5);
       }
+      if (pcHeatState.cpuTemp <= prof.max + 0.5) {
+        pcHeatState.heatLevel = 0;
+      } else {
+        const norm = pcHeatState.cpuTemp <= 90.0
+          ? ((pcHeatState.cpuTemp - prof.base) / Math.max(1.0, 90.0 - prof.base)) * 0.55
+          : 0.55 + ((pcHeatState.cpuTemp - 90.0) / 25.0) * 0.45;
+        pcHeatState.heatLevel = Math.max(0, Math.min(1, norm));
+      }
+      if (pcHeatState.cpuTemp < 85.0) pcHeatState._overheatWarned = false;
     }
 
     this.updateZParticles(dt);
@@ -78925,6 +78979,25 @@ class StoreManager {
     };
   }
 
+  getCoolerFanCount() {
+    const cid = (this.pcBuild && this.pcBuild.cooler) || 'cooler_stock';
+    const item = typeof this.getItem === 'function' ? this.getItem(cid) : null;
+    if (item && typeof item.fanCount === 'number') return item.fanCount;
+    if (cid.includes('_3_')) return 3;
+    if (cid.includes('_2_')) return 2;
+    return 1;
+  }
+
+  getCoolerTempProfile() {
+    const cid = (this.pcBuild && this.pcBuild.cooler) || 'cooler_stock';
+    const item = typeof this.getItem === 'function' ? this.getItem(cid) : null;
+    const fans = this.getCoolerFanCount();
+    const hasDisplay = cid === 'cooler_aio_3_rgb' || !!(item && item.hasTempDisplay);
+    if (fans >= 3) return { fans: 3, min: 68, max: 72, base: 70.0, timeTo90: 12.0, hasDisplay };
+    if (fans === 2) return { fans: 2, min: 72, max: 75, base: 73.5, timeTo90: 8.0, hasDisplay };
+    return { fans: 1, min: 78, max: 83, base: 80.5, timeTo90: 5.0, hasDisplay };
+  }
+
   getPcHeatRateMult() {
     const rig = this.getPcRigMetrics();
     // Base starter cooling = 8 -> 1.0x; upgrades slow thermal buildup down to 0.40x
@@ -80920,13 +80993,20 @@ const ALL_FAN_BAYS = ['f0', 'f1', 'f2', 'r0', 'b0', 'b1', 'b2', 't0', 't1', 't2'
 
 function getCoolerSpec(id) {
   switch (id) {
-    case 'cooler_stock':      return { kind: 'stock', rgb: false };
-    case 'cooler_air_1':      return { kind: 'air', fans: 1, rgb: false };
-    case 'cooler_air_2_rgb':  return { kind: 'air', fans: 2, rgb: true };
-    case 'cooler_aio_1':      return { kind: 'aio', radTop: 1, rgb: false };
-    case 'cooler_aio_2_rgb':  return { kind: 'aio', radTop: 2, rgb: true };
-    case 'cooler_aio_3_rgb':  return { kind: 'aio', radTop: 3, rgb: true };
-    default:                  return { kind: 'stock', rgb: false };
+    case 'cooler_stock':         return { kind: 'stock', rgb: false };
+    case 'cooler_air_1':
+    case 'cooler_air_1_nonrgb':  return { kind: 'air', fans: 1, rgb: false };
+    case 'cooler_air_1_rgb':     return { kind: 'air', fans: 1, rgb: true };
+    case 'cooler_air_2_nonrgb':  return { kind: 'air', fans: 2, rgb: false };
+    case 'cooler_air_2_rgb':     return { kind: 'air', fans: 2, rgb: true };
+    case 'cooler_aio_1':
+    case 'cooler_aio_1_nonrgb':  return { kind: 'aio', radTop: 1, rgb: false };
+    case 'cooler_aio_1_rgb':     return { kind: 'aio', radTop: 1, rgb: true };
+    case 'cooler_aio_2_nonrgb':  return { kind: 'aio', radTop: 2, rgb: false };
+    case 'cooler_aio_2_rgb':     return { kind: 'aio', radTop: 2, rgb: true };
+    case 'cooler_aio_3_nonrgb':  return { kind: 'aio', radTop: 3, rgb: false };
+    case 'cooler_aio_3_rgb':     return { kind: 'aio', radTop: 3, rgb: true, hasTempDisplay: true };
+    default:                     return { kind: 'stock', rgb: false };
   }
 }
 
@@ -81020,20 +81100,33 @@ function createShowcasePC(THREE, opts = {}) {
     return t;
   }
 
-  function makeAioLcdTexture() {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-    const g = c.getContext('2d');
+  let _aioLcdCanvas = null, _aioLcdCtx = null, _aioLcdLastKey = '';
+  function drawAioLcdTemp(tempC) {
+    if (!_aioLcdCtx || !_aioLcdCanvas) return;
+    const deg = Math.round(typeof tempC === 'number' ? tempC : 70);
+    const ringCol = deg >= 90 ? '#ef4444' : (deg >= 78 ? '#f59e0b' : '#38bdf8');
+    const txtCol = deg >= 90 ? '#fecaca' : (deg >= 78 ? '#fef08a' : '#e0f2fe');
+    const key = deg + '|' + ringCol;
+    if (key === _aioLcdLastKey) return;
+    _aioLcdLastKey = key;
+    const g = _aioLcdCtx;
     g.fillStyle = '#050814'; g.fillRect(0, 0, 128, 128);
     g.strokeStyle = '#1e293b'; g.lineWidth = 8;
     g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.lineCap = 'round';
-    g.beginPath(); g.arc(64, 64, 52, -Math.PI * 0.65, Math.PI * 0.65); g.stroke();
-    g.fillStyle = '#e0f2fe'; g.font = 'bold 34px monospace';
+    const frac = Math.max(0.15, Math.min(1.0, (deg - 55) / 50));
+    g.strokeStyle = ringCol; g.lineWidth = 8; g.lineCap = 'round';
+    g.beginPath(); g.arc(64, 64, 52, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2); g.stroke();
+    g.fillStyle = txtCol; g.font = 'bold 34px monospace';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('42°', 64, 58);
-    g.fillStyle = '#38bdf8'; g.font = 'bold 14px monospace';
+    g.fillText(`${deg}°`, 64, 58);
+    g.fillStyle = ringCol; g.font = 'bold 14px monospace';
     g.fillText('CPU TEMP', 64, 88);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    if (aioLcdTex) aioLcdTex.needsUpdate = true;
+  }
+  function makeAioLcdTexture() {
+    _aioLcdCanvas = document.createElement('canvas'); _aioLcdCanvas.width = 128; _aioLcdCanvas.height = 128;
+    _aioLcdCtx = _aioLcdCanvas.getContext('2d');
+    const t = new THREE.CanvasTexture(_aioLcdCanvas); t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
 
@@ -81098,6 +81191,7 @@ function createShowcasePC(THREE, opts = {}) {
 
   const radFinTex = makeRadFinTexture();
   const aioLcdTex = makeAioLcdTexture();
+  drawAioLcdTemp(70);
   const rearIoTex = makeRearIoTexture();
   const meshVentTex = makeMeshVentTexture(12, 12);
   const psuVentTex = makeMeshVentTexture(14, 8);
@@ -82301,6 +82395,7 @@ function createShowcasePC(THREE, opts = {}) {
     sideGlass,
     frontGlass,
     heatGlowMat,
+    updateAioLcd: drawAioLcdTemp,
     spinningFans,
     rgbMats,
     chamberLight,
@@ -91570,9 +91665,18 @@ function startRun(mode) {
   monMainHead.rotation.x = 0;
   multiplugState.restoreAll();
   pcHeatState.catOnTop = false;
+  pcHeatState.catSitElapsed = 0;
   pcHeatState.heatLevel = 0;
+  pcHeatState.stutterPhase = 0;
   pcHeatState.stutterTimer = 0;
+  pcHeatState.stutterCooldown = 0;
+  pcHeatState.stutterScale = 0.20;
   pcHeatState._overheatWarned = false;
+  if (window.storeManager && typeof storeManager.getCoolerTempProfile === 'function') {
+    const _prof = storeManager.getCoolerTempProfile();
+    pcHeatState.cpuTemp = _prof.base;
+    pcHeatState.cpuTempDisplay = !!_prof.hasDisplay;
+  }
   innerGame.reset();
   chatDeckManager.initDecks();
   donationManager.reset();
@@ -92419,7 +92523,7 @@ if (DEV_MODE) {
   };
   document.getElementById('devMoney').onclick = () => { game.bal += 100; donationManager.totalEarned += 100; toast('+$100 Cash', 'bonus'); };
   document.getElementById('devHeal').onclick = () => { game.sanity=100; gameState.sanity=100; storeManager.hungerTimer=0; storeManager.isHungry=false; storeManager.hydration=100; storeManager.isDehydrated=false; const ml = innerGame.maxLives || 3; if (innerGame.engine) innerGame.engine.lives = ml; innerGame.lives = ml; game.lives = ml; toast('Vitals & Lives Restored!', 'bonus'); };
-  document.getElementById('devCool').onclick = () => { pcHeatState.heatLevel=0; game.pcHeat=0; temperatureState.current=25; game.roomTemp=25; weatherState.rainPuddleProgress=0; toast('Temp & Heat Reset!', 'bonus'); };
+  document.getElementById('devCool').onclick = () => { pcHeatState.heatLevel=0; pcHeatState.catSitElapsed=0; pcHeatState.stutterPhase=0; pcHeatState.stutterCooldown=0; pcHeatState._overheatWarned=false; if (window.storeManager && typeof storeManager.getCoolerTempProfile === 'function') pcHeatState.cpuTemp = storeManager.getCoolerTempProfile().base; game.pcHeat=0; temperatureState.current=25; game.roomTemp=25; weatherState.rainPuddleProgress=0; toast('Temp & Heat Reset!', 'bonus'); };
   document.getElementById('devCatKb').onclick = () => triggerCat('ON_KEYBOARD');
   document.getElementById('devCatPc').onclick = () => triggerCat('ON_CASING');
   document.getElementById('devCatPlug').onclick = () => triggerCat('PLAYING_MULTIPLUG');
@@ -93067,6 +93171,9 @@ function animate() {
     dualA: rgbState.dualA,
     dualB: rgbState.dualB
   });
+  if (typeof showcasePC.updateAioLcd === 'function' && window.pcHeatState && pcHeatState.cpuTempDisplay) {
+    showcasePC.updateAioLcd(pcHeatState.cpuTemp);
+  }
   // Under-desk RGB underglow (only visible when bought & equipped from store; desk edge stays clean matte)
   const hasDeskUnder = !!(game.pcBuild && game.pcBuild.deskUnderglow);
   deskUnderglowG.visible = hasDeskUnder;
