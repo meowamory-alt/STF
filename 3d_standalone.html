@@ -75314,13 +75314,13 @@ class LilSister {
 
   _getScreenStareSpot() {
     if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
-      return window.bridge3d.worldToRoom(2.22, -1.68);
+      return window.bridge3d.worldToRoom(0.68, -1.68);
     }
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const desk = (typeof POS !== 'undefined' && POS.desk) ? POS.desk : { x: 483, y: 151, w: 409, h: 133 };
     const chair = (typeof POS !== 'undefined' && POS.chair) ? POS.chair : { x: 680, y: 385, r: 26 };
-    const minRightOfChair = chair.x + (chair.r || 24) + 18 * s;
-    const x = Math.min(desk.x + desk.w - 16 * s, Math.max(minRightOfChair, desk.x + desk.w - 28 * s));
+    const clearX = (chair.r || 24) + 18 * s;
+    const x = Math.max(desk.x + 16 * s, chair.x - clearX);
     const y = desk.y + desk.h + 18 * s;
     return { x, y };
   }
@@ -88967,6 +88967,8 @@ addBox(0.46,0.035,0.30,bezM,0,0.017,0,monMain); addBox(0.14,0.26,0.08,bezM,0,0.1
 const monMainHead = new THREE.Group(); monMainHead.position.set(0,0.14,0);
 addBox(1.58,0.96,0.065,bezM,0,0.45,0.02,monMainHead);
 const mainScr = new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.86), new THREE.MeshBasicMaterial({ map: mmTex })); mainScr.position.set(0,0.45,0.055); monMainHead.add(mainScr);
+const mainScrGhostMat = new THREE.MeshBasicMaterial({ map: mmTex, transparent: true, opacity: 0.34, depthWrite: false });
+const mainScrGhost = new THREE.Mesh(new THREE.PlaneGeometry(1.48,0.86), mainScrGhostMat); mainScrGhost.position.set(0,0.45,0.0565); mainScrGhost.visible = false; monMainHead.add(mainScrGhost);
 monMain.add(monMainHead); scene.add(monMain);
 tagObj(monMain, 'monitor', () => game.monFallen ? 'E / Click: Stand Monitor Upright!' : '');
 
@@ -93358,7 +93360,7 @@ function animate() {
     if (!player.onGround) { player.vy -= 11.8*dt; player.y += player.vy*dt; if (player.y<=0){ player.y=0; player.vy=0; player.onGround=true; } }
     const te = game.seated ? 1.38 : ((!game.playLocked && (keys.KeyC || mobileCrouch)) ? player.eyeCrouch : player.eyeStand);
     player.eyeCur += (te - player.eyeCur)*Math.min(1, dt*10);
-    const rumbleShake = (weatherState.thunderShake || 0) * 0.045 + (window.sister ? (sister.deskShakeJolt || 0) * 0.025 : 0) + dartThrowShake * 0.022;
+    const rumbleShake = (weatherState.thunderShake || 0) * 0.045 + dartThrowShake * 0.022;
     const sx = (rumbleShake > 0 ? Math.sin(t * 58) * rumbleShake : 0) + hula.swayX;
     const syCam = (rumbleShake > 0 ? Math.cos(t * 73) * rumbleShake * 0.7 : 0) + hula.swayY;
     camera.position.set(player.x + sx, player.y + player.eyeCur + syCam + (moving&&player.onGround?Math.sin(player.bobTime)*0.04:0), player.z);
@@ -93641,6 +93643,73 @@ function animate() {
 
   // Characters, Phone, GF Avatar, Yoga Ball & Drone meshes
   updateActorVisuals3d(t, dt);
+  // Tabletop-only shake when Lil Sister screams & shakes the desk (monitors vibrate hardest for blurry feel)
+  {
+    const dsJolt = (window.sister && sister.deskShakeJolt > 0) ? Math.min(1.0, sister.deskShakeJolt) : 0;
+    const deskProps = [
+      { obj: typeof monChat !== 'undefined' ? monChat : null, amp: 0.022, rotAmp: 0.038, ph: 1.3 },
+      { obj: typeof kbG !== 'undefined' ? kbG : null, amp: 0.011, rotAmp: 0.018, ph: 2.1 },
+      { obj: typeof mouseG !== 'undefined' ? mouseG : null, amp: 0.014, rotAmp: 0.025, ph: 3.4 },
+      { obj: typeof remoteG !== 'undefined' ? remoteG : null, amp: 0.015, rotAmp: 0.030, ph: 4.2 },
+      { obj: typeof wirelessDockG !== 'undefined' ? wirelessDockG : null, amp: 0.010, rotAmp: 0.018, ph: 5.0 },
+      { obj: typeof usbHubG !== 'undefined' ? usbHubG : null, amp: 0.010, rotAmp: 0.014, ph: 5.8 },
+      { obj: typeof pcGroup !== 'undefined' ? pcGroup : null, amp: 0.008, rotAmp: 0.010, ph: 0.7 }
+    ];
+    for (let i = 0; i < deskProps.length; i++) {
+      const entry = deskProps[i];
+      const o = entry.obj;
+      if (!o) continue;
+      if (!o.userData._deskShakeBase) {
+        o.userData._deskShakeBase = {
+          px: o.position.x, py: o.position.y, pz: o.position.z,
+          rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z
+        };
+      }
+      const b = o.userData._deskShakeBase;
+      if (dsJolt > 0.001) {
+        const p = entry.ph;
+        o.position.x = b.px + Math.sin(t * 72 + p) * entry.amp * dsJolt;
+        o.position.y = b.py + Math.abs(Math.cos(t * 88 + p * 1.4)) * entry.amp * 0.45 * dsJolt;
+        o.position.z = b.pz + Math.sin(t * 64 + p * 2.1) * entry.amp * 0.6 * dsJolt;
+        o.rotation.x = b.rx + Math.sin(t * 68 + p) * entry.rotAmp * 0.55 * dsJolt;
+        o.rotation.z = b.rz + Math.cos(t * 82 + p * 1.7) * entry.rotAmp * dsJolt;
+      } else {
+        o.position.set(b.px, b.py, b.pz);
+        o.rotation.set(b.rx, b.ry, b.rz);
+      }
+    }
+    // Phone shakes only while resting on the desk (not when held or carried by sister)
+    if (typeof phoneG !== 'undefined' && phoneG && phoneG.parent === scene && dsJolt > 0.001) {
+      phoneG.position.x += Math.sin(t * 86 + 2.7) * 0.015 * dsJolt;
+      phoneG.position.y += Math.abs(Math.cos(t * 94 + 1.1)) * 0.007 * dsJolt;
+      phoneG.rotation.z += Math.sin(t * 90 + 0.5) * 0.032 * dsJolt;
+    }
+    // Main monitor shakes violently with high-frequency wobble & motion-blur ghosting so screen feels blurry
+    if (dsJolt > 0.001) {
+      const mx = Math.sin(t * 78) * 0.034 * dsJolt + Math.sin(t * 131) * 0.016 * dsJolt;
+      const my = Math.cos(t * 94) * 0.022 * dsJolt + Math.sin(t * 149) * 0.010 * dsJolt;
+      const mz = Math.sin(t * 63) * 0.014 * dsJolt;
+      monMain.position.x = 1.52 + mx;
+      monMain.position.y += my;
+      monMain.position.z += mz;
+      monMainHead.rotation.x = Math.sin(t * 84) * 0.045 * dsJolt;
+      monMainHead.rotation.y = Math.cos(t * 71) * 0.036 * dsJolt;
+      monMainHead.rotation.z = Math.sin(t * 97) * 0.052 * dsJolt;
+      if (typeof mainScrGhost !== 'undefined' && mainScrGhost) {
+        mainScrGhost.visible = true;
+        mainScrGhost.position.set(-mx * 1.15, 0.45 - my * 1.15, 0.0565);
+        mainScrGhostMat.opacity = Math.min(0.46, 0.24 + dsJolt * 0.24);
+      }
+    } else {
+      monMain.position.x = 1.52;
+      monMainHead.rotation.y = 0;
+      monMainHead.rotation.z = 0;
+      if (typeof mainScrGhost !== 'undefined' && mainScrGhost) {
+        mainScrGhost.visible = false;
+        mainScrGhost.position.set(0, 0.45, 0.0565);
+      }
+    }
+  }
   updateYogaBallPhysics(dt);
   updateBasketballPhysics(dt, t);
   updateDartsPhysics(dt);
