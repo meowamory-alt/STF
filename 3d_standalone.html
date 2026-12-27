@@ -73701,17 +73701,21 @@ class OrangeCat {
           this.isSootShake = true;
           this.shakeDuration = 1.6;
           this.shakeTimer = 1.6;
-          const deskEdgeX = (typeof POS !== 'undefined' && POS.catStareDesk) ? POS.catStareDesk.x : (POS.desk ? POS.desk.x + 55 : this.x);
-          const stareY = (typeof POS !== 'undefined' && POS.catStareDesk) ? POS.catStareDesk.y : (POS.desk ? POS.desk.y + 82 : this.y);
+          const mainMonSpot = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+            ? window.bridge3d.worldToRoom(1.52, -2.95)
+            : {
+                x: (typeof POS !== 'undefined' && POS.monitorMain) ? POS.monitorMain.x + POS.monitorMain.w * 0.5 : this.x,
+                y: (typeof POS !== 'undefined' && POS.monitorMain) ? POS.monitorMain.y + POS.monitorMain.h + 18 : this.y
+              };
           if (typeof chatManager !== 'undefined' && chatManager) {
             chatManager.messages.push({
               user: "Cat",
-              text: "Booped 5 times! Charred cat leaped in front of the monitor to shake off the soot!",
+              text: "Booped 5 times! Charred cat leaped in front of the main monitor to shake off the soot!",
               color: "#f59e0b"
             });
           }
           this.routeSpec = { gen: 'goToDesk', args: [] };
-          this.startPath([{ x: deskEdgeX, y: stareY, isJump: true, speed: 215 }], 'SHAKING', {
+          this.startPath([{ x: mainMonSpot.x, y: mainMonSpot.y, isJump: true, speed: 215 }], 'SHAKING', {
             onComplete: () => {
               this.isSootShake = true;
               this.shakeDuration = 1.6;
@@ -89421,9 +89425,7 @@ function getRoomRgbState(t) {
   const pcLit = !isBlackout && game.pcOn;
   const activeTh = getActiveRoomTheme();
   const activePreset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
-  const mode = game.pcHeat > 0.35
-    ? 'red'
-    : (pcRgbState.on ? activePreset.id : 'off');
+  const mode = pcRgbState.on ? activePreset.id : 'off';
   const brightness = pcRgbState.on ? Math.max(0, Math.min(1, pcRgbState.brightness)) : 0;
   const active = pcLit && mode !== 'off' && brightness > 0.005;
   const breathWave = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.0));
