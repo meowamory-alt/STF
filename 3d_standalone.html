@@ -81550,6 +81550,114 @@ function createShowcasePC(THREE, opts = {}) {
   // Subtle corner reinforcement L-brackets on inner tray
   addBox(0.016, 1.24, 0.022, darkAnodizedMat, 0.742, 0, trayFaceZ + 0.011, pcGroup, false, false);
 
+  // ---------------- INNER REAR WALL (-X, FACING +X FRONT GLASS) DETAILS ----------------
+  const innerRearX = -PC_W / 2 + 0.06; // -0.71 (inner surface facing +X)
+  const rearTrimMat = new THREE.MeshStandardMaterial({ color: '#131b29', roughness: 0.48, metalness: 0.52 });
+  const pcieSlotMat = new THREE.MeshStandardMaterial({ color: '#1a2333', roughness: 0.40, metalness: 0.65 });
+
+  // Stamped steel perimeter frame & horizontal cross-brace separating fan zone from PCIe bay
+  addBox(0.012, 0.026, 0.80, trayRibMat, innerRearX + 0.006,  0.612, 0.085, pcGroup, false, false);
+  addBox(0.012, 0.026, 0.80, trayRibMat, innerRearX + 0.006, -0.612, 0.085, pcGroup, false, false);
+  addBox(0.012, 1.24, 0.024, trayRibMat, innerRearX + 0.006,  0,     0.472, pcGroup, false, false);
+  addBox(0.012, 1.24, 0.022, trayRibMat, innerRearX + 0.006,  0,    -0.308, pcGroup, false, false);
+  addBox(0.012, 0.020, 0.76, rearTrimMat, innerRearX + 0.006, -0.015, 0.085, pcGroup, false, false);
+  // Subtle chassis rivets along top/bottom/glass-edge flanges
+  [-0.22, 0.02, 0.24, 0.42].forEach(rz => {
+    [0.612, -0.612].forEach(ry => {
+      const rv = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.010, 8), silverMetalMat);
+      rv.rotation.z = Math.PI / 2;
+      rv.position.set(innerRearX + 0.012, ry, rz);
+      pcGroup.add(rv);
+    });
+  });
+
+  // 1. Inner Rear I/O Shield Cutout & EMI Flange (mirrors exterior ioShield at y=+0.24, z=-0.225)
+  addBox(0.008, 0.44, 0.16, trayRecessMat, innerRearX + 0.004, 0.24, -0.225, pcGroup, false, false);
+  addBox(0.012, 0.464, 0.014, darkAnodizedMat, innerRearX + 0.006, 0.24, -0.308, pcGroup, false, false);
+  addBox(0.012, 0.464, 0.014, darkAnodizedMat, innerRearX + 0.006, 0.24, -0.142, pcGroup, false, false);
+  addBox(0.012, 0.014, 0.180, darkAnodizedMat, innerRearX + 0.006,  0.465, -0.225, pcGroup, false, false);
+  addBox(0.012, 0.014, 0.180, darkAnodizedMat, innerRearX + 0.006,  0.015, -0.225, pcGroup, false, false);
+  // Tiny silver EMI spring tabs along the I/O cutout bezel
+  [0.10, 0.20, 0.30, 0.40].forEach(ty => {
+    addBox(0.010, 0.022, 0.008, silverMetalMat, innerRearX + 0.010, ty, -0.148, pcGroup, false, false);
+  });
+
+  // 2. Inner Rear Exhaust Fan (r0) Perforated Grille & Slotted Mounting Frame (y=+0.24, z=-0.02)
+  const rearFanInnerGrille = new THREE.Mesh(
+    new THREE.CircleGeometry(0.172, 28),
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.65, metalness: 0.4, side: THREE.DoubleSide })
+  );
+  rearFanInnerGrille.rotation.y = Math.PI / 2;
+  rearFanInnerGrille.position.set(innerRearX + 0.003, 0.24, -0.02);
+  pcGroup.add(rearFanInnerGrille);
+  // Square recessed bezel ring framing the 120mm rear fan mount
+  addBox(0.010, 0.368, 0.016, darkAnodizedMat, innerRearX + 0.005, 0.24, -0.204, pcGroup, false, false);
+  addBox(0.010, 0.368, 0.016, darkAnodizedMat, innerRearX + 0.005, 0.24,  0.164, pcGroup, false, false);
+  addBox(0.010, 0.016, 0.384, darkAnodizedMat, innerRearX + 0.005,  0.424, -0.02, pcGroup, false, false);
+  addBox(0.010, 0.016, 0.384, darkAnodizedMat, innerRearX + 0.005,  0.056, -0.02, pcGroup, false, false);
+  // 4 slotted fan mounting corner screws
+  [[-0.155, -0.155], [-0.155, 0.155], [0.155, -0.155], [0.155, 0.155]].forEach(([oy, oz]) => {
+    const fscr = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.010, 8), silverMetalMat);
+    fscr.rotation.z = Math.PI / 2;
+    fscr.position.set(innerRearX + 0.009, 0.24 + oy, -0.02 + oz);
+    pcGroup.add(fscr);
+  });
+
+  // 3. Upper-Right Rear Passive Exhaust Mesh Strip (next to rear fan toward side glass)
+  const rearUpperVent = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.24, 0.42),
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.68, metalness: 0.38, side: THREE.DoubleSide })
+  );
+  rearUpperVent.rotation.y = Math.PI / 2;
+  rearUpperVent.position.set(innerRearX + 0.003, 0.24, 0.315);
+  pcGroup.add(rearUpperVent);
+  addBox(0.010, 0.44, 0.012, rearTrimMat, innerRearX + 0.005, 0.24, 0.192, pcGroup, false, false);
+  addBox(0.010, 0.44, 0.012, rearTrimMat, innerRearX + 0.005, 0.24, 0.438, pcGroup, false, false);
+  addBox(0.010, 0.014, 0.258, rearTrimMat, innerRearX + 0.005,  0.454, 0.315, pcGroup, false, false);
+  addBox(0.010, 0.014, 0.258, rearTrimMat, innerRearX + 0.005,  0.026, 0.315, pcGroup, false, false);
+
+  // 4. 7-Slot Vented PCIe Expansion Bracket Bay + Retention Rail & Knurled Thumbscrews
+  addBox(0.008, 0.48, 0.46, trayRecessMat, innerRearX + 0.004, -0.285, -0.03, pcGroup, false, false);
+  // Top, bottom, and inner vertical borders of the PCIe expansion bay
+  addBox(0.012, 0.016, 0.50, darkAnodizedMat, innerRearX + 0.006, -0.045, -0.01, pcGroup, false, false);
+  addBox(0.012, 0.016, 0.50, darkAnodizedMat, innerRearX + 0.006, -0.525, -0.01, pcGroup, false, false);
+  addBox(0.012, 0.496, 0.016, darkAnodizedMat, innerRearX + 0.006, -0.285, -0.262, pcGroup, false, false);
+  // 7 horizontal vented PCIe expansion slot covers
+  for (let si = 0; si < 7; si++) {
+    const sy = -0.095 - si * 0.062;
+    addBox(0.012, 0.042, 0.42, pcieSlotMat, innerRearX + 0.008, sy, -0.035, pcGroup, false, false);
+    // Louvered vent slits along each slot cover
+    for (let vi = 0; vi < 6; vi++) {
+      const vz = -0.195 + vi * 0.064;
+      addBox(0.014, 0.014, 0.042, trayRecessMat, innerRearX + 0.009, sy, vz, pcGroup, false, false);
+    }
+    // Knurled silver thumbscrew on the right retention rail for every PCIe slot
+    const tscr = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.018, 10), silverMetalMat);
+    tscr.rotation.z = Math.PI / 2;
+    tscr.position.set(innerRearX + 0.018, sy, 0.212);
+    pcGroup.add(tscr);
+    const tcap = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.022, 8), darkAnodizedMat);
+    tcap.rotation.z = Math.PI / 2;
+    tcap.position.set(innerRearX + 0.019, sy, 0.212);
+    pcGroup.add(tcap);
+  }
+  // Vertical PCIe thumbscrew retention bracket rail & side clamp bar
+  addBox(0.018, 0.49, 0.036, darkAnodizedMat, innerRearX + 0.009, -0.285, 0.212, pcGroup, false, false);
+  addBox(0.014, 0.46, 0.014, rearTrimMat,     innerRearX + 0.011, -0.285, 0.244, pcGroup, false, false);
+
+  // 5. Lower-Right Passive Mesh Exhaust Vent beside PCIe Slot Bay
+  const rearLowerVent = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.17, 0.46),
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.68, metalness: 0.36, side: THREE.DoubleSide })
+  );
+  rearLowerVent.rotation.y = Math.PI / 2;
+  rearLowerVent.position.set(innerRearX + 0.003, -0.285, 0.362);
+  pcGroup.add(rearLowerVent);
+  addBox(0.010, 0.48, 0.012, rearTrimMat, innerRearX + 0.005, -0.285, 0.272, pcGroup, false, false);
+  addBox(0.010, 0.48, 0.012, rearTrimMat, innerRearX + 0.005, -0.285, 0.452, pcGroup, false, false);
+  addBox(0.010, 0.014, 0.192, rearTrimMat, innerRearX + 0.005, -0.052, 0.362, pcGroup, false, false);
+  addBox(0.010, 0.014, 0.192, rearTrimMat, innerRearX + 0.005, -0.518, 0.362, pcGroup, false, false);
+
   // ---------------- INNER BOTTOM (CHAMBER FLOOR) DETAILS ----------------
   const floorY = -PC_H / 2 + 0.06; // -0.63 (inner top surface facing +Y)
   // Perforated bottom intake dust-filter mesh bed under fans b0-b2
