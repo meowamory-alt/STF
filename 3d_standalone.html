@@ -56079,6 +56079,7 @@ window.THREE = module.exports;
       <div class="card-btns">
         <button class="devb" id="devWind">Wind Gust</button>
         <button class="devb" id="devRain">Heavy Rain</button>
+        <button class="devb" id="devRainFlood">Rain Overflow (Now)</button>
         <button class="devb" id="devThunder">Thunderstorm</button>
         <button class="devb" id="devClearW">Clear Weather</button>
         <button class="devb" id="devGfText">GF Text</button>
@@ -84767,19 +84768,226 @@ function updateExteriorCulling(t, cloudDim) {
   }
 }
 
-const RAIN_N = 160; const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(RAIN_N*6);
-for (let i=0;i<RAIN_N;i++){ const rx=-3.35+Math.random()*3.40, ry=Math.random()*3+0.6, rz=-5.12-Math.random()*1.35; rainPos[i*6]=rx;rainPos[i*6+1]=ry;rainPos[i*6+2]=rz;rainPos[i*6+3]=rx-0.06;rainPos[i*6+4]=ry-0.28;rainPos[i*6+5]=rz; }
+// Detailed refreshing multi-depth rain outside bay window + fine wind-driven spray inside when open
+const RAIN_N = 340;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(RAIN_N * 6);
+const rainCol = new Float32Array(RAIN_N * 6);
+const rainSpd = new Float32Array(RAIN_N);
+for (let i = 0; i < RAIN_N; i++) {
+  const depth = Math.random(); // 0 = near window, 1 = far yard
+  const rx = -3.70 + Math.random() * 4.20;
+  const ry = Math.random() * 3.8 + 0.55;
+  const rz = -5.06 - depth * 3.40;
+  const len = 0.24 + (1 - depth) * 0.22;
+  rainSpd[i] = 7.4 + (1 - depth) * 3.6 + Math.random() * 1.4;
+  rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
+  rainPos[i * 6 + 3] = rx - 0.055; rainPos[i * 6 + 4] = ry - len; rainPos[i * 6 + 5] = rz;
+  // Brighter icy-white tips fading into cool sky-blue tails
+  const b = 0.72 + (1 - depth) * 0.28;
+  rainCol[i * 6] = 0.58 * b; rainCol[i * 6 + 1] = 0.80 * b; rainCol[i * 6 + 2] = 0.99 * b;
+  rainCol[i * 6 + 3] = 0.86 * b; rainCol[i * 6 + 4] = 0.96 * b; rainCol[i * 6 + 5] = 1.0 * b;
+}
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color:'#93c5fd', transparent:true, opacity:0.75 }));
-rainLines.visible = false; scene.add(rainLines);
-
-const puddle = new THREE.Mesh(
-  new THREE.CircleGeometry(1.0, 24),
-  new THREE.MeshStandardMaterial({ color:'#0ea5e9', emissive:'#0284c7', emissiveIntensity:0.35, roughness:0.08, metalness:0.45, transparent:true, opacity:0.78 })
+rainGeo.setAttribute('color', new THREE.BufferAttribute(rainCol, 3));
+const rainLines = new THREE.LineSegments(
+  rainGeo,
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72 })
 );
-puddle.rotation.x = -Math.PI/2; puddle.position.set(-1.15, 0.015, -3.35); puddle.scale.set(0.01,0.01,1); puddle.visible = false;
+rainLines.visible = false;
+scene.add(rainLines);
+
+// Fine angled rain spray blowing through open window onto bay sill
+const IN_RAIN_N = 90;
+const inRainGeo = new THREE.BufferGeometry();
+const inRainPos = new Float32Array(IN_RAIN_N * 6);
+const inRainSpd = new Float32Array(IN_RAIN_N);
+for (let i = 0; i < IN_RAIN_N; i++) {
+  const rx = -2.28 + Math.random() * 1.58;
+  const ry = 1.15 + Math.random() * 1.55;
+  const rz = -5.02 + Math.random() * 1.02;
+  inRainSpd[i] = 4.6 + Math.random() * 2.4;
+  inRainPos[i * 6] = rx; inRainPos[i * 6 + 1] = ry; inRainPos[i * 6 + 2] = rz;
+  inRainPos[i * 6 + 3] = rx - 0.04; inRainPos[i * 6 + 4] = ry - 0.16; inRainPos[i * 6 + 5] = rz + 0.09;
+}
+inRainGeo.setAttribute('position', new THREE.BufferAttribute(inRainPos, 3));
+const inRainLines = new THREE.LineSegments(
+  inRainGeo,
+  new THREE.LineBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.80 })
+);
+inRainLines.visible = false;
+scene.add(inRainLines);
+
+// Cartoonish stylized water puddle CanvasTexture (bold ink outline, cel-shaded aqua layers, glossy highlights)
+function makeCartoonWaterTex(seed = 0) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+  const blobPath = (scale = 1, ox = 0, oy = 0) => {
+    const cx = 256 + ox, cy = 256 + oy;
+    ctx.beginPath();
+    const steps = 64;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const wob = 1
+        + 0.16 * Math.sin(a * 3 + seed)
+        + 0.10 * Math.cos(a * 5 - seed * 1.4)
+        + 0.06 * Math.sin(a * 7 + seed * 0.7);
+      const rx = 186 * wob * scale;
+      const ry = 158 * wob * scale;
+      const x = cx + Math.cos(a) * rx;
+      const y = cy + Math.sin(a) * ry;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+  // Bold dark cartoon ink border
+  blobPath(1.03, 0, 0);
+  ctx.fillStyle = '#0c4a6e';
+  ctx.fill();
+  // Mid cel-shaded cerulean water body
+  blobPath(0.955, 0, 0);
+  ctx.fillStyle = '#0284c7';
+  ctx.fill();
+  // Brighter inner aqua pool
+  blobPath(0.76, -8, -8);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fill();
+  // Pale sky core highlight
+  blobPath(0.46, -16, -14);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fill();
+  // Cute glossy white cartoon curved specular strokes
+  ctx.save();
+  ctx.strokeStyle = 'rgba(240, 249, 255, 0.92)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(198, 200, 62, Math.PI * 1.08, Math.PI * 1.56);
+  ctx.stroke();
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.arc(312, 306, 42, Math.PI * 0.08, Math.PI * 0.48);
+  ctx.stroke();
+  // Crisp highlight dots / cartoon bubbles
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  [[146, 212, 11], [164, 178, 6], [344, 240, 8], [268, 344, 7]].forEach(([bx, by, br]) => {
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+  });
+  // Secondary small satellite cartoon droplets around outer rim
+  const drops = [[92, 178, 16], [418, 224, 14], [360, 392, 13], [148, 384, 11]];
+  drops.forEach(([dx, dy, dr]) => {
+    ctx.beginPath(); ctx.arc(dx, dy, dr + 5, 0, Math.PI * 2); ctx.fillStyle = '#0c4a6e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill();
+    ctx.beginPath(); ctx.arc(dx - dr * 0.3, dy - dr * 0.3, dr * 0.28, 0, Math.PI * 2); ctx.fillStyle = '#f0f9ff'; ctx.fill();
+  });
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const toonWaterOutlineMat = new THREE.MeshBasicMaterial({ color: '#0c4a6e' });
+const toonWaterBodyMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.92 });
+const toonWaterShineMat = new THREE.MeshBasicMaterial({ color: '#f0f9ff', transparent: true, opacity: 0.95 });
+
+// Stage 1: Cartoonish water pooling on the bay window seat first (BAY_Y0 = 1.09)
+const bayPuddle = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.55, 0.96),
+  new THREE.MeshBasicMaterial({ map: makeCartoonWaterTex(1.7), transparent: true, opacity: 0.94, depthWrite: false })
+);
+bayPuddle.rotation.x = -Math.PI / 2;
+bayPuddle.position.set(-1.58, 1.097, -4.46);
+bayPuddle.scale.set(0.01, 0.01, 1);
+bayPuddle.visible = false;
+scene.add(bayPuddle);
+tagObj(bayPuddle, 'puddle', () => 'E / Click: Wipe Rainwater!');
+
+// Stage 2: Cartoonish dripping rivulets & falling outlined teardrop beads pouring from bay lip to floor
+const baySpillGroup = new THREE.Group();
+baySpillGroup.visible = false;
+const bayStreamSpecs = [
+  { x: -1.94, phase: 0.0, w: 0.032 },
+  { x: -1.72, phase: 1.4, w: 0.044 },
+  { x: -1.52, phase: 2.8, w: 0.038 },
+  { x: -1.32, phase: 0.9, w: 0.048 },
+  { x: -1.10, phase: 2.2, w: 0.034 },
+  { x: -0.94, phase: 3.7, w: 0.028 }
+];
+const baySpillDrops = [];
+const baySpillStreams = [];
+const dropSphereGeo = new THREE.SphereGeometry(0.026, 10, 10);
+const dropOutlineGeo = new THREE.SphereGeometry(0.033, 10, 10);
+bayStreamSpecs.forEach((sp, idx) => {
+  // Wavy glossy vertical ribbon stream anchored at the wooden bay edge (z = -3.99, y = 1.07..0.04)
+  const stG = new THREE.Group();
+  stG.position.set(sp.x, 1.06, -3.988);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(sp.w + 0.016, 1.0, 0.012), toonWaterOutlineMat);
+  rim.position.set(0, -0.5, -0.002);
+  const fill = new THREE.Mesh(new THREE.BoxGeometry(sp.w, 1.0, 0.016), toonWaterBodyMat);
+  fill.position.set(0, -0.5, 0.002);
+  const shine = new THREE.Mesh(new THREE.BoxGeometry(sp.w * 0.28, 0.88, 0.018), toonWaterShineMat);
+  shine.position.set(-sp.w * 0.22, -0.46, 0.006);
+  stG.add(rim, fill, shine);
+  stG.scale.y = 0.01;
+  baySpillGroup.add(stG);
+  baySpillStreams.push({ grp: stG, spec: sp });
+
+  // 2 falling cartoon teardrop beads per stream
+  for (let d = 0; d < 2; d++) {
+    const dg = new THREE.Group();
+    const oMesh = new THREE.Mesh(dropOutlineGeo, toonWaterOutlineMat);
+    const bMesh = new THREE.Mesh(dropSphereGeo, toonWaterBodyMat);
+    const hMesh = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), toonWaterShineMat);
+    hMesh.position.set(-0.009, 0.008, 0.020);
+    oMesh.scale.set(0.88, 1.35, 0.88);
+    bMesh.scale.set(0.85, 1.32, 0.85);
+    dg.add(oMesh, bMesh, hMesh);
+    dg.position.set(sp.x + (d ? 0.018 : -0.014), 1.05, -3.96 + (idx % 2) * 0.025);
+    baySpillGroup.add(dg);
+    baySpillDrops.push({ grp: dg, baseX: sp.x, baseZ: -3.96 + (d ? 0.04 : 0.01), phase: sp.phase + d * 1.9, speed: 1.4 + (idx % 3) * 0.35 });
+  }
+});
+// Small cartoon lip overhang droplets clinging along the bay seat edge
+[-1.85, -1.62, -1.42, -1.21, -1.02].forEach((lx) => {
+  const lip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), toonWaterBodyMat);
+  lip.scale.set(1.4, 0.55, 0.8);
+  lip.position.set(lx, 1.078, -3.992);
+  baySpillGroup.add(lip);
+});
+scene.add(baySpillGroup);
+
+// Stage 3: Cartoonish floor puddle spreading toward multiplug (-0.88, 0, -3.28)
+const puddle = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.15, 1.85),
+  new THREE.MeshBasicMaterial({ map: makeCartoonWaterTex(0.4), transparent: true, opacity: 0.94, depthWrite: false })
+);
+puddle.rotation.x = -Math.PI / 2;
+puddle.position.set(-1.32, 0.016, -3.52);
+puddle.scale.set(0.01, 0.01, 1);
+puddle.visible = false;
 scene.add(puddle);
 tagObj(puddle, 'puddle', () => 'E / Click: Wipe Rain Puddle!');
+
+// Cartoon popping splash ripple rings (bay sill + floor landing zone)
+const rainSplashRings = [];
+const splashRingGeo = new THREE.RingGeometry(0.045, 0.072, 20);
+const splashRingMatBase = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+for (let i = 0; i < 10; i++) {
+  const m = new THREE.Mesh(splashRingGeo, splashRingMatBase.clone());
+  m.rotation.x = -Math.PI / 2;
+  const onBay = i < 5;
+  m.position.set(
+    onBay ? (-2.12 + (i / 4) * 1.18) : (-1.92 + ((i - 5) / 4) * 0.96),
+    onBay ? 1.104 : 0.022,
+    onBay ? (-4.68 + (i % 3) * 0.22) : (-3.92 + ((i - 5) % 3) * 0.20)
+  );
+  m.visible = false;
+  scene.add(m);
+  rainSplashRings.push({ mesh: m, onBay, phase: i * 0.63 });
+}
+
 
 // Bay Window & Curtains
 const winGroup = new THREE.Group();
@@ -89435,9 +89643,9 @@ socketSpecs.forEach(({ key, z, collar }) => {
 scene.add(multiplugG);
 tagObj(multiplugG, 'multiplug', () => (!game.plugs.mainMon || !game.plugs.chatMon || !game.plugs.pc) ? 'E / Click: Replug Power Cords!' : 'Multiplug (All Plugged)');
 
-// Detailed Wall Power Outlet beneath the desk (-0.88, 0.45, -3.99) + inserted 3-pin wall plug
+// Detailed Wall Power Outlet behind the bedside lamp mini table (-2.90, 0.42, -3.992) + inserted 3-pin wall plug
 const wallOutletG = new THREE.Group();
-wallOutletG.position.set(-0.88, 0.45, -3.992);
+wallOutletG.position.set(-2.90, 0.42, -3.992);
 const outletPlateMat = new THREE.MeshStandardMaterial({ color:'#f1f5f9', roughness:0.42, metalness:0.08 });
 const outletInnerMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.55 });
 const outletSlotMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.75 });
@@ -89475,8 +89683,15 @@ function addCable(pts, col, r=0.013) {
   scene.add(m);
   return m;
 }
-// Wall power cord (multiplug rear boot -> floor -> upward into wall outlet plug boot, clear of wall z=-4.0)
-addCable([[-0.88, 0.034, -3.62], [-0.88, 0.016, -3.86], [-0.88, 0.14, -3.91], [-0.88, 0.34, -3.95]], '#111827', 0.014);
+// Wall power cord (multiplug rear boot -> baseboard along back wall -> up behind nightstand into wall outlet)
+addCable([
+  [-0.88, 0.034, -3.62],
+  [-0.88, 0.018, -3.88],
+  [-1.90, 0.018, -3.90],
+  [-2.90, 0.018, -3.90],
+  [-2.90, 0.14,  -3.93],
+  [-2.90, 0.31,  -3.95]
+], '#111827', 0.014);
 
 // Gaming Chair (sculpted racing bucket seat, bolsters, pillows, armrests, 5-star casters; completely fades when near/in it)
 const CHAIR_POS = { x: 1.48, z: -1.22 };
@@ -91470,18 +91685,57 @@ function triggerSister(kind) {
 }
 
 function triggerWeather(kind) {
+  const isFloodNow = kind === 'RAIN_FLOOD';
   const event = kind === 'WIND' ? 'STRONG_WIND'
-    : kind === 'RAIN' ? 'HEAVY_RAIN' : 'THUNDER_WIND';
+    : (kind === 'RAIN' || isFloodNow) ? 'HEAVY_RAIN' : 'THUNDER_WIND';
+  // Ensure the window opens so weather hurdles demonstrate immediately on Dev
+  if (typeof windowState !== 'undefined' && windowState) windowState.isOpen = true;
+  game.winOpen = true;
+  game.winOpenProg = 1.0;
+
   weatherState.eventActive = event;
   weatherState.eventPhase = 'ACTIVE';
-  weatherState.eventTimer = kind === 'WIND' ? 8 : 15;
-  weatherState.windSlowdownTimer = kind === 'WIND' ? 5 : 0;
-  weatherState.curtainBlowAmount = kind === 'WIND' ? 1 : 0;
-  weatherState.isRaining = kind === 'RAIN';
-  weatherState.rainPuddleProgress = 0;
-  if (kind === 'WIND') toast('💨 STRONG WIND! Close the window before the curtain blocks your screen!', 'warn');
-  else if (kind === 'RAIN') toast('🌧 HEAVY RAIN! Close the window or wipe the puddle!', 'warn');
-  else toast('⛈ THUNDERSTORM!', 'toxic');
+  weatherState.eventTimer = kind === 'WIND' ? 8 : (kind === 'THUNDER' ? 6 : 18);
+  weatherState.windCooldownTimer = 0;
+
+  if (kind === 'WIND') {
+    weatherState.windSlowdownTimer = 5.0;
+    weatherState.curtainBlowAmount = 1.0;
+    weatherState.isRaining = false;
+    weatherState.isPuddleSpreading = false;
+    weatherState.thunderShake = 0;
+    if (typeof sfx !== 'undefined') sfx.wind();
+    toast('💨 STRONG WIND! Window opened — curtain blowing over monitor!', 'warn');
+  } else if (kind === 'RAIN' || isFloodNow) {
+    weatherState.cloudCover = 1.0;
+    weatherState.windSlowdownTimer = 0;
+    weatherState.curtainBlowAmount = 0;
+    weatherState.thunderShake = 0;
+    weatherState.isRaining = true;
+    weatherState.isPuddleSpreading = true;
+    weatherState.rainPuddleProgress = isFloodNow ? 0.36 : 0.05;
+    if (typeof sfx !== 'undefined') sfx.wind();
+    if (typeof cat !== 'undefined' && cat && !cat.isPanic && cat.isOnWindowSill()) {
+      cat.getWetFromRain();
+    }
+    toast(isFloodNow
+      ? '🌊 [DEV] Rain overflowing bay window onto the floor!'
+      : '🌧 HEAVY RAIN! Bay window filling up first, then spilling to floor!', 'warn');
+  } else {
+    weatherState.cloudCover = 1.0;
+    weatherState.windSlowdownTimer = 0;
+    weatherState.curtainBlowAmount = 0;
+    weatherState.isRaining = false;
+    weatherState.isPuddleSpreading = false;
+    weatherState.thunderShake = 1.0;
+    weatherState.thunderBoomTimer = 1.6;
+    weatherState.lightningFlash = 1.0;
+    if (typeof sfx !== 'undefined') sfx.thunder();
+    if (typeof cat !== 'undefined' && cat && !cat.isPanic && cat.isOnWindowSill()) {
+      cat.panicFromThunder();
+    }
+    toast('⛈ THUNDERSTORM!', 'toxic');
+  }
   bridge3d.syncSourceTo3d();
 }
 
@@ -91646,7 +91900,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'pcRgb') return game.seated || isNearRoomPoint(3.18, -2.92, 2.95);
   if (kind === 'monitor') return !!game.monFallen && (game.seated || isNearRoomPoint(1.52, -3.20, 2.6));
   if (kind === 'multiplug') return !game.seated && isNearRoomPoint(-0.88, -3.28, 2.2);
-  if (kind === 'puddle') return !game.seated && isNearRoomPoint(-1.15, -3.35, 2.25);
+  if (kind === 'puddle') return !game.seated && (isNearRoomPoint(-1.32, -3.52, 2.35) || isNearRoomPoint(-1.58, -4.35, 2.35));
   if (kind === 'lego' && ref) return !game.seated && isNearRoomPoint(ref.x, ref.z, 2.2);
   if (kind === 'box' && ref && ref.mesh) return !game.seated && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.3);
   if (kind === 'yogaBall') return !!yogaBall.grabbed || (!game.seated && isNearRoomPoint(yogaBall.x, yogaBall.z, 2.7));
@@ -93045,9 +93299,17 @@ if (DEV_MODE) {
   };
   document.getElementById('devWind').onclick = () => triggerWeather('WIND');
   document.getElementById('devRain').onclick = () => triggerWeather('RAIN');
+  const devRainFloodBtn = document.getElementById('devRainFlood');
+  if (devRainFloodBtn) devRainFloodBtn.onclick = () => triggerWeather('RAIN_FLOOD');
   document.getElementById('devThunder').onclick = () => triggerWeather('THUNDER');
   document.getElementById('devClearW').onclick = () => {
-    Object.assign(weatherState, { eventActive:null, eventPhase:null, eventTimer:0, isRaining:false, rainPuddleProgress:0, curtainBlowAmount:0, lightningFlash:0 });
+    Object.assign(weatherState, {
+      eventActive: null, eventPhase: null, eventTimer: 0,
+      isRaining: false, isPuddleSpreading: false, rainPuddleProgress: 0,
+      curtainBlowAmount: 0, windSlowdownTimer: 0, cloudCover: 0,
+      thunderShake: 0, thunderBoomTimer: 0, lightningFlash: 0,
+      windCooldownTimer: STORM_COOLDOWN_SECONDS
+    });
     bridge3d.syncSourceTo3d();
     toast('Weather cleared!', 'bonus');
   };
@@ -93631,14 +93893,93 @@ function animate() {
   const cloudDim = weatherState.cloudCover || 0;
   updateExteriorCulling(t, cloudDim);
   moonLight.intensity = 6.2 * (1 - cloudDim * 0.85);
-  puddle.visible = game.weather.rainPuddle > 0.02;
-  puddle.scale.set(0.15 + game.weather.rainPuddle*1.05, 0.12 + game.weather.rainPuddle*0.72, 1);
+  // Staged cartoon rainwater progression: 1) bay sill fills -> 2) drips spill off lip -> 3) floor puddle spreads
+  const rp = game.weather.rainPuddle || 0;
+  const bayProg = Math.min(1, rp / 0.30);
+  bayPuddle.visible = bayProg > 0.02;
+  if (bayPuddle.visible) {
+    const sx = 0.24 + bayProg * 0.78;
+    const sz = 0.22 + bayProg * 0.80;
+    bayPuddle.scale.set(sx + Math.sin(t * 2.8) * 0.014, sz + Math.cos(t * 2.3) * 0.014, 1);
+  }
+  const spillProg = Math.max(0, Math.min(1, (rp - 0.20) / 0.16));
+  const activelyPouring = !!(weatherState.isRaining && game.winOpen);
+  baySpillGroup.visible = spillProg > 0.03 && (activelyPouring || rp > 0.22);
+  if (baySpillGroup.visible) {
+    for (let i = 0; i < baySpillStreams.length; i++) {
+      const st = baySpillStreams[i];
+      const wave = 0.86 + Math.sin(t * 9.5 + st.spec.phase) * 0.14;
+      st.grp.scale.y = Math.max(0.02, spillProg * 1.04 * (activelyPouring ? wave : 0.72));
+      st.grp.scale.x = 0.90 + Math.sin(t * 11 + st.spec.phase) * 0.14;
+    }
+    for (let i = 0; i < baySpillDrops.length; i++) {
+      const dr = baySpillDrops[i];
+      const cycle = ((t * dr.speed + dr.phase) % 1.0);
+      const y = 1.06 - cycle * cycle * 1.04;
+      dr.grp.visible = spillProg > 0.18 && (activelyPouring || cycle < 0.75);
+      dr.grp.position.set(dr.baseX + Math.sin(t * 6 + dr.phase) * 0.012, y, dr.baseZ + cycle * 0.05);
+      const stretch = 0.9 + cycle * 0.65;
+      dr.grp.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+    }
+  }
+  const floorProg = Math.max(0, Math.min(1, (rp - 0.24) / 0.76));
+  puddle.visible = floorProg > 0.02;
+  if (puddle.visible) {
+    const fsx = 0.22 + floorProg * 0.82;
+    const fsz = 0.20 + floorProg * 0.84;
+    puddle.scale.set(fsx + Math.sin(t * 2.4) * 0.012, fsz + Math.cos(t * 2.1) * 0.012, 1);
+  }
+  // Popping cartoon splash ripple rings on bay sill & floor
+  for (let i = 0; i < rainSplashRings.length; i++) {
+    const rr = rainSplashRings[i];
+    const show = rr.onBay ? (bayPuddle.visible && activelyPouring) : (baySpillGroup.visible && floorProg > 0.02);
+    rr.mesh.visible = show;
+    if (show) {
+      const p = (t * (rr.onBay ? 1.85 : 1.5) + rr.phase) % 1.0;
+      const sc = 0.35 + p * 1.75;
+      rr.mesh.scale.set(sc, sc, 1);
+      rr.mesh.material.opacity = (1 - p) * 0.82;
+    }
+  }
+
   rainLines.visible = !!weatherState.isRaining;
+  inRainLines.visible = !!(weatherState.isRaining && game.winOpen);
   lightningLight.intensity = game.weather.lightning;
+  const windSlant = (weatherState.eventActive === 'STRONG_WIND' || weatherState.eventActive === 'THUNDER_WIND') ? 0.16 : 0.065;
   if (rainLines.visible) {
     const arr = rainGeo.attributes.position.array;
-    for (let i=0;i<RAIN_N;i++){ arr[i*6+1]-=dt*7.2; arr[i*6+4]-=dt*7.2; if(arr[i*6+1]<0.6){ const ny=3.4+Math.random()*0.4; arr[i*6+1]=ny; arr[i*6+4]=ny-0.28; } }
+    for (let i = 0; i < RAIN_N; i++) {
+      const dy = dt * rainSpd[i];
+      arr[i * 6] -= dy * windSlant * 0.6;
+      arr[i * 6 + 3] -= dy * windSlant * 0.6;
+      arr[i * 6 + 1] -= dy;
+      arr[i * 6 + 4] -= dy;
+      if (arr[i * 6 + 1] < 0.45) {
+        const nx = -3.70 + Math.random() * 4.20;
+        const ny = 3.9 + Math.random() * 0.85;
+        const len = 0.24 + (i % 3) * 0.09;
+        arr[i * 6] = nx; arr[i * 6 + 1] = ny;
+        arr[i * 6 + 3] = nx - windSlant * 1.4; arr[i * 6 + 4] = ny - len;
+      }
+    }
     rainGeo.attributes.position.needsUpdate = true;
+  }
+  if (inRainLines.visible) {
+    const iarr = inRainGeo.attributes.position.array;
+    for (let i = 0; i < IN_RAIN_N; i++) {
+      const spd = dt * inRainSpd[i];
+      iarr[i * 6] -= spd * 0.10; iarr[i * 6 + 3] -= spd * 0.10;
+      iarr[i * 6 + 1] -= spd; iarr[i * 6 + 4] -= spd;
+      iarr[i * 6 + 2] += spd * 0.48; iarr[i * 6 + 5] += spd * 0.48;
+      if (iarr[i * 6 + 1] < 1.09 || iarr[i * 6 + 2] > -3.96) {
+        const nx = -2.28 + Math.random() * 1.58;
+        const ny = 2.45 + Math.random() * 0.25;
+        const nz = -5.00 + Math.random() * 0.22;
+        iarr[i * 6] = nx; iarr[i * 6 + 1] = ny; iarr[i * 6 + 2] = nz;
+        iarr[i * 6 + 3] = nx - 0.04; iarr[i * 6 + 4] = ny - 0.16; iarr[i * 6 + 5] = nz + 0.09;
+      }
+    }
+    inRainGeo.attributes.position.needsUpdate = true;
   }
 
   // Characters, Phone, GF Avatar, Yoga Ball & Drone meshes
