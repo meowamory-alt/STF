@@ -83632,6 +83632,64 @@ const skyP = new THREE.Mesh(
 skyP.position.set(-1.65, 2.0, -4.0);
 skyGroup.add(skyP);
 
+// Drifting dark billowing storm cloud deck (fades in smoothly with weatherState.cloudCover)
+function makeStormCloudTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 128);
+  const puffs = [
+    [68, 76, 52, 34, 0.92], [116, 60, 62, 42, 0.96],
+    [164, 68, 56, 38, 0.94], [198, 82, 42, 28, 0.85],
+    [42, 86, 36, 24, 0.80], [128, 86, 86, 26, 0.92]
+  ];
+  puffs.forEach(([x, y, rx, ry, a]) => {
+    const gr = g.createRadialGradient(x, y - ry * 0.25, rx * 0.12, x, y, rx);
+    gr.addColorStop(0.0, `rgba(28, 36, 54, ${a})`);
+    gr.addColorStop(0.45, `rgba(16, 22, 36, ${a * 0.92})`);
+    gr.addColorStop(0.78, `rgba(8, 12, 22, ${a * 0.65})`);
+    gr.addColorStop(1.0, 'rgba(6, 9, 18, 0)');
+    g.save();
+    g.translate(x, y);
+    g.scale(1, ry / rx);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, rx, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const stormCloudTex = makeStormCloudTex();
+const stormCloudsGroup = new THREE.Group();
+const stormCloudMats = [];
+const stormCloudData = [];
+for (let i = 0; i < 16; i++) {
+  const mat = new THREE.MeshBasicMaterial({
+    map: stormCloudTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const row = i < 8 ? 0 : 1; // lower dark deck + upper dense overhang
+  const w = row === 0 ? (92 + extRand() * 48) : (120 + extRand() * 62);
+  const h = row === 0 ? (34 + extRand() * 18) : (48 + extRand() * 22);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const baseAngle = -1.25 + ((i % 8) / 7) * 2.50 + (extRand() - 0.5) * 0.18;
+  const dist = row === 0 ? (198 + extRand() * 28) : (170 + extRand() * 28);
+  const y = row === 0 ? (26 + extRand() * 22) : (52 + extRand() * 26);
+  mesh.position.set(-1.65 + Math.sin(baseAngle) * dist, y, -4.0 - Math.cos(baseAngle) * dist);
+  mesh.lookAt(-1.65, y * 0.45, -4.0);
+  stormCloudsGroup.add(mesh);
+  stormCloudMats.push(mat);
+  stormCloudData.push({ mesh, baseAngle, dist, y, spd: (row === 0 ? 0.018 : 0.028) + extRand() * 0.012, maxOp: row === 0 ? 0.90 : 0.95 });
+}
+stormCloudsGroup.visible = false;
+skyGroup.add(stormCloudsGroup);
+
 // Crisp circular pinpoint star texture so GPU Points stars look razor-sharp (never blurry blobs or harsh squares)
 function makeStarDotTex() {
   const c = document.createElement('canvas'); c.width = 16; c.height = 16;
@@ -84678,11 +84736,55 @@ function updateExteriorCulling(t, cloudDim) {
   exteriorG.visible = true;
   skyGroup.visible = true;
 
-  // Sky cloud dimming + gentle crisp star shimmer (only runs when looking out window!)
-  skyP.material.color.setScalar(1 - cloudDim * 0.55);
-  const starVis = Math.max(0.08, 1 - cloudDim * 0.85);
+  // Sky cloud dimming + dark storm clouds + gentle crisp star shimmer (only runs when looking out window!)
+  skyP.material.color.setScalar(1 - cloudDim * 0.88);
+  const starVis = Math.max(0.0, 1 - cloudDim * 1.15);
   starsDim.material.opacity = 0.90 * starVis;
   starsBright.material.opacity = (0.86 + 0.12 * Math.sin(t * 2.1)) * starVis;
+  // Hide moon & dim its halo behind overcast storm clouds
+  if (typeof moon !== 'undefined' && moon) {
+    moon.material.color.setRGB(0.996 * (1 - cloudDim * 0.90), 0.976 * (1 - cloudDim * 0.90), 0.765 * (1 - cloudDim * 0.90));
+  }
+  if (typeof moonHalo !== 'undefined' && moonHalo) {
+    moonHalo.material.opacity = 0.34 * Math.max(0, 1 - cloudDim * 1.1);
+  }
+  // Billowing dark storm clouds drifting across the sky above the skyline
+  if (typeof stormCloudsGroup !== 'undefined') {
+    stormCloudsGroup.visible = cloudDim > 0.02;
+    if (stormCloudsGroup.visible) {
+      for (let ci = 0; ci < stormCloudData.length; ci++) {
+        const cd = stormCloudData[ci];
+        const ang = cd.baseAngle + Math.sin(t * cd.spd + ci) * 0.22;
+        cd.mesh.position.set(-1.65 + Math.sin(ang) * cd.dist, cd.y, -4.0 - Math.cos(ang) * cd.dist);
+        cd.mesh.lookAt(-1.65, cd.y * 0.45, -4.0);
+        stormCloudMats[ci].opacity = cloudDim * cd.maxOp;
+      }
+    }
+  }
+  // Darken unlit exterior scenery materials (yard, walls, houses, trees, skyline body) while keeping warm windows/lamps glowing
+  if (!window._extDimMats) {
+    const set = new Set();
+    exteriorG.traverse((o) => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      const mat = o.material;
+      if (!mat.isMeshBasicMaterial || mat.blending === THREE.AdditiveBlending) return;
+      if (o === moon) return;
+      const c = mat.color;
+      // Skip bright warm window panes, glowing lamp bulbs, and red rooftop beacons
+      if ((c.r > 0.85 && c.g > 0.68) || (c.r > 0.85 && c.g < 0.28)) return;
+      if (!mat.userData._extBaseCol) mat.userData._extBaseCol = c.clone();
+      set.add(mat);
+    });
+    window._extDimMats = Array.from(set);
+  }
+  if (window._lastExtCloudDim !== cloudDim) {
+    window._lastExtCloudDim = cloudDim;
+    const extMul = 1 - cloudDim * 0.76; // outside becomes very dark during storm clouds/rain!
+    for (let mi = 0; mi < window._extDimMats.length; mi++) {
+      const mat = window._extDimMats[mi];
+      mat.color.copy(mat.userData._extBaseCol).multiplyScalar(extMul);
+    }
+  }
 
   const camX = camera.position.x, camY = camera.position.y, camZ = camera.position.z;
   const distToWin = Math.hypot(camX - (-1.65), camZ - (-4.00));
@@ -84768,23 +84870,23 @@ function updateExteriorCulling(t, cloudDim) {
   }
 }
 
-// Detailed refreshing multi-depth rain outside bay window + fine wind-driven spray inside when open
-const RAIN_N = 340;
+// Detailed refreshing multi-depth rain strictly outside bay window (wide 14m span, zero gaps left/right)
+const RAIN_N = 520;
 const rainGeo = new THREE.BufferGeometry();
 const rainPos = new Float32Array(RAIN_N * 6);
 const rainCol = new Float32Array(RAIN_N * 6);
 const rainSpd = new Float32Array(RAIN_N);
 for (let i = 0; i < RAIN_N; i++) {
-  const depth = Math.random(); // 0 = near window, 1 = far yard
-  const rx = -3.70 + Math.random() * 4.20;
-  const ry = Math.random() * 3.8 + 0.55;
-  const rz = -5.06 - depth * 3.40;
+  const depth = Math.random(); // 0 = near outer glass, 1 = far yard
+  const rx = -8.50 + Math.random() * 14.00;
+  const ry = Math.random() * 4.2 + 0.45;
+  const rz = -5.30 - depth * 4.50; // strictly outside outer bay glass (z = -4.96)
   const len = 0.24 + (1 - depth) * 0.22;
-  rainSpd[i] = 7.4 + (1 - depth) * 3.6 + Math.random() * 1.4;
+  rainSpd[i] = 7.6 + (1 - depth) * 3.8 + Math.random() * 1.4;
   rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
   rainPos[i * 6 + 3] = rx - 0.055; rainPos[i * 6 + 4] = ry - len; rainPos[i * 6 + 5] = rz;
   // Brighter icy-white tips fading into cool sky-blue tails
-  const b = 0.72 + (1 - depth) * 0.28;
+  const b = 0.70 + (1 - depth) * 0.30;
   rainCol[i * 6] = 0.58 * b; rainCol[i * 6 + 1] = 0.80 * b; rainCol[i * 6 + 2] = 0.99 * b;
   rainCol[i * 6 + 3] = 0.86 * b; rainCol[i * 6 + 4] = 0.96 * b; rainCol[i * 6 + 5] = 1.0 * b;
 }
@@ -84797,18 +84899,18 @@ const rainLines = new THREE.LineSegments(
 rainLines.visible = false;
 scene.add(rainLines);
 
-// Fine angled rain spray blowing through open window onto bay sill
-const IN_RAIN_N = 90;
+// Fine angled rain spray strictly through the OPEN RIGHT window pane (x:-1.58..-0.82, y below ceiling 2.70)
+const IN_RAIN_N = 72;
 const inRainGeo = new THREE.BufferGeometry();
 const inRainPos = new Float32Array(IN_RAIN_N * 6);
 const inRainSpd = new Float32Array(IN_RAIN_N);
 for (let i = 0; i < IN_RAIN_N; i++) {
-  const rx = -2.28 + Math.random() * 1.58;
-  const ry = 1.15 + Math.random() * 1.55;
-  const rz = -5.02 + Math.random() * 1.02;
-  inRainSpd[i] = 4.6 + Math.random() * 2.4;
+  const rx = -1.58 + Math.random() * 0.76;
+  const ry = 1.24 + Math.random() * 1.18; // strictly inside opening below upper bay ceiling (y=2.70)
+  const rz = -4.90 + Math.random() * 0.78;
+  inRainSpd[i] = 4.6 + Math.random() * 2.2;
   inRainPos[i * 6] = rx; inRainPos[i * 6 + 1] = ry; inRainPos[i * 6 + 2] = rz;
-  inRainPos[i * 6 + 3] = rx - 0.04; inRainPos[i * 6 + 4] = ry - 0.16; inRainPos[i * 6 + 5] = rz + 0.09;
+  inRainPos[i * 6 + 3] = rx - 0.03; inRainPos[i * 6 + 4] = ry - 0.14; inRainPos[i * 6 + 5] = rz + 0.08;
 }
 inRainGeo.setAttribute('position', new THREE.BufferAttribute(inRainPos, 3));
 const inRainLines = new THREE.LineSegments(
@@ -84888,73 +84990,89 @@ function makeCartoonWaterTex(seed = 0) {
   return tex;
 }
 
-const toonWaterOutlineMat = new THREE.MeshBasicMaterial({ color: '#0c4a6e' });
-const toonWaterBodyMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.92 });
-const toonWaterShineMat = new THREE.MeshBasicMaterial({ color: '#f0f9ff', transparent: true, opacity: 0.95 });
+// Droplet sprite matching the exact same cel-shaded cartoon palette as the puddle
+function makeCartoonDropTex() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 80;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 80);
+  const drawDrop = (sc, ox = 0, oy = 0) => {
+    g.beginPath();
+    g.moveTo(32 + ox, 8 * sc + oy);
+    g.bezierCurveTo(32 + ox, 8 * sc + oy, 56 * sc + ox, 40 * sc + oy, 54 * sc + ox, 54 * sc + oy);
+    g.bezierCurveTo(52 * sc + ox, 68 * sc + oy, 42 * sc + ox, 74 * sc + oy, 32 + ox, 74 * sc + oy);
+    g.bezierCurveTo(22 * sc + ox, 74 * sc + oy, 12 * sc + ox, 68 * sc + oy, 10 * sc + ox, 54 * sc + oy);
+    g.bezierCurveTo(8 * sc + ox, 40 * sc + oy, 32 + ox, 8 * sc + oy, 32 + ox, 8 * sc + oy);
+    g.closePath();
+  };
+  // Bold navy outline matching puddle ink border
+  drawDrop(1.0, 0, 0);
+  g.fillStyle = '#0c4a6e';
+  g.fill();
+  // Mid cerulean body
+  g.save();
+  g.translate(32, 46); g.scale(0.82, 0.82); g.translate(-32, -46);
+  drawDrop(1.0, 0, 0);
+  g.fillStyle = '#0284c7';
+  g.fill();
+  // Bright aqua fill
+  g.translate(32, 48); g.scale(0.76, 0.76); g.translate(-32, -48);
+  drawDrop(1.0, -3, -2);
+  g.fillStyle = '#38bdf8';
+  g.fill();
+  // Pale sky core
+  g.beginPath(); g.ellipse(26, 48, 8, 12, -0.18, 0, Math.PI * 2);
+  g.fillStyle = '#7dd3fc';
+  g.fill();
+  g.restore();
+  // Crisp white glossy specular dot
+  g.beginPath(); g.ellipse(24, 46, 4.2, 6.8, -0.25, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(240, 249, 255, 0.94)';
+  g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const cartoonDropTex = makeCartoonDropTex();
 
-// Stage 1: Cartoonish water pooling on the bay window seat first (BAY_Y0 = 1.09)
+// Stage 1: Cartoonish water pooling on the bay window seat under the open right pane first (BAY_Y0 = 1.09)
 const bayPuddle = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.55, 0.96),
+  new THREE.PlaneGeometry(1.38, 0.94),
   new THREE.MeshBasicMaterial({ map: makeCartoonWaterTex(1.7), transparent: true, opacity: 0.94, depthWrite: false })
 );
 bayPuddle.rotation.x = -Math.PI / 2;
-bayPuddle.position.set(-1.58, 1.097, -4.46);
+bayPuddle.position.set(-1.20, 1.097, -4.46);
 bayPuddle.scale.set(0.01, 0.01, 1);
 bayPuddle.visible = false;
 scene.add(bayPuddle);
 tagObj(bayPuddle, 'puddle', () => 'E / Click: Wipe Rainwater!');
 
-// Stage 2: Cartoonish dripping rivulets & falling outlined teardrop beads pouring from bay lip to floor
+// Stage 2: ONLY falling cartoonish water droplets matching the exact puddle shade (no vertical lines!)
 const baySpillGroup = new THREE.Group();
 baySpillGroup.visible = false;
-const bayStreamSpecs = [
-  { x: -1.94, phase: 0.0, w: 0.032 },
-  { x: -1.72, phase: 1.4, w: 0.044 },
-  { x: -1.52, phase: 2.8, w: 0.038 },
-  { x: -1.32, phase: 0.9, w: 0.048 },
-  { x: -1.10, phase: 2.2, w: 0.034 },
-  { x: -0.94, phase: 3.7, w: 0.028 }
-];
 const baySpillDrops = [];
-const baySpillStreams = [];
-const dropSphereGeo = new THREE.SphereGeometry(0.026, 10, 10);
-const dropOutlineGeo = new THREE.SphereGeometry(0.033, 10, 10);
-bayStreamSpecs.forEach((sp, idx) => {
-  // Wavy glossy vertical ribbon stream anchored at the wooden bay edge (z = -3.99, y = 1.07..0.04)
-  const stG = new THREE.Group();
-  stG.position.set(sp.x, 1.06, -3.988);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(sp.w + 0.016, 1.0, 0.012), toonWaterOutlineMat);
-  rim.position.set(0, -0.5, -0.002);
-  const fill = new THREE.Mesh(new THREE.BoxGeometry(sp.w, 1.0, 0.016), toonWaterBodyMat);
-  fill.position.set(0, -0.5, 0.002);
-  const shine = new THREE.Mesh(new THREE.BoxGeometry(sp.w * 0.28, 0.88, 0.018), toonWaterShineMat);
-  shine.position.set(-sp.w * 0.22, -0.46, 0.006);
-  stG.add(rim, fill, shine);
-  stG.scale.y = 0.01;
-  baySpillGroup.add(stG);
-  baySpillStreams.push({ grp: stG, spec: sp });
-
-  // 2 falling cartoon teardrop beads per stream
+const dropXs = [-1.58, -1.44, -1.31, -1.18, -1.04, -0.90];
+dropXs.forEach((dx, idx) => {
   for (let d = 0; d < 2; d++) {
-    const dg = new THREE.Group();
-    const oMesh = new THREE.Mesh(dropOutlineGeo, toonWaterOutlineMat);
-    const bMesh = new THREE.Mesh(dropSphereGeo, toonWaterBodyMat);
-    const hMesh = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), toonWaterShineMat);
-    hMesh.position.set(-0.009, 0.008, 0.020);
-    oMesh.scale.set(0.88, 1.35, 0.88);
-    bMesh.scale.set(0.85, 1.32, 0.85);
-    dg.add(oMesh, bMesh, hMesh);
-    dg.position.set(sp.x + (d ? 0.018 : -0.014), 1.05, -3.96 + (idx % 2) * 0.025);
-    baySpillGroup.add(dg);
-    baySpillDrops.push({ grp: dg, baseX: sp.x, baseZ: -3.96 + (d ? 0.04 : 0.01), phase: sp.phase + d * 1.9, speed: 1.4 + (idx % 3) * 0.35 });
+    const spMat = new THREE.SpriteMaterial({
+      map: cartoonDropTex,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false
+    });
+    const sp = new THREE.Sprite(spMat);
+    const sz = (idx % 2 === 0 ? 0.088 : 0.072) + d * 0.014;
+    sp.scale.set(sz * 0.80, sz, 1);
+    sp.position.set(dx + (d ? 0.02 : -0.02), 1.04, -3.96 + d * 0.03);
+    baySpillGroup.add(sp);
+    baySpillDrops.push({
+      sprite: sp,
+      baseX: dx + (d ? 0.02 : -0.02),
+      baseZ: -3.96 + d * 0.03,
+      baseSize: sz,
+      phase: idx * 0.57 + d * 0.48,
+      speed: 1.25 + (idx % 3) * 0.28
+    });
   }
-});
-// Small cartoon lip overhang droplets clinging along the bay seat edge
-[-1.85, -1.62, -1.42, -1.21, -1.02].forEach((lx) => {
-  const lip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), toonWaterBodyMat);
-  lip.scale.set(1.4, 0.55, 0.8);
-  lip.position.set(lx, 1.078, -3.992);
-  baySpillGroup.add(lip);
 });
 scene.add(baySpillGroup);
 
@@ -84964,13 +85082,13 @@ const puddle = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: makeCartoonWaterTex(0.4), transparent: true, opacity: 0.94, depthWrite: false })
 );
 puddle.rotation.x = -Math.PI / 2;
-puddle.position.set(-1.32, 0.016, -3.52);
+puddle.position.set(-1.24, 0.016, -3.52);
 puddle.scale.set(0.01, 0.01, 1);
 puddle.visible = false;
 scene.add(puddle);
 tagObj(puddle, 'puddle', () => 'E / Click: Wipe Rain Puddle!');
 
-// Cartoon popping splash ripple rings (bay sill + floor landing zone)
+// Cartoon popping splash ripple rings (bay sill under open right pane + floor landing zone)
 const rainSplashRings = [];
 const splashRingGeo = new THREE.RingGeometry(0.045, 0.072, 20);
 const splashRingMatBase = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
@@ -84979,7 +85097,7 @@ for (let i = 0; i < 10; i++) {
   m.rotation.x = -Math.PI / 2;
   const onBay = i < 5;
   m.position.set(
-    onBay ? (-2.12 + (i / 4) * 1.18) : (-1.92 + ((i - 5) / 4) * 0.96),
+    onBay ? (-1.52 + (i / 4) * 0.66) : (-1.62 + ((i - 5) / 4) * 0.72),
     onBay ? 1.104 : 0.022,
     onBay ? (-4.68 + (i % 3) * 0.22) : (-3.92 + ((i - 5) % 3) * 0.20)
   );
@@ -93906,20 +94024,14 @@ function animate() {
   const activelyPouring = !!(weatherState.isRaining && game.winOpen);
   baySpillGroup.visible = spillProg > 0.03 && (activelyPouring || rp > 0.22);
   if (baySpillGroup.visible) {
-    for (let i = 0; i < baySpillStreams.length; i++) {
-      const st = baySpillStreams[i];
-      const wave = 0.86 + Math.sin(t * 9.5 + st.spec.phase) * 0.14;
-      st.grp.scale.y = Math.max(0.02, spillProg * 1.04 * (activelyPouring ? wave : 0.72));
-      st.grp.scale.x = 0.90 + Math.sin(t * 11 + st.spec.phase) * 0.14;
-    }
     for (let i = 0; i < baySpillDrops.length; i++) {
       const dr = baySpillDrops[i];
       const cycle = ((t * dr.speed + dr.phase) % 1.0);
-      const y = 1.06 - cycle * cycle * 1.04;
-      dr.grp.visible = spillProg > 0.18 && (activelyPouring || cycle < 0.75);
-      dr.grp.position.set(dr.baseX + Math.sin(t * 6 + dr.phase) * 0.012, y, dr.baseZ + cycle * 0.05);
-      const stretch = 0.9 + cycle * 0.65;
-      dr.grp.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+      const y = 1.06 - cycle * cycle * 1.03;
+      dr.sprite.visible = spillProg > 0.08 && (activelyPouring || cycle < 0.72);
+      dr.sprite.position.set(dr.baseX + Math.sin(t * 5 + dr.phase) * 0.010, y, dr.baseZ + cycle * 0.05);
+      const stretch = 0.92 + cycle * 0.42;
+      dr.sprite.scale.set(dr.baseSize * 0.80 / Math.sqrt(stretch), dr.baseSize * stretch, 1);
     }
   }
   const floorProg = Math.max(0, Math.min(1, (rp - 0.24) / 0.76));
@@ -93954,9 +94066,9 @@ function animate() {
       arr[i * 6 + 3] -= dy * windSlant * 0.6;
       arr[i * 6 + 1] -= dy;
       arr[i * 6 + 4] -= dy;
-      if (arr[i * 6 + 1] < 0.45) {
-        const nx = -3.70 + Math.random() * 4.20;
-        const ny = 3.9 + Math.random() * 0.85;
+      if (arr[i * 6 + 1] < 0.45 || arr[i * 6] < -9.2) {
+        const nx = -8.50 + Math.random() * 14.00;
+        const ny = 4.1 + Math.random() * 0.90;
         const len = 0.24 + (i % 3) * 0.09;
         arr[i * 6] = nx; arr[i * 6 + 1] = ny;
         arr[i * 6 + 3] = nx - windSlant * 1.4; arr[i * 6 + 4] = ny - len;
@@ -93968,15 +94080,15 @@ function animate() {
     const iarr = inRainGeo.attributes.position.array;
     for (let i = 0; i < IN_RAIN_N; i++) {
       const spd = dt * inRainSpd[i];
-      iarr[i * 6] -= spd * 0.10; iarr[i * 6 + 3] -= spd * 0.10;
+      iarr[i * 6] -= spd * 0.04; iarr[i * 6 + 3] -= spd * 0.04;
       iarr[i * 6 + 1] -= spd; iarr[i * 6 + 4] -= spd;
-      iarr[i * 6 + 2] += spd * 0.48; iarr[i * 6 + 5] += spd * 0.48;
-      if (iarr[i * 6 + 1] < 1.09 || iarr[i * 6 + 2] > -3.96) {
-        const nx = -2.28 + Math.random() * 1.58;
-        const ny = 2.45 + Math.random() * 0.25;
-        const nz = -5.00 + Math.random() * 0.22;
+      iarr[i * 6 + 2] += spd * 0.42; iarr[i * 6 + 5] += spd * 0.42;
+      if (iarr[i * 6 + 1] < 1.12 || iarr[i * 6 + 2] > -4.08 || iarr[i * 6] < -1.60) {
+        const nx = -1.58 + Math.random() * 0.76;
+        const ny = 2.30 + Math.random() * 0.20; // strictly below upper bay ceiling (y=2.70)
+        const nz = -4.90 + Math.random() * 0.14;
         iarr[i * 6] = nx; iarr[i * 6 + 1] = ny; iarr[i * 6 + 2] = nz;
-        iarr[i * 6 + 3] = nx - 0.04; iarr[i * 6 + 4] = ny - 0.16; iarr[i * 6 + 5] = nz + 0.09;
+        iarr[i * 6 + 3] = nx - 0.03; iarr[i * 6 + 4] = ny - 0.14; iarr[i * 6 + 5] = nz + 0.08;
       }
     }
     inRainGeo.attributes.position.needsUpdate = true;
