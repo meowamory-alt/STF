@@ -74901,6 +74901,8 @@ class LilSister {
     this.holdBoxTimer = 0;
     this.talkBubble = '';
     this.talkTimer = 0;
+    this.fadeAlpha = 0.0;
+    this.fadeDir = 0;
     this.menuOpen = false;
     this._uiBound = false;
 
@@ -75052,6 +75054,8 @@ class LilSister {
     this.holdBoxTimer = 0;
     this.talkBubble = '';
     this.talkTimer = 0;
+    this.fadeAlpha = 0.0;
+    this.fadeDir = 0;
     this.menuOpen = false;
     this.speed = 95;
     this._stopSinging();
@@ -75127,6 +75131,9 @@ class LilSister {
   }
 
   _getScreenStareSpot() {
+    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      return window.bridge3d.worldToRoom(2.22, -1.68);
+    }
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const desk = (typeof POS !== 'undefined' && POS.desk) ? POS.desk : { x: 483, y: 151, w: 409, h: 133 };
     const chair = (typeof POS !== 'undefined' && POS.chair) ? POS.chair : { x: 680, y: 385, r: 26 };
@@ -75471,10 +75478,12 @@ class LilSister {
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const rem = (typeof POS !== 'undefined' && POS.acRemote) ? POS.acRemote : { x: 780, y: 240 };
     const desk = (typeof POS !== 'undefined' && POS.desk) ? POS.desk : { x: 495, y: 155, w: 375, h: 134 };
-    const target = {
-      x: Math.min(desk.x + desk.w + 18 * s, rem.x + 8 * s),
-      y: desk.y + desk.h + 18 * s
-    };
+    const target = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+      ? window.bridge3d.worldToRoom(2.10, -1.66)
+      : {
+          x: Math.min(desk.x + desk.w + 18 * s, rem.x + 8 * s),
+          y: desk.y + desk.h + 18 * s
+        };
     const aisleY = (typeof NAV !== 'undefined' && NAV.laneY) ? NAV.laneY : this.y;
 
     this.acMeddleType = kind;
@@ -75553,6 +75562,16 @@ class LilSister {
   }
 
   _getPhoneStandTarget() {
+    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      const rightPt = window.bridge3d.worldToRoom(1.92, -1.66);
+      const leftPt = window.bridge3d.worldToRoom(0.84, -1.66);
+      if (typeof player !== 'undefined' && player) {
+        const dR = Math.hypot(rightPt.x - player.x, rightPt.y - player.y);
+        const dL = Math.hypot(leftPt.x - player.x, leftPt.y - player.y);
+        return (dR < 52 && dL > dR) ? leftPt : rightPt;
+      }
+      return rightPt;
+    }
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const phone = (typeof POS !== 'undefined' && POS.phone) ? POS.phone : { x: 640, y: 240 };
     const desk = (typeof POS !== 'undefined' && POS.desk) ? POS.desk : { x: 495, y: 155, w: 375, h: 134 };
@@ -75698,10 +75717,12 @@ class LilSister {
   _startDrawingMischief() {
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const chair = (typeof POS !== 'undefined' && POS.chair) ? POS.chair : { x: 680, y: 385 };
-    const showSpot = {
-      x: Math.max((typeof ROOM !== 'undefined' ? ROOM.x + 40 : 60), chair.x - 42 * s),
-      y: chair.y + 10 * s
-    };
+    const showSpot = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+      ? window.bridge3d.worldToRoom(0.72, -1.08)
+      : {
+          x: Math.max((typeof ROOM !== 'undefined' ? ROOM.x + 40 : 60), chair.x - 42 * s),
+          y: chair.y + 10 * s
+        };
     const aisleY = (typeof NAV !== 'undefined' && NAV.laneY) ? NAV.laneY : this.y;
     this.waypoints = [{ x: this.x, y: aisleY }, { x: showSpot.x, y: aisleY }, showSpot];
     this.speed = 125 * s;
@@ -75831,6 +75852,9 @@ class LilSister {
   }
 
   _getWindowSideSpot() {
+    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      return window.bridge3d.worldToRoom(-2.05, -3.52);
+    }
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const win = (typeof POS !== 'undefined' && POS.window) ? POS.window : { x: 260, y: 54, w: 169, h: 104 };
     const wallY = (typeof ROOM !== 'undefined') ? (ROOM.y + ROOM.wallHeight) : (win.y + win.h);
@@ -75843,11 +75867,8 @@ class LilSister {
   _getWindowSpot() {
     const s = (typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1;
     const win = (typeof POS !== 'undefined' && POS.window) ? POS.window : { x: 260, y: 54, w: 169, h: 104 };
-    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D) {
-      return {
-        x: win.x + win.w * 0.58,
-        y: win.y + win.h + 15
-      };
+    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      return window.bridge3d.worldToRoom(-1.24, -3.52);
     }
     const wallY = (typeof ROOM !== 'undefined') ? (ROOM.y + ROOM.wallHeight) : (win.y + win.h);
     return {
@@ -75941,6 +75962,8 @@ class LilSister {
 
     this.x = doorPt.x;
     this.y = doorPt.y;
+    this.fadeAlpha = 0.0;
+    this.fadeDir = 1;
     this.speed = 105 * ((typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1);
     this.visitTimer = 32 + Math.random() * 14;
     this.wanderTimer = 3.5 + Math.random() * 3.0;
@@ -75961,6 +75984,7 @@ class LilSister {
 
     this.speed = 110 * ((typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1);
     this.menuOpen = false;
+    this.fadeDir = 0; // wait until near door before fading out
     this.waypoints = [
       { x: this.x, y: aisleY },
       { x: aisleDoorPt.x, y: aisleY },
@@ -76319,13 +76343,23 @@ class LilSister {
   }
 
   _clampAndCollide() {
-    if (typeof ROOM !== 'undefined') {
+    if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+      const pMin = window.bridge3d.worldToRoom(-5.28, -3.72);
+      const pMax = window.bridge3d.worldToRoom(3.92, 2.55);
+      this.x = Math.max(pMin.x, Math.min(pMax.x, this.x));
+      this.y = Math.max(pMin.y, Math.min(pMax.y, this.y));
+    } else if (typeof ROOM !== 'undefined') {
       this.x = Math.max(ROOM.x + 22, Math.min(ROOM.x + ROOM.w - 22, this.x));
       this.y = Math.max(ROOM.y + ROOM.wallHeight + 10, Math.min(ROOM.y + ROOM.h - 12, this.y));
     }
     if (typeof POS !== 'undefined' && typeof resolveSolidBoxCollision === 'function') {
       if (POS.desk) resolveSolidBoxCollision(this, POS.desk);
       if (POS.bed) resolveSolidBoxCollision(this, POS.bed);
+      if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function') {
+        const ns0 = window.bridge3d.worldToRoom(-3.20, -3.74);
+        const ns1 = window.bridge3d.worldToRoom(-2.60, -3.22);
+        resolveSolidBoxCollision(this, { x: ns0.x, y: ns0.y, w: Math.max(6, ns1.x - ns0.x), h: Math.max(6, ns1.y - ns0.y) });
+      }
     }
   }
 
@@ -76403,6 +76437,8 @@ class LilSister {
 
     switch (this.state) {
       case 'OUTSIDE':
+        this.fadeAlpha = 0.0;
+        this.fadeDir = 0;
         this.outsideTimer -= dt;
         if (this.outsideTimer <= 0) {
           this._spawnIntoRoom();
@@ -76410,7 +76446,10 @@ class LilSister {
         break;
 
       case 'ENTERING':
+        this.fadeAlpha = Math.min(1.0, (this.fadeAlpha || 0) + dt * 1.35);
         this._stepWaypoints(dt, () => {
+          this.fadeAlpha = 1.0;
+          this.fadeDir = 0;
           this.state = 'CHILLING';
           this.syncUI();
         });
@@ -77053,17 +77092,32 @@ class LilSister {
         break;
       }
 
-      case 'LEAVING':
+      case 'LEAVING': {
+        const doorPt = (typeof NAV !== 'undefined' && NAV.door) ? NAV.door : { x: 920, y: 220 };
+        const distDoor = Math.hypot(doorPt.x - this.x, doorPt.y - this.y);
+        if (distDoor < 95 && this.waypoints.length <= 1) {
+          this.fadeDir = -1;
+          this.fadeAlpha = Math.max(0.0, (this.fadeAlpha ?? 1.0) - dt * 1.55);
+        }
         this._stepWaypoints(dt, () => {
-          this.state = 'OUTSIDE';
-          this.outsideTimer = 14 + Math.random() * 8;
-          this.talkBubble = '';
-          this.syncUI();
+          // Hold at door until fade-out finishes completely before vanishing!
+          this.fadeDir = -1;
+          this.fadeAlpha = Math.max(0.0, (this.fadeAlpha ?? 1.0) - dt * 1.85);
+          if (this.fadeAlpha <= 0.02) {
+            this.fadeAlpha = 0.0;
+            this.fadeDir = 0;
+            this.state = 'OUTSIDE';
+            this.outsideTimer = 14 + Math.random() * 8;
+            this.talkBubble = '';
+            this.syncUI();
+          }
         });
         break;
+      }
     }
 
-    if (this.state !== 'OUTSIDE' && this.state !== 'LEAVING') {
+    if (this.state !== 'OUTSIDE' && this.state !== 'LEAVING' && this.state !== 'ENTERING') {
+      this.fadeAlpha = Math.min(1.0, (this.fadeAlpha ?? 1.0) + dt * 2.2);
       this._clampAndCollide();
     }
     this.syncUI();
@@ -80575,8 +80629,8 @@ window.storeManager = storeManager;
   function setNavigation() {
     if (!global.NAV) return;
     const points = {
-      door: [3.55, 1.35],
-      aisleDoor: [2.85, 0.25],
+      door: [3.92, 1.35],
+      aisleDoor: [3.05, 0.65],
       aisleDesk: [1.10, 0.20],
       deskFront: [0.85, -1.45],
       chair: [1.48, -1.22],
@@ -80644,7 +80698,7 @@ window.storeManager = storeManager;
     }
     if (global.sister && typeof sister.reset === 'function') {
       sister.reset();
-      const sDoor = NAV.door || worldToRoom(3.55, 1.35);
+      const sDoor = NAV.door || worldToRoom(3.92, 1.35);
       sister.x = sDoor.x;
       sister.y = sDoor.y;
     }
@@ -89988,6 +90042,143 @@ const sisNotesG = new THREE.Group();
 });
 sisNotesG.visible = false; sisBodyG.add(sisNotesG);
 
+// Collect all materials inside sisG for silky-smooth door fade-in / fade-out
+const sisFadeMats = [];
+sisG.traverse(o => {
+  if (o.isMesh && o.material) {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => {
+      if (!sisFadeMats.includes(m)) sisFadeMats.push(m);
+    });
+  }
+});
+
+// Crisp 3D floating speech-bubble UI above Lil Sister (renders sister.talkBubble!)
+const sisBubbleCanvas = document.createElement('canvas');
+sisBubbleCanvas.width = 512;
+sisBubbleCanvas.height = 144;
+const sisBubbleCtx = sisBubbleCanvas.getContext('2d');
+const sisBubbleTex = new THREE.CanvasTexture(sisBubbleCanvas);
+sisBubbleTex.colorSpace = THREE.SRGBColorSpace;
+const sisBubbleMat = new THREE.SpriteMaterial({
+  map: sisBubbleTex,
+  transparent: true,
+  opacity: 0,
+  depthTest: false,
+  depthWrite: false
+});
+const sisBubbleSprite = new THREE.Sprite(sisBubbleMat);
+sisBubbleSprite.position.set(0, 1.36, 0);
+sisBubbleSprite.scale.set(1.48, 0.42, 1);
+sisBubbleSprite.renderOrder = 25;
+sisBubbleSprite.visible = false;
+sisG.add(sisBubbleSprite);
+
+let _lastSisBubbleKey = '';
+function updateSisterFloatingBubble(text, state, alpha, t) {
+  if (!text || alpha <= 0.02) {
+    sisBubbleSprite.visible = false;
+    sisBubbleMat.opacity = 0;
+    return;
+  }
+  let accent = '#f472b6'; // pink default
+  if (state === 'CRYING' || state === 'SHAKING_DESK' || state === 'HOLDING_STOLEN_BOX' || state === 'EVADING') accent = '#ef4444';
+  else if (state === 'GOING_TO_AC') accent = '#38bdf8';
+  else if (state === 'SINGING' || state === 'PLAYING_TOYS' || state === 'SHOWING_DRAWING') accent = '#fbbf24';
+  else if (state === 'DELIVERING_TO_PLAYER' || state === 'WAITING_FOR_DROP' || state === 'PICKING_DROPPED_BOX') accent = '#34d399';
+  const key = state + '|' + accent + '|' + text;
+  if (key !== _lastSisBubbleKey) {
+    _lastSisBubbleKey = key;
+    const ctx = sisBubbleCtx;
+    const W = sisBubbleCanvas.width, H = sisBubbleCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = 'bold 28px system-ui, -apple-system, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Measure & wrap up to 2 short lines cleanly
+    const words = String(text).trim().split(/\s+/);
+    const lines = [];
+    let cur = '';
+    const maxW = W - 76;
+    for (const w of words) {
+      const test = cur ? (cur + ' ' + w) : w;
+      if (ctx.measureText(test).width > maxW && cur && lines.length < 1) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    let maxLineW = 0;
+    for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
+    const padX = 34, lineH = 36;
+    const boxW = Math.max(150, Math.min(W - 18, maxLineW + padX * 2));
+    const boxH = lines.length === 1 ? 66 : 98;
+    const bx = (W - boxW) * 0.5;
+    const by = (H - 22 - boxH) * 0.5 + 4;
+    const r = 20;
+    // Soft drop shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.beginPath();
+    ctx.moveTo(bx + r, by);
+    ctx.lineTo(bx + boxW - r, by);
+    ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
+    ctx.lineTo(bx + boxW, by + boxH - r);
+    ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
+    ctx.lineTo(W * 0.5 + 12, by + boxH);
+    ctx.lineTo(W * 0.5, by + boxH + 15);
+    ctx.lineTo(W * 0.5 - 12, by + boxH);
+    ctx.lineTo(bx + r, by + boxH);
+    ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
+    ctx.lineTo(bx, by + r);
+    ctx.quadraticCurveTo(bx, by, bx + r, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // Colored border
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    // Crisp text
+    ctx.fillStyle = '#f8fafc';
+    const textMidY = by + boxH * 0.5;
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], W * 0.5, textMidY + 1);
+    } else {
+      ctx.fillText(lines[0], W * 0.5, textMidY - lineH * 0.46 + 1);
+      ctx.fillText(lines[1], W * 0.5, textMidY + lineH * 0.46 + 1);
+    }
+    sisBubbleTex.needsUpdate = true;
+  }
+  sisBubbleSprite.visible = true;
+  sisBubbleSprite.position.y = (state === 'SINGING' ? 1.54 : 1.36) + Math.sin(t * 4.2) * 0.025;
+  sisBubbleMat.opacity = Math.min(1, alpha);
+}
+
+let sisFadeCur = 0;
+function applySisterFade(alpha) {
+  const a = Math.max(0, Math.min(1, alpha));
+  const useTrans = a < 0.995;
+  const dw = a >= 0.98;
+  for (let i = 0; i < sisFadeMats.length; i++) {
+    const m = sisFadeMats[i];
+    if (m.transparent !== useTrans) {
+      m.transparent = useTrans;
+      m.needsUpdate = true;
+    }
+    m.opacity = a;
+    m.depthWrite = dw;
+  }
+  sisEggMesh.castShadow = a > 0.35;
+  sisHandL.castShadow = a > 0.35;
+  sisHandR.castShadow = a > 0.35;
+}
+
 sisG.visible = false; scene.add(sisG);
 tagObj(sisG, 'sister', () => {
   if (!window.sister || !sister.isInRoom()) return '';
@@ -90525,6 +90716,11 @@ function removeHazardMesh(lego) {
 
 function triggerSister(kind) {
   if (!window.sister) return;
+  if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopSister) {
+    window.DEV_OPTIONS.stopSister = false;
+    const cb = document.getElementById('devStopSister');
+    if (cb) cb.checked = false;
+  }
   if (!sister.isInRoom()) {
     sister.outsideTimer = 0;
     sister._spawnIntoRoom();
@@ -90534,17 +90730,17 @@ function triggerSister(kind) {
   } else if (kind === 'PLAY_BED_DESK' || kind === 'PLAY_CHAIR') {
     const zone = kind === 'PLAY_BED_DESK' ? 'bed_desk' : 'chair';
     const spot = sister._getWalkingPathToySpot(zone);
-    sister.waypoints = [];
-    sister.x = spot.x;
-    sister.y = spot.y;
+    const aisleDoorPt = (typeof NAV !== 'undefined' && NAV.aisleDoor) ? NAV.aisleDoor : spot;
+    const aisleY = (typeof NAV !== 'undefined' && NAV.laneY) ? NAV.laneY : spot.y;
+    sister.waypoints = [{ x: aisleDoorPt.x, y: aisleDoorPt.y }, { x: spot.x, y: aisleY }, spot];
+    sister.speed = 130 * ((typeof LAYOUT !== 'undefined') ? LAYOUT.s : 1);
     sister.playKind = Math.random() < 0.45 ? 'car' : 'lego';
     sister.playIsMischief = true;
-    sister.playTimer = 5.0;
-    sister.state = 'PLAYING_TOYS';
+    sister.state = 'GOING_TO_PLAY';
     sister._say(sister.playKind === 'car' ? 'Vroom vroom! 🚗' : 'Playing Legos! 🧱', 4.5);
     sister.syncUI();
     bridge3d.syncSourceTo3d();
-    toast(`Lil Sister spawned playing (${zone === 'bed_desk' ? 'between bed & desk' : 'beside chair'})!`, 'bonus');
+    toast(`Lil Sister entering from door to play (${zone === 'bed_desk' ? 'between bed & desk' : 'beside chair'})!`, 'bonus');
   } else if (kind === 'LEGO') {
     spawnLego();
     sfx.alert();
@@ -93060,8 +93256,18 @@ function updateActorVisuals3d(t, dt) {
 
   // 2. Lil Sister: articulated walk stride, floating walk bounce, facing & held props
   const sisInRoom = !!(window.sister && typeof sister.isInRoom === 'function' && sister.isInRoom());
-  sisG.visible = sisInRoom;
-  if (window.sister && sisInRoom) {
+  const targetFade = sisInRoom ? (typeof sister.fadeAlpha === 'number' ? sister.fadeAlpha : 1.0) : 0.0;
+  sisFadeCur += (targetFade - sisFadeCur) * Math.min(1, dt * 10);
+  if (Math.abs(targetFade - sisFadeCur) < 0.01) sisFadeCur = targetFade;
+  const showSis = sisFadeCur > 0.015;
+  sisG.visible = showSis;
+  applySisterFade(sisFadeCur);
+  if (showSis && window.sister) {
+    updateSisterFloatingBubble(sister.talkBubble || '', sister.state, sisFadeCur, t);
+  } else {
+    updateSisterFloatingBubble('', '', 0, t);
+  }
+  if (window.sister && sisInRoom && showSis) {
     if (!actorAnimState.sisInit) {
       actorAnimState.sisPrevX = game.sis.x;
       actorAnimState.sisPrevZ = game.sis.z;
@@ -93209,7 +93415,7 @@ function syncSourceActorsTo3d() {
     game.sis.z = Math.max(-3.65, Math.min(3.45, point.z));
     game.sis.state = sister.state;
     game.sis.active = typeof sister.isInRoom === 'function' && sister.isInRoom();
-    sisG.visible = game.sis.active;
+    sisG.visible = game.sis.active || (typeof sisFadeCur === 'number' && sisFadeCur > 0.015);
   }
 }
 
