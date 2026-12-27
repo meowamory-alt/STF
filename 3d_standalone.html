@@ -62363,6 +62363,7 @@ const pcHeatState = {
   catSleepingHot: false,
   catBellyBurned: false,
   _overheatWarned: false,
+  _brownWarned: false,
   _burnWarned: false
 };
 window.pcHeatState = pcHeatState;
@@ -73117,6 +73118,9 @@ class OrangeCat {
     this.talkTimer = 0;
     this.casingBoops = 0; // Requires 5 boops on casing
     this.bellyBurned = false;
+    this.burnStage = 0;   // 0: normal ginger, 1: toasted brown, 2: complete dark charcoal
+    this.burnLevel = 0.0; // smooth 0..1 visual burn factor
+    this.isSootShake = false;
     this.isPanic = false; // Spiky hair terrified panic mode from storm thunder
     this.panicRecoveryTimer = 0;
 
@@ -73173,6 +73177,9 @@ class OrangeCat {
     this.talkTimer = 0;
     this.casingBoops = 0;
     this.bellyBurned = false;
+    this.burnStage = 0;
+    this.burnLevel = 0.0;
+    this.isSootShake = false;
     this.isPanic = false;
     this.panicRecoveryTimer = 0;
     this.zParticles = [];
@@ -73682,10 +73689,43 @@ class OrangeCat {
         }
         return true;
       } else {
+        this.casingBoops = 0;
+        const wasBurned = !!(this.burnStage > 0 || this.bellyBurned || this.burnLevel > 0.05 || (typeof pcHeatState !== 'undefined' && pcHeatState && pcHeatState.catBellyBurned));
+        if (typeof pcHeatState !== 'undefined' && pcHeatState) {
+          pcHeatState.catOnTop = false;
+          pcHeatState.catSleepingHot = false;
+        }
+        if (wasBurned) {
+          this.talkBubble = 'HOT HOT HOT!';
+          this.talkTimer = 1.8;
+          this.isSootShake = true;
+          this.shakeDuration = 1.6;
+          this.shakeTimer = 1.6;
+          const deskEdgeX = (typeof POS !== 'undefined' && POS.catStareDesk) ? POS.catStareDesk.x : (POS.desk ? POS.desk.x + 55 : this.x);
+          const stareY = (typeof POS !== 'undefined' && POS.catStareDesk) ? POS.catStareDesk.y : (POS.desk ? POS.desk.y + 82 : this.y);
+          if (typeof chatManager !== 'undefined' && chatManager) {
+            chatManager.messages.push({
+              user: "Cat",
+              text: "Booped 5 times! Charred cat leaped in front of the monitor to shake off the soot!",
+              color: "#f59e0b"
+            });
+          }
+          this.routeSpec = { gen: 'goToDesk', args: [] };
+          this.startPath([{ x: deskEdgeX, y: stareY, isJump: true, speed: 215 }], 'SHAKING', {
+            onComplete: () => {
+              this.isSootShake = true;
+              this.shakeDuration = 1.6;
+              this.shakeTimer = 1.6;
+              this.angle = -Math.PI / 2;
+              this.talkBubble = '*shake shake*';
+              this.talkTimer = 1.8;
+              if (typeof sfx !== 'undefined') sfx.catMeow();
+            }
+          });
+          return true;
+        }
         this.talkBubble = 'HISSS! 🐾';
         this.talkTimer = 1.6;
-        this.casingBoops = 0;
-        if (typeof pcHeatState !== 'undefined' && pcHeatState) pcHeatState.catOnTop = false;
         if (typeof chatManager !== 'undefined' && chatManager) {
           chatManager.messages.push({
             user: "Cat",
@@ -74077,9 +74117,14 @@ class OrangeCat {
       }
 
       case 'SHAKING': {
-        // Wet-dog shake on the desk: fling droplets, then settle into a normal desk stare.
+        // Wet-dog or soot shake on the desk: fling droplets/soot, then settle into a normal desk stare.
         this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-        if (Math.random() < dt * 26) {
+        if (this.isSootShake) {
+          const dur = Math.max(0.1, this.shakeDuration || 1.6);
+          const fracLeft = Math.max(0, this.shakeTimer / dur);
+          this.burnLevel = Math.min(this.burnLevel, fracLeft);
+        }
+        if (!this.isSootShake && Math.random() < dt * 26) {
           this.droplets.push({
             x: this.x + (Math.random() * 12 - 6),
             y: this.y - this.bodyH - Math.random() * 4,
@@ -74090,11 +74135,22 @@ class OrangeCat {
           });
         }
         if (this.shakeTimer <= 0) {
+          const wasSoot = !!this.isSootShake;
           this.isWet = false;
+          this.isSootShake = false;
+          if (wasSoot) {
+            this.burnStage = 0;
+            this.burnLevel = 0.0;
+            this.bellyBurned = false;
+            if (typeof pcHeatState !== 'undefined' && pcHeatState) {
+              pcHeatState.catBellyBurned = false;
+              pcHeatState._burnWarned = false;
+            }
+          }
           this.state = 'STARING';
           this.stareTimer = 4.5;
           this.angle = -Math.PI / 2;
-          this.talkBubble = '💧👀 *stares*';
+          this.talkBubble = wasSoot ? 'All clean!' : '💧👀 *stares*';
           this.talkTimer = 2.5;
         }
         break;
@@ -74357,17 +74413,25 @@ class OrangeCat {
         } else {
           pcHeatState.catSleepingHot = false;
         }
-        if (pcHeatState.cpuTemp >= 100.0) {
+        // Whole-cat burn progression: 96..102°C toasted brown -> >=104°C complete dark charcoal!
+        if (pcHeatState.cpuTemp >= 96.0) {
+          const targetBurn = Math.max(0.0, Math.min(1.0, (pcHeatState.cpuTemp - 96.0) / 8.0));
+          this.burnLevel = Math.max(this.burnLevel || 0, targetBurn);
+          this.burnStage = pcHeatState.cpuTemp >= 104.0 ? 2 : 1;
           this.bellyBurned = true;
           pcHeatState.catBellyBurned = true;
-          if (!pcHeatState._burnWarned) {
+          if (this.burnStage === 2 && !pcHeatState._burnWarned) {
             pcHeatState._burnWarned = true;
-            this.talkBubble = 'Zzz... belly hot!';
-            this.talkTimer = 3.5;
+            this.talkBubble = 'Zzz... extra crispy!';
+            this.talkTimer = 3.8;
             if (typeof donationManager !== 'undefined' && donationManager) {
               const tempTxt = prof.hasDisplay ? ` (${Math.round(pcHeatState.cpuTemp)}°C)` : '';
-              donationManager.showToast(`<span style="color:#ef4444;font-weight:bold;">🔥 Mochi's belly fur got slightly burned${tempTxt}! Boop her off!</span>`, 'toxic');
+              donationManager.showToast(`<span style="color:#ef4444;font-weight:bold;">🔥 Mochi got completely charred${tempTxt}! Boop her 5x to shake it off!</span>`, 'toxic');
             }
+          } else if (this.burnStage === 1 && !pcHeatState._brownWarned) {
+            pcHeatState._brownWarned = true;
+            this.talkBubble = 'Zzz... toasting!';
+            this.talkTimer = 3.2;
           }
         }
 
@@ -89842,15 +89906,36 @@ function makeCatBellyBurnTexture() {
   return t;
 }
 function makeCatSmokeTex() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const c = document.createElement('canvas'); c.width = 96; c.height = 96;
   const g = c.getContext('2d');
-  const gr = g.createRadialGradient(32, 32, 4, 32, 32, 30);
-  gr.addColorStop(0.0, 'rgba(226, 232, 240, 0.92)');
-  gr.addColorStop(0.45, 'rgba(148, 163, 184, 0.58)');
-  gr.addColorStop(0.78, 'rgba(100, 116, 139, 0.22)');
-  gr.addColorStop(1.0, 'rgba(71, 85, 105, 0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  // Chunky cartoony 3-lobe smoke cloud with bold ink outline & cel-shaded highlight
+  const lobes = [
+    [48, 46, 25],
+    [31, 52, 17],
+    [65, 51, 18],
+    [42, 34, 15],
+    [57, 36, 14]
+  ];
+  // Outer ink outline pass
+  g.fillStyle = '#1e293b';
+  lobes.forEach(([x, y, r]) => {
+    g.beginPath(); g.arc(x, y, r + 4.5, 0, Math.PI * 2); g.fill();
+  });
+  // Solid flat cartoon cloud body
+  g.fillStyle = '#e2e8f0';
+  lobes.forEach(([x, y, r]) => {
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  });
+  // Soft cel bottom shadow crescent
+  g.fillStyle = '#cbd5e1';
+  g.beginPath(); g.arc(49, 55, 19, 0.1 * Math.PI, 0.9 * Math.PI); g.fill();
+  // Bright cartoon highlight dot
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.arc(40, 35, 7, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(54, 33, 4.5, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 const catBellyBurnTex = makeCatBellyBurnTexture();
@@ -91777,8 +91862,9 @@ function startRun(mode) {
   pcHeatState.catSleepingHot = false;
   pcHeatState.catBellyBurned = false;
   pcHeatState._overheatWarned = false;
+  pcHeatState._brownWarned = false;
   pcHeatState._burnWarned = false;
-  if (window.cat) cat.bellyBurned = false;
+  if (window.cat) { cat.bellyBurned = false; cat.burnStage = 0; cat.burnLevel = 0; cat.isSootShake = false; }
   if (window.storeManager && typeof storeManager.getCoolerTempProfile === 'function') {
     const _prof = storeManager.getCoolerTempProfile();
     pcHeatState.cpuTemp = _prof.base;
@@ -92630,7 +92716,7 @@ if (DEV_MODE) {
   };
   document.getElementById('devMoney').onclick = () => { game.bal += 100; donationManager.totalEarned += 100; toast('+$100 Cash', 'bonus'); };
   document.getElementById('devHeal').onclick = () => { game.sanity=100; gameState.sanity=100; storeManager.hungerTimer=0; storeManager.isHungry=false; storeManager.hydration=100; storeManager.isDehydrated=false; const ml = innerGame.maxLives || 3; if (innerGame.engine) innerGame.engine.lives = ml; innerGame.lives = ml; game.lives = ml; toast('Vitals & Lives Restored!', 'bonus'); };
-  document.getElementById('devCool').onclick = () => { pcHeatState.heatLevel=0; pcHeatState.catSitElapsed=0; pcHeatState.stutterPhase=0; pcHeatState.stutterCooldown=0; pcHeatState.catSleepingHot=false; pcHeatState.catBellyBurned=false; pcHeatState._overheatWarned=false; pcHeatState._burnWarned=false; if (window.cat) cat.bellyBurned=false; if (window.storeManager && typeof storeManager.getCoolerTempProfile === 'function') pcHeatState.cpuTemp = storeManager.getCoolerTempProfile().base; game.pcHeat=0; temperatureState.current=25; game.roomTemp=25; weatherState.rainPuddleProgress=0; toast('Temp, Heat & Cat Burn Reset!', 'bonus'); };
+  document.getElementById('devCool').onclick = () => { pcHeatState.heatLevel=0; pcHeatState.catSitElapsed=0; pcHeatState.stutterPhase=0; pcHeatState.stutterCooldown=0; pcHeatState.catSleepingHot=false; pcHeatState.catBellyBurned=false; pcHeatState._overheatWarned=false; pcHeatState._brownWarned=false; pcHeatState._burnWarned=false; if (window.cat) { cat.bellyBurned=false; cat.burnStage=0; cat.burnLevel=0; cat.isSootShake=false; } if (window.storeManager && typeof storeManager.getCoolerTempProfile === 'function') pcHeatState.cpuTemp = storeManager.getCoolerTempProfile().base; game.pcHeat=0; temperatureState.current=25; game.roomTemp=25; weatherState.rainPuddleProgress=0; toast('Temp, Heat & Cat Burn Reset!', 'bonus'); };
   document.getElementById('devCatKb').onclick = () => triggerCat('ON_KEYBOARD');
   document.getElementById('devCatPc').onclick = () => triggerCat('ON_CASING');
   const placeCatOnHotPc = (targetTemp, sitElapsed, burned) => {
@@ -92651,23 +92737,27 @@ if (DEV_MODE) {
     cat.state = 'ON_CASING';
     cat.casingBoops = 0;
     cat.bellyBurned = !!burned;
+    cat.burnStage = burned ? 2 : 0;
+    cat.burnLevel = burned ? 1.0 : 0.0;
+    cat.isSootShake = false;
     pcHeatState.catOnTop = true;
     pcHeatState.catSitElapsed = sitElapsed;
     pcHeatState.cpuTemp = targetTemp;
     pcHeatState.catSleepingHot = targetTemp >= 90.0;
     pcHeatState.catBellyBurned = !!burned;
     pcHeatState._overheatWarned = targetTemp >= 90.0;
+    pcHeatState._brownWarned = !!burned;
     pcHeatState._burnWarned = !!burned;
     pcHeatState.heatLevel = targetTemp >= 90.0 ? Math.min(1.0, 0.55 + ((targetTemp - 90.0) / 25.0) * 0.45) : 0.25;
     pcHeatState.stutterPhase = sitElapsed >= 18 ? 2 : (sitElapsed >= 10 ? 1 : 0);
     pcHeatState.stutterCooldown = 0.05;
-    cat.talkBubble = burned ? 'Zzz... belly hot!' : 'Zzz... so toasty!';
+    cat.talkBubble = burned ? 'Zzz... extra crispy!' : 'Zzz... so toasty!';
     cat.talkTimer = 4.0;
     bridge3d.syncSourceTo3d();
-    toast(burned ? '[DEV] Cat on PC at 100°C (Heavy Smoke + Burned Belly + Big Freeze)!' : '[DEV] Cat on PC at 90°C (Sleeping + Smoke + Micro-Stutter)!', burned ? 'toxic' : 'warn');
+    toast(burned ? '[DEV] Charred dark cat at 105°C! Boop 5x -> monitor soot shake!' : '[DEV] Cat on PC at 90°C (Sleeping + Cartoon Smoke + Micro-Stutter)!', burned ? 'toxic' : 'warn');
   };
   document.getElementById('devCatPcSmoke').onclick = () => placeCatOnHotPc(90.2, 10.2, false);
-  document.getElementById('devCatPcBurn').onclick = () => placeCatOnHotPc(100.5, 18.2, true);
+  document.getElementById('devCatPcBurn').onclick = () => placeCatOnHotPc(105.0, 18.2, true);
   document.getElementById('devCatPlug').onclick = () => triggerCat('PLAYING_MULTIPLUG');
   document.getElementById('devCatMon').onclick = () => triggerCat('MONITOR_ATTACK');
   document.getElementById('devSisPhone').onclick = () => triggerSister('GOING_TO_PHONE');
@@ -93645,23 +93735,49 @@ function updateActorVisuals3d(t, dt) {
     updateCatEyes3d(cat.isPanic ? 'panic' : (catAsleep ? 'sleep' : 'awake'));
     catZzzG.visible = catAsleep && !cat.isPanic;
 
-    // Slight burned fur patch on Mochi's belly once CPU hits >= 100°C
-    const isBurned = !!(cat.bellyBurned || (window.pcHeatState && pcHeatState.catBellyBurned));
-    if (isBurned !== _catBellyWasBurned) {
-      _catBellyWasBurned = isBurned;
-      catBelly.map = isBurned ? catBellyBurnTex : null;
-      catBelly.color.set(isBurned ? '#d8c2ae' : '#fed7aa');
+    // Whole-cat burn color ramp: 0 normal ginger -> 0.55 toasted brown -> 1.0 complete dark charcoal!
+    const burnLvl = Math.max(0, Math.min(1, typeof cat.burnLevel === 'number' ? cat.burnLevel : 0));
+    const lerpCol = (cA, cB, k, out) => {
+      out.set(cA).lerp(_burnTmpCol.set(cB), Math.max(0, Math.min(1, k)));
+      return out;
+    };
+    if (!window._burnTmpCol) window._burnTmpCol = new THREE.Color();
+    const _burnTmpCol = window._burnTmpCol;
+    const bodyTint = burnLvl <= 0.55
+      ? lerpCol('#ffffff', '#8a5632', burnLvl / 0.55, catFur.color)
+      : lerpCol('#8a5632', '#26211f', (burnLvl - 0.55) / 0.45, catFur.color);
+    catHeadFur.color.copy(bodyTint);
+    catTailFur.color.copy(bodyTint);
+    if (burnLvl <= 0.55) {
+      lerpCol('#ea580c', '#6e3f22', burnLvl / 0.55, catStripeMat.color);
+      lerpCol('#c2410c', '#4b2a17', burnLvl / 0.55, catDarkMat.color);
+      lerpCol('#fbcfe8', '#9a6d56', burnLvl / 0.55, catPinkMat.color);
+    } else {
+      const k2 = (burnLvl - 0.55) / 0.45;
+      lerpCol('#6e3f22', '#1d1917', k2, catStripeMat.color);
+      lerpCol('#4b2a17', '#151211', k2, catDarkMat.color);
+      lerpCol('#9a6d56', '#3d2c28', k2, catPinkMat.color);
+    }
+    const showBurnTex = burnLvl > 0.12;
+    if (showBurnTex !== _catBellyWasBurned) {
+      _catBellyWasBurned = showBurnTex;
+      catBelly.map = showBurnTex ? catBellyBurnTex : null;
       catBelly.needsUpdate = true;
-      catBellyMesh.scale.set(isBurned ? 0.132 : 0.118, isBurned ? 0.056 : 0.045, isBurned ? 0.205 : 0.185);
+    }
+    if (burnLvl <= 0.55) {
+      lerpCol('#fed7aa', '#8c5a37', burnLvl / 0.55, catBelly.color);
+    } else {
+      lerpCol('#8c5a37', '#211c1a', (burnLvl - 0.55) / 0.45, catBelly.color);
     }
 
-    // Smoke rising from beneath Mochi: starts small at 90°C, grows heavier & darker past 95->115°C
+    // Cartoony smoke clouds rising from beneath Mochi (or bursting outward while shaking off soot!)
     const curTemp = (window.pcHeatState && typeof pcHeatState.cpuTemp === 'number') ? pcHeatState.cpuTemp : 0;
-    const smokeOn = cat.state === 'ON_CASING' && curTemp >= 90.0;
+    const isSootShaking = cat.state === 'SHAKING' && !!cat.isSootShake;
+    const smokeOn = (cat.state === 'ON_CASING' && curTemp >= 90.0) || isSootShaking;
     catSmokeG.visible = smokeOn;
     if (smokeOn) {
-      const smokeAmt = Math.max(0, Math.min(1, (curTemp - 90.0) / 18.0)); // 0 at 90°C -> 1 at 108°C+
-      const activePuffs = Math.round(5 + smokeAmt * (catSmokePuffs.length - 5));
+      const smokeAmt = isSootShaking ? 0.92 : Math.max(0, Math.min(1, (curTemp - 90.0) / 15.0));
+      const activePuffs = isSootShaking ? catSmokePuffs.length : Math.round(5 + smokeAmt * (catSmokePuffs.length - 5));
       for (let i = 0; i < catSmokePuffs.length; i++) {
         const pf = catSmokePuffs[i];
         if (i >= activePuffs) {
@@ -93669,20 +93785,32 @@ function updateActorVisuals3d(t, dt) {
           continue;
         }
         pf.sp.visible = true;
-        const p = (t * (pf.speed + smokeAmt * 0.22) + pf.phaseOffset) % 1;
-        const spread = pf.driftR * (0.85 + p * (0.9 + smokeAmt * 0.7));
-        pf.sp.position.set(
-          Math.cos(pf.ang + t * 0.5 + p * 0.8) * spread,
-          0.025 + p * (0.38 + smokeAmt * 0.42),
-          Math.sin(pf.ang + t * 0.5 + p * 0.8) * spread * 1.15
-        );
-        const sz = (0.14 + smokeAmt * 0.16) * (0.55 + p * 1.35);
-        pf.sp.scale.set(sz, sz, 1);
-        const fade = p < 0.18 ? (p / 0.18) : (1 - (p - 0.18) / 0.82);
-        pf.mat.opacity = fade * (0.26 + smokeAmt * 0.52);
-        // Lighter gray wisp at 90°C -> darker soot gray past 100°C
-        const tone = curTemp >= 100.0 ? '#475569' : '#94a3b8';
-        pf.mat.color.set(tone);
+        const p = (t * (pf.speed + (isSootShaking ? 1.05 : smokeAmt * 0.25)) + pf.phaseOffset) % 1;
+        // Bouncy cartoon pop-in -> round billow -> quick pop-out
+        const popScale = p < 0.2 ? (p / 0.2) * 1.15 : (p < 0.72 ? (1.15 - (p - 0.2) * 0.25) : Math.max(0.05, (1 - p) / 0.28));
+        if (isSootShaking) {
+          const blastR = 0.14 + p * 0.56;
+          pf.sp.position.set(
+            Math.cos(pf.ang + t * 2.2) * blastR,
+            0.14 + Math.sin(p * Math.PI) * 0.26 + p * 0.18,
+            Math.sin(pf.ang + t * 2.2) * blastR
+          );
+          const sz = 0.24 * popScale;
+          pf.sp.scale.set(sz, sz, 1);
+          pf.mat.opacity = p < 0.85 ? 0.92 : (1 - p) / 0.15;
+          pf.mat.color.set('#52525b');
+        } else {
+          const spread = pf.driftR * (0.85 + p * (0.95 + smokeAmt * 0.55));
+          pf.sp.position.set(
+            Math.cos(pf.ang + t * 0.65 + p * 0.9) * spread,
+            0.03 + p * (0.36 + smokeAmt * 0.44),
+            Math.sin(pf.ang + t * 0.65 + p * 0.9) * spread * 1.15
+          );
+          const sz = (0.17 + smokeAmt * 0.16) * popScale;
+          pf.sp.scale.set(sz, sz, 1);
+          pf.mat.opacity = p < 0.12 ? (p / 0.12) * 0.94 : (p > 0.78 ? ((1 - p) / 0.22) * 0.94 : 0.94);
+          pf.mat.color.set(curTemp >= 102.0 ? '#64748b' : (curTemp >= 96.0 ? '#94a3b8' : '#e2e8f0'));
+        }
       }
     }
     if (catZzzG.visible) {
