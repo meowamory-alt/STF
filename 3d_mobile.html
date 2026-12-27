@@ -89425,12 +89425,14 @@ function getRoomRgbState(t) {
   const pcLit = !isBlackout && game.pcOn;
   const activeTh = getActiveRoomTheme();
   const activePreset = PC_RGB_PRESETS[pcRgbState.presetIdx] || PC_RGB_PRESETS[0];
-  const mode = pcRgbState.on ? activePreset.id : 'off';
-  const brightness = pcRgbState.on ? Math.max(0, Math.min(1, pcRgbState.brightness)) : 0;
+  const isCpuCritHot = !!(window.pcHeatState && typeof pcHeatState.cpuTemp === 'number' && pcHeatState.cpuTemp >= 100.0);
+  const mode = isCpuCritHot ? 'red' : (pcRgbState.on ? activePreset.id : 'off');
+  const brightness = isCpuCritHot ? 1.0 : (pcRgbState.on ? Math.max(0, Math.min(1, pcRgbState.brightness)) : 0);
   const active = pcLit && mode !== 'off' && brightness > 0.005;
   const breathWave = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.0));
   const emberWave = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 5.2 + Math.sin(t * 2.3)));
-  const modeGain = mode === 'breathe' ? breathWave : (mode === 'ember' ? emberWave : 1.0);
+  const overheatPulse = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * 6.5));
+  const modeGain = isCpuCritHot ? overheatPulse : (mode === 'breathe' ? breathWave : (mode === 'ember' ? emberWave : 1.0));
   const effBright = active ? (brightness * modeGain) : 0;
   return { pcLit, mode, brightness, modeGain, effBright, active, dualA: activeTh.accent, dualB: activeTh.accent2 };
 }
