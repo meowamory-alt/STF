@@ -89944,6 +89944,160 @@ catBubbleSprite.renderOrder = 24;
 catBubbleSprite.visible = false;
 catG.add(catBubbleSprite);
 
+// Shared emoji-free 3D bubble renderer with crisp vector icons (zero tofu/OS-font quirks!)
+const _emojiStripRe = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}♪♫]/gu;
+function _stripBubbleEmojis(str) {
+  return String(str || '').replace(_emojiStripRe, '').replace(/\s{2,}/g, ' ').trim();
+}
+function _pickBubbleIcon(rawText, state, fallback) {
+  const s = String(rawText || '').toLowerCase();
+  if (state === 'SINGING' || s.includes('la la') || /[♪♫🎵]/.test(rawText)) return 'note';
+  if (s.includes('hot') || s.includes('warm') || s.includes('fan')) return 'flame';
+  if (state === 'GOING_TO_AC' || s.includes('cold') || s.includes('cooler')) return 'snow';
+  if (state === 'CRYING' || state === 'SHAKING_DESK' || s.includes('waaa') || s.includes('hiss')) return 'warn';
+  if (state === 'GOING_TO_PHONE' || state === 'PLAYING_PHONE' || s.includes('phone')) return 'phone';
+  if (state === 'PLAYING_TOYS' || state === 'GOING_TO_PLAY' || s.includes('lego') || s.includes('toy')) return 'brick';
+  if (state === 'HOLDING_STOLEN_BOX' || state === 'WAITING_FOR_DROP' || state === 'PICKING_DROPPED_BOX' || state === 'DELIVERING_TO_PLAYER' || s.includes('box')) return 'box';
+  if (state === 'CHAD_PREP' || state === 'CHAD_KICK' || state === 'CHAD_SMUG' || s.includes('hi-yah') || s.includes('deal')) return 'bolt';
+  if (s.includes('purr') || s.includes('love') || s.includes('happy') || s.includes('choco')) return 'heart';
+  return fallback;
+}
+function _drawBubbleVectorIcon(ctx, kind, cx, cy, r, col) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (kind === 'paw') {
+    ctx.beginPath(); ctx.ellipse(0, r * 0.25, r * 0.44, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+    [[-0.48, -0.22], [-0.18, -0.50], [0.18, -0.50], [0.48, -0.22]].forEach(([tx, ty]) => {
+      ctx.beginPath(); ctx.arc(tx * r, ty * r, r * 0.17, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (kind === 'note') {
+    ctx.beginPath(); ctx.ellipse(-r * 0.28, r * 0.40, r * 0.24, r * 0.18, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.36, r * 0.28, r * 0.24, r * 0.18, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.08, r * 0.36); ctx.lineTo(-r * 0.08, -r * 0.46);
+    ctx.lineTo(r * 0.56, -r * 0.58); ctx.lineTo(r * 0.56, r * 0.24);
+    ctx.stroke();
+  } else if (kind === 'flame') {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.68);
+    ctx.quadraticCurveTo(r * 0.62, -r * 0.10, r * 0.38, r * 0.42);
+    ctx.quadraticCurveTo(0, r * 0.72, -r * 0.38, r * 0.42);
+    ctx.quadraticCurveTo(-r * 0.62, -r * 0.10, 0, -r * 0.68);
+    ctx.fill();
+  } else if (kind === 'snow') {
+    for (let k = 0; k < 3; k++) {
+      ctx.save(); ctx.rotate((k * Math.PI) / 3);
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.58); ctx.lineTo(0, r * 0.58); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (kind === 'phone') {
+    ctx.strokeRect(-r * 0.34, -r * 0.56, r * 0.68, r * 1.12);
+    ctx.beginPath(); ctx.arc(0, r * 0.38, r * 0.08, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'box') {
+    ctx.strokeRect(-r * 0.50, -r * 0.42, r * 1.00, r * 0.84);
+    ctx.beginPath(); ctx.moveTo(-r * 0.50, -r * 0.10); ctx.lineTo(r * 0.50, -r * 0.10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.42); ctx.lineTo(0, -r * 0.10); ctx.stroke();
+  } else if (kind === 'brick') {
+    ctx.strokeRect(-r * 0.54, -r * 0.24, r * 1.08, r * 0.58);
+    ctx.fillRect(-r * 0.38, -r * 0.42, r * 0.26, r * 0.18);
+    ctx.fillRect(r * 0.12, -r * 0.42, r * 0.26, r * 0.18);
+  } else if (kind === 'bolt') {
+    ctx.beginPath();
+    ctx.moveTo(r * 0.12, -r * 0.64); ctx.lineTo(-r * 0.36, r * 0.04); ctx.lineTo(r * 0.02, r * 0.04);
+    ctx.lineTo(-r * 0.14, r * 0.64); ctx.lineTo(r * 0.38, -r * 0.08); ctx.lineTo(0, -r * 0.08);
+    ctx.closePath(); ctx.fill();
+  } else if (kind === 'heart') {
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.52);
+    ctx.bezierCurveTo(-r * 0.72, r * 0.02, -r * 0.62, -r * 0.60, 0, -r * 0.18);
+    ctx.bezierCurveTo(r * 0.62, -r * 0.60, r * 0.72, r * 0.02, 0, r * 0.52);
+    ctx.fill();
+  } else if (kind === 'warn') {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.58); ctx.lineTo(r * 0.56, r * 0.48); ctx.lineTo(-r * 0.56, r * 0.48);
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.18); ctx.lineTo(0, r * 0.16); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, r * 0.32, r * 0.06, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function _renderCleanBubble(ctx, canvas, tex, rawText, state, accent, fontSize, fallbackIcon) {
+  const cleanText = _stripBubbleEmojis(rawText);
+  if (!cleanText) return false;
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+  ctx.textBaseline = 'middle';
+  const iconSlot = 38;
+  const maxW = W - 82 - iconSlot;
+  const words = cleanText.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? (cur + ' ' + w) : w;
+    if (ctx.measureText(test).width > maxW && cur && lines.length < 1) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  let maxLineW = 0;
+  for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
+  const padL = 24, padR = 26, lineH = Math.round(fontSize * 1.24);
+  const boxW = Math.max(150, Math.min(W - 18, maxLineW + iconSlot + padL + padR));
+  const boxH = lines.length === 1 ? (fontSize + 34) : (lineH * 2 + 28);
+  const bx = (W - boxW) * 0.5;
+  const by = (H - 20 - boxH) * 0.5 + 4;
+  const r = 18;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+  ctx.beginPath();
+  ctx.moveTo(bx + r, by);
+  ctx.lineTo(bx + boxW - r, by);
+  ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
+  ctx.lineTo(bx + boxW, by + boxH - r);
+  ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
+  ctx.lineTo(W * 0.5 + 10, by + boxH);
+  ctx.lineTo(W * 0.5, by + boxH + 14);
+  ctx.lineTo(W * 0.5 - 10, by + boxH);
+  ctx.lineTo(bx + r, by + boxH);
+  ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
+  ctx.lineTo(bx, by + r);
+  ctx.quadraticCurveTo(bx, by, bx + r, by);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  const iconKind = _pickBubbleIcon(rawText, state, fallbackIcon);
+  _drawBubbleVectorIcon(ctx, iconKind, bx + padL + 12, by + boxH * 0.5, 13, accent);
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'left';
+  const textX = bx + padL + iconSlot;
+  const textMidY = by + boxH * 0.5;
+  if (lines.length === 1) {
+    ctx.fillText(lines[0], textX, textMidY + 1);
+  } else {
+    ctx.fillText(lines[0], textX, textMidY - lineH * 0.46 + 1);
+    ctx.fillText(lines[1], textX, textMidY + lineH * 0.46 + 1);
+  }
+  tex.needsUpdate = true;
+  return true;
+}
+
 let _lastCatBubbleKey = '';
 function updateCatFloatingBubble(text, state, t) {
   if (!text || !catG.visible) {
@@ -89958,67 +90112,11 @@ function updateCatFloatingBubble(text, state, t) {
   const key = state + '|' + accent + '|' + text;
   if (key !== _lastCatBubbleKey) {
     _lastCatBubbleKey = key;
-    const ctx = catBubbleCtx;
-    const W = catBubbleCanvas.width, H = catBubbleCanvas.height;
-    ctx.clearRect(0, 0, W, H);
-    ctx.font = 'bold 26px system-ui, -apple-system, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const words = String(text).trim().split(/\s+/);
-    const lines = [];
-    let cur = '';
-    const maxW = W - 68;
-    for (const w of words) {
-      const test = cur ? (cur + ' ' + w) : w;
-      if (ctx.measureText(test).width > maxW && cur && lines.length < 1) {
-        lines.push(cur);
-        cur = w;
-      } else {
-        cur = test;
-      }
+    if (!_renderCleanBubble(catBubbleCtx, catBubbleCanvas, catBubbleTex, text, state, accent, 25, 'paw')) {
+      catBubbleSprite.visible = false;
+      catBubbleMat.opacity = 0;
+      return;
     }
-    if (cur) lines.push(cur);
-    let maxLineW = 0;
-    for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
-    const padX = 30, lineH = 32;
-    const boxW = Math.max(140, Math.min(W - 18, maxLineW + padX * 2));
-    const boxH = lines.length === 1 ? 60 : 88;
-    const bx = (W - boxW) * 0.5;
-    const by = (H - 20 - boxH) * 0.5 + 4;
-    const r = 18;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
-    ctx.beginPath();
-    ctx.moveTo(bx + r, by);
-    ctx.lineTo(bx + boxW - r, by);
-    ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
-    ctx.lineTo(bx + boxW, by + boxH - r);
-    ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
-    ctx.lineTo(W * 0.5 + 10, by + boxH);
-    ctx.lineTo(W * 0.5, by + boxH + 13);
-    ctx.lineTo(W * 0.5 - 10, by + boxH);
-    ctx.lineTo(bx + r, by + boxH);
-    ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
-    ctx.lineTo(bx, by + r);
-    ctx.quadraticCurveTo(bx, by, bx + r, by);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    const textMidY = by + boxH * 0.5;
-    if (lines.length === 1) {
-      ctx.fillText(lines[0], W * 0.5, textMidY + 1);
-    } else {
-      ctx.fillText(lines[0], W * 0.5, textMidY - lineH * 0.46 + 1);
-      ctx.fillText(lines[1], W * 0.5, textMidY + lineH * 0.46 + 1);
-    }
-    catBubbleTex.needsUpdate = true;
   }
   catBubbleSprite.visible = true;
   catBubbleSprite.position.y = (state === 'SLEEPING' ? 0.80 : 0.72) + Math.sin(t * 4.4) * 0.02;
@@ -90220,71 +90318,11 @@ function updateSisterFloatingBubble(text, state, alpha, t) {
   const key = state + '|' + accent + '|' + text;
   if (key !== _lastSisBubbleKey) {
     _lastSisBubbleKey = key;
-    const ctx = sisBubbleCtx;
-    const W = sisBubbleCanvas.width, H = sisBubbleCanvas.height;
-    ctx.clearRect(0, 0, W, H);
-    ctx.font = 'bold 28px system-ui, -apple-system, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    // Measure & wrap up to 2 short lines cleanly
-    const words = String(text).trim().split(/\s+/);
-    const lines = [];
-    let cur = '';
-    const maxW = W - 76;
-    for (const w of words) {
-      const test = cur ? (cur + ' ' + w) : w;
-      if (ctx.measureText(test).width > maxW && cur && lines.length < 1) {
-        lines.push(cur);
-        cur = w;
-      } else {
-        cur = test;
-      }
+    if (!_renderCleanBubble(sisBubbleCtx, sisBubbleCanvas, sisBubbleTex, text, state, accent, 27, 'dot')) {
+      sisBubbleSprite.visible = false;
+      sisBubbleMat.opacity = 0;
+      return;
     }
-    if (cur) lines.push(cur);
-    let maxLineW = 0;
-    for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
-    const padX = 34, lineH = 36;
-    const boxW = Math.max(150, Math.min(W - 18, maxLineW + padX * 2));
-    const boxH = lines.length === 1 ? 66 : 98;
-    const bx = (W - boxW) * 0.5;
-    const by = (H - 22 - boxH) * 0.5 + 4;
-    const r = 20;
-    // Soft drop shadow
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.beginPath();
-    ctx.moveTo(bx + r, by);
-    ctx.lineTo(bx + boxW - r, by);
-    ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
-    ctx.lineTo(bx + boxW, by + boxH - r);
-    ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
-    ctx.lineTo(W * 0.5 + 12, by + boxH);
-    ctx.lineTo(W * 0.5, by + boxH + 15);
-    ctx.lineTo(W * 0.5 - 12, by + boxH);
-    ctx.lineTo(bx + r, by + boxH);
-    ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
-    ctx.lineTo(bx, by + r);
-    ctx.quadraticCurveTo(bx, by, bx + r, by);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    // Colored border
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    // Crisp text
-    ctx.fillStyle = '#f8fafc';
-    const textMidY = by + boxH * 0.5;
-    if (lines.length === 1) {
-      ctx.fillText(lines[0], W * 0.5, textMidY + 1);
-    } else {
-      ctx.fillText(lines[0], W * 0.5, textMidY - lineH * 0.46 + 1);
-      ctx.fillText(lines[1], W * 0.5, textMidY + lineH * 0.46 + 1);
-    }
-    sisBubbleTex.needsUpdate = true;
   }
   sisBubbleSprite.visible = true;
   sisBubbleSprite.position.y = (state === 'SINGING' ? 1.54 : 1.36) + Math.sin(t * 4.2) * 0.025;
