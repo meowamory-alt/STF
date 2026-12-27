@@ -81449,15 +81449,161 @@ function createShowcasePC(THREE, opts = {}) {
   pcGroup.add(psuSideMeshOuter);
   shellMeshes.push(psuSideMeshOuter);
 
-  // Small rubber wire pass-through holes
+  // Ribbed split-flange rubber cable pass-through grommets
+  const grommetSlitMat = new THREE.MeshBasicMaterial({ color: '#020407' });
   const drawWireHole = (hx, hy, hw, hh) => {
-    addBox(hw + 0.022, hh + 0.022, 0.048, rubberMat, hx, hy, TRAY_Z + 0.022, pcGroup, false, false);
-    addBox(hw, hh, 0.052, new THREE.MeshBasicMaterial({ color: '#030508' }), hx, hy, TRAY_Z + 0.022, pcGroup, false, false);
+    const gz = TRAY_Z + 0.041;
+    // Outer flanged rubber collar
+    addBox(hw + 0.032, hh + 0.032, 0.018, rubberMat, hx, hy, gz, pcGroup, false, false);
+    // Dark recessed pass-through opening
+    addBox(hw, hh, 0.022, grommetSlitMat, hx, hy, gz + 0.001, pcGroup, false, false);
+    // Inner rubber split-flange flaps (left/right or top/bottom depending on orientation)
+    if (hh >= hw) {
+      addBox(hw * 0.42, hh - 0.008, 0.016, rubberMat, hx - hw * 0.27, hy, gz + 0.003, pcGroup, false, false);
+      addBox(hw * 0.42, hh - 0.008, 0.016, rubberMat, hx + hw * 0.27, hy, gz + 0.003, pcGroup, false, false);
+      const ribCount = Math.max(2, Math.floor(hh / 0.036));
+      for (let ri = 0; ri < ribCount; ri++) {
+        const ry = hy - hh * 0.36 + (ri / Math.max(1, ribCount - 1)) * hh * 0.72;
+        addBox(hw - 0.006, 0.004, 0.020, grommetSlitMat, hx, ry, gz + 0.004, pcGroup, false, false);
+      }
+    } else {
+      addBox(hw - 0.008, hh * 0.42, 0.016, rubberMat, hx, hy - hh * 0.27, gz + 0.003, pcGroup, false, false);
+      addBox(hw - 0.008, hh * 0.42, 0.016, rubberMat, hx, hy + hh * 0.27, gz + 0.003, pcGroup, false, false);
+      const ribCount = Math.max(2, Math.floor(hw / 0.036));
+      for (let ri = 0; ri < ribCount; ri++) {
+        const rx = hx - hw * 0.36 + (ri / Math.max(1, ribCount - 1)) * hw * 0.72;
+        addBox(0.004, hh - 0.006, 0.020, grommetSlitMat, rx, hy, gz + 0.004, pcGroup, false, false);
+      }
+    }
   };
-  drawWireHole(0.34,  0.18, 0.042, 0.14);
-  drawWireHole(0.34, -0.06, 0.036, 0.08);
-  drawWireHole(0.34, -0.455, 0.068, 0.044);
-  drawWireHole(-0.45, 0.565, 0.092, 0.036);
+  drawWireHole(0.34,  0.18, 0.044, 0.148);
+  drawWireHole(0.34, -0.06, 0.040, 0.088);
+  drawWireHole(0.34, -0.455, 0.072, 0.046);
+  drawWireHole(-0.45, 0.565, 0.098, 0.038);
+
+  // ---------------- INNER BACK (MOTHERBOARD TRAY) DETAILS ----------------
+  const trayFaceZ = TRAY_Z + 0.04; // -0.32 (inner surface facing +Z glass)
+  const trayRibMat = new THREE.MeshStandardMaterial({ color: '#111824', roughness: 0.52, metalness: 0.45 });
+  const trayRecessMat = new THREE.MeshStandardMaterial({ color: '#05080f', roughness: 0.85, metalness: 0.1 });
+
+  // Stamped steel perimeter flanges framing the motherboard zone
+  addBox(1.04, 0.022, 0.010, trayRibMat, -0.17,  0.595, trayFaceZ + 0.005, pcGroup, false, false);
+  addBox(1.04, 0.022, 0.010, trayRibMat, -0.17, -0.595, trayFaceZ + 0.005, pcGroup, false, false);
+  addBox(0.024, 1.21, 0.010, trayRibMat, -0.695, 0,     trayFaceZ + 0.005, pcGroup, false, false);
+
+  // Subtle vertical stamped stiffening channels behind motherboard edges
+  [-0.56, -0.36, 0.04, 0.22].forEach(rx => {
+    addBox(0.016, 1.12, 0.005, trayRibMat, rx, 0, trayFaceZ + 0.0025, pcGroup, false, false);
+  });
+
+  // Recessed CPU cooler backplate access cutout (visible at angles behind socket zone)
+  addBox(0.34, 0.34, 0.008, trayRecessMat, -0.17, 0.17, trayFaceZ + 0.003, pcGroup, false, false);
+  addBox(0.364, 0.012, 0.012, darkAnodizedMat, -0.17,  0.344, trayFaceZ + 0.006, pcGroup, false, false);
+  addBox(0.364, 0.012, 0.012, darkAnodizedMat, -0.17, -0.004, trayFaceZ + 0.006, pcGroup, false, false);
+  addBox(0.012, 0.360, 0.012, darkAnodizedMat, -0.346, 0.17,  trayFaceZ + 0.006, pcGroup, false, false);
+  addBox(0.012, 0.360, 0.012, darkAnodizedMat,  0.006, 0.17,  trayFaceZ + 0.006, pcGroup, false, false);
+
+  // Subtle embossed motherboard standoff riser bosses & chassis rivets
+  [[-0.65, 0.56], [-0.17, 0.56], [0.29, 0.56], [-0.65, -0.56], [-0.17, -0.56], [0.29, -0.56]].forEach(([bx, by]) => {
+    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.010, 8), silverMetalMat);
+    rivet.rotation.x = Math.PI / 2;
+    rivet.position.set(bx, by, trayFaceZ + 0.008);
+    pcGroup.add(rivet);
+  });
+
+  // Vertical cable-management divider spine between motherboard & side-front fan bay
+  addBox(0.022, 1.22, 0.018, darkAnodizedMat, 0.372, 0, trayFaceZ + 0.009, pcGroup, false, false);
+  addBox(0.008, 1.20, 0.024, frameMat,        0.381, 0, trayFaceZ + 0.012, pcGroup, false, false);
+  // Zip-tie anchor loops along the spine & top tray edge
+  [-0.36, -0.18, 0.06, 0.28, 0.44].forEach(zy => {
+    addBox(0.014, 0.028, 0.010, frameMat, 0.312, zy, trayFaceZ + 0.007, pcGroup, false, false);
+  });
+  [-0.58, -0.30, -0.04, 0.18].forEach(zx => {
+    addBox(0.028, 0.014, 0.010, frameMat, zx, 0.538, trayFaceZ + 0.007, pcGroup, false, false);
+  });
+  // Dark braided cable hints peeking cleanly inside grommets
+  addBox(0.018, 0.088, 0.010, frameMat, 0.34,  0.18, trayFaceZ + 0.036, pcGroup, false, false);
+  addBox(0.016, 0.048, 0.010, frameMat, 0.34, -0.06, trayFaceZ + 0.036, pcGroup, false, false);
+  addBox(0.048, 0.018, 0.010, frameMat, -0.45, 0.565, trayFaceZ + 0.036, pcGroup, false, false);
+
+  // Side-front fan bay (f0-f2) perforated mesh backing & slotted mounting rails
+  const sideFanMeshInner = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.35, 1.09),
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.68, metalness: 0.35, side: THREE.DoubleSide })
+  );
+  sideFanMeshInner.position.set(0.56, 0, trayFaceZ + 0.002);
+  pcGroup.add(sideFanMeshInner);
+  // Left & right vertical steel fan-mounting slide rails + cross-braces between bays
+  [0.392, 0.728].forEach(rx => {
+    addBox(0.022, 1.16, 0.012, darkAnodizedMat, rx, 0, trayFaceZ + 0.006, pcGroup, false, false);
+    [-0.52, -0.182, 0.182, 0.52].forEach(sy => {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.010, 8), silverMetalMat);
+      sc.rotation.x = Math.PI / 2;
+      sc.position.set(rx, sy, trayFaceZ + 0.012);
+      pcGroup.add(sc);
+    });
+  });
+  [-0.555, -0.182, 0.182, 0.555].forEach(cy => {
+    addBox(0.358, 0.016, 0.010, darkAnodizedMat, 0.56, cy, trayFaceZ + 0.005, pcGroup, false, false);
+  });
+
+  // Subtle corner reinforcement L-brackets on inner tray
+  addBox(0.016, 1.24, 0.022, darkAnodizedMat, 0.742, 0, trayFaceZ + 0.011, pcGroup, false, false);
+
+  // ---------------- INNER BOTTOM (CHAMBER FLOOR) DETAILS ----------------
+  const floorY = -PC_H / 2 + 0.06; // -0.63 (inner top surface facing +Y)
+  // Perforated bottom intake dust-filter mesh bed under fans b0-b2
+  const botMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.18, 0.37),
+    new THREE.MeshStandardMaterial({ map: meshVentTex, roughness: 0.68, metalness: 0.32, side: THREE.DoubleSide })
+  );
+  botMesh.rotation.x = -Math.PI / 2;
+  botMesh.position.set(-0.06, floorY + 0.002, MID_Z);
+  pcGroup.add(botMesh);
+
+  // Anodized perimeter bezel framing the bottom dust-filter bed
+  addBox(1.22, 0.009, 0.018, darkAnodizedMat, -0.06, floorY + 0.0045, MID_Z - 0.194, pcGroup, false, false);
+  addBox(1.22, 0.009, 0.018, darkAnodizedMat, -0.06, floorY + 0.0045, MID_Z + 0.194, pcGroup, false, false);
+  addBox(0.018, 0.009, 0.406, darkAnodizedMat, -0.66, floorY + 0.0045, MID_Z, pcGroup, false, false);
+  addBox(0.018, 0.009, 0.406, darkAnodizedMat,  0.54, floorY + 0.0045, MID_Z, pcGroup, false, false);
+
+  // Twin slotted aluminum fan-mounting slide rails + bay dividers (aligned with b0=-0.45, b1=-0.06, b2=0.33)
+  [MID_Z - 0.165, MID_Z + 0.165].forEach(rz => {
+    addBox(1.18, 0.011, 0.020, trayRibMat, -0.06, floorY + 0.0055, rz, pcGroup, false, false);
+    [-0.60, -0.255, 0.135, 0.48].forEach(sx => {
+      const fsc = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 8), silverMetalMat);
+      fsc.position.set(sx, floorY + 0.011, rz);
+      pcGroup.add(fsc);
+    });
+  });
+  [-0.255, 0.135].forEach(dx => {
+    addBox(0.012, 0.008, 0.35, darkAnodizedMat, dx, floorY + 0.004, MID_Z, pcGroup, false, false);
+  });
+
+  // Anti-vibration rubber corner pads on the floor deck around fan bays
+  [[-0.61, MID_Z - 0.165], [-0.61, MID_Z + 0.165], [0.49, MID_Z - 0.165], [0.49, MID_Z + 0.165]].forEach(([px, pz]) => {
+    addBox(0.032, 0.006, 0.032, rubberMat, px, floorY + 0.003, pz, pcGroup, false, false);
+  });
+
+  // Stamped stiffening ribs on the exposed right floor deck (x = +0.58..+0.72)
+  [-0.14, 0.02, 0.18, 0.32].forEach(rz => {
+    addBox(0.14, 0.007, 0.022, trayRibMat, 0.65, floorY + 0.0035, rz, pcGroup, false, false);
+  });
+
+  // Chamfered front glass-edge aluminum trim rail with tiny fasteners
+  addBox(PC_W - 0.08, 0.014, 0.028, darkAnodizedMat, 0, floorY + 0.007, GLASS_Z - 0.036, pcGroup, false, false);
+  [-0.58, -0.18, 0.22, 0.58].forEach(fx => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 8), silverMetalMat);
+    bolt.position.set(fx, floorY + 0.014, GLASS_Z - 0.036);
+    pcGroup.add(bolt);
+  });
+
+  // Rear-bottom cable trough rail & subtle front-panel header cable harness (USB 3.0 / HD Audio / F_PANEL)
+  addBox(1.36, 0.008, 0.022, trayRibMat, 0.01, floorY + 0.004, TRAY_Z + 0.056, pcGroup, false, false);
+  addBox(0.62, 0.012, 0.018, rubberMat,  0.03, floorY + 0.009, TRAY_Z + 0.072, pcGroup, false, false);
+  addBox(0.56, 0.010, 0.012, frameMat,   0.04, floorY + 0.008, TRAY_Z + 0.094, pcGroup, false, false);
+  addBox(0.016, 0.016, 0.016, darkAnodizedMat, 0.34, floorY + 0.012, TRAY_Z + 0.072, pcGroup, false, false);
+
 
   // Rear chamber 3D PSU block
   const PSU_POS = { x: -0.50, y: -0.45, z: -0.46 };
@@ -89348,7 +89494,8 @@ scene.add(chairZoneGroup);
 const showcasePC = createShowcasePC(THREE, { includeHeatBox: true });
 const pcGroup = showcasePC.group;
 const { W: PC_W, H: PC_H, D: PC_D, GLASS_Z, SCALE: PC_SCALE = 0.8 } = showcasePC.dims;
-pcGroup.position.set(3.18, DESK_Y + (0.04 + PC_H / 2) * PC_SCALE, -2.92);
+pcGroup.rotation.y = -Math.PI / 2 + 0.42;
+pcGroup.position.set(3.14, DESK_Y + (0.04 + PC_H / 2) * PC_SCALE, -2.90);
 scene.add(pcGroup);
 pcGroup.updateMatrixWorld(true);
 
@@ -93698,8 +93845,8 @@ function updateActorVisuals3d(t, dt) {
     } else if (cat.state === 'STARING') {
       wantYaw = Math.PI; // Facing monitors
     } else if (cat.state === 'ON_CASING') {
-      // Face the PC casing front panel direction (+X), no player billboard tracking
-      wantYaw = Math.PI * 0.5;
+      // Face the angled PC casing front panel direction (+X local), no player billboard tracking
+      wantYaw = pcGroup.rotation.y + Math.PI / 2;
     } else if (cat.state === 'ON_KEYBOARD') {
       wantYaw = Math.atan2(player.x - game.cat.x, player.z - game.cat.z);
     } else if (moveDist > 0.002) {
