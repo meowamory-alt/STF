@@ -85365,6 +85365,14 @@ function buildCurtain(w, h, x, z) {
 }
 const leftCurtain = buildCurtain(0.68, 2.08, -2.76, -3.91);
 const rightCurtain = buildCurtain(0.72, 2.08, -0.52, -3.91);
+if (typeof curtainMat !== 'undefined' && curtainMat) {
+  curtainMat.side = THREE.DoubleSide;
+}
+const curtainState = { leftClosed: false, rightClosed: false, leftProg: 0, rightProg: 0 };
+leftCurtain.userData.baseX = -2.76;
+rightCurtain.userData.baseX = -0.52;
+tagObj(leftCurtain, 'curtainLeft', () => `E / Click: ${curtainState.leftClosed ? 'Open' : 'Close'} Left Curtain`);
+tagObj(rightCurtain, 'curtainRight', () => `E / Click: ${curtainState.rightClosed ? 'Open' : 'Close'} Right Curtain`);
 
 // Detailed Sizeable Single Bed (1.54m x 2.74m, tucked near left wall x=-5.60 & back wall z=-4.00)
 const bedG = new THREE.Group();
@@ -91953,7 +91961,10 @@ function triggerWeather(kind) {
   const event = kind === 'WIND' ? 'STRONG_WIND'
     : (kind === 'RAIN' || isFloodNow) ? 'HEAVY_RAIN' : 'THUNDER_WIND';
   // Ensure the window opens so weather hurdles demonstrate immediately on Dev
-  if (typeof windowState !== 'undefined' && windowState) windowState.isOpen = true;
+  if (typeof windowState !== 'undefined' && windowState) {
+    windowState.isRightHalfOpen = true;
+    windowState.openProgress = 1.0;
+  }
   game.winOpen = true;
   game.winOpenProg = 1.0;
 
@@ -92160,6 +92171,8 @@ function isHitInInteractRange(hit) {
   if (kind === 'lamp') return !game.seated && isNearRoomPoint(-2.90, -3.48, 2.3);
   if (kind === 'ac') return game.seated || isNearRoomPoint(1.94, -2.46, 2.6);
   if (kind === 'window') return !game.seated && isNearRoomPoint(-1.65, -3.55, 2.3);
+  if (kind === 'curtainLeft') return !game.seated && isNearRoomPoint(-2.45, -3.55, 2.6);
+  if (kind === 'curtainRight') return !game.seated && isNearRoomPoint(-0.85, -3.55, 2.6);
   if (kind === 'usbPort') return game.seated || isNearRoomPoint(2.84, -2.20, 2.7);
   if (kind === 'glass') return game.seated || isNearRoomPoint(3.18, -2.92, 2.6);
   if (kind === 'pcRgb') return game.seated || isNearRoomPoint(3.18, -2.92, 2.95);
@@ -92267,6 +92280,20 @@ function triggerInteract(kind, ref) {
     windowState.isRightHalfOpen = !windowState.isRightHalfOpen;
     bridge3d.syncSourceTo3d();
     sfx.playBeep(windowState.isRightHalfOpen ? 520 : 360, 'sine', 0.12);
+  } else if (kind === 'curtainLeft') {
+    if (game.seated || !isNearRoomPoint(-2.45, -3.55, 2.6)) { toast('Walk closer to the left curtain!', 'warn'); return; }
+    curtainState.leftClosed = !curtainState.leftClosed;
+    sfx.playBeep(curtainState.leftClosed ? 260 : 340, 'triangle', 0.08, 0.09);
+    toast(curtainState.leftClosed
+      ? (curtainState.rightClosed ? 'Curtains fully shut — outside light blocked!' : 'Left curtain closed')
+      : 'Left curtain opened', 'neutral');
+  } else if (kind === 'curtainRight') {
+    if (game.seated || !isNearRoomPoint(-0.85, -3.55, 2.6)) { toast('Walk closer to the right curtain!', 'warn'); return; }
+    curtainState.rightClosed = !curtainState.rightClosed;
+    sfx.playBeep(curtainState.rightClosed ? 260 : 340, 'triangle', 0.08, 0.09);
+    toast(curtainState.rightClosed
+      ? (curtainState.leftClosed ? 'Curtains fully shut — outside light blocked!' : 'Right curtain closed')
+      : 'Right curtain opened', 'neutral');
   } else if (kind === 'usbPort') {
     if (!game.seated && !isNearRoomPoint(2.84, -2.20, 2.7)) { toast('Walk closer to the USB hub!', 'warn'); return; }
     handleUsbPortClick(ref);
@@ -93625,10 +93652,20 @@ const centerVec = new THREE.Vector2(0, 0);
 let drawTimer = 0;
 let monitorRefreshTimer = 1 / 30;
 
-function animateCurtain(mesh, time, wf, isRight) {
+function animateCurtain(mesh, time, wf, isRight, closeProg = 0) {
   const openFactor = Math.max(0, Math.min(1, game.winOpenProg || 0));
-  const shouldWave = isRight && openFactor > 0.005;
+  const shouldWave = isRight && openFactor > 0.005 && wf > 0.005;
   const pos = mesh.geometry.attributes.position, base = mesh.userData.basePos, h = 2.08;
+
+  // Slide & expand fabric cleanly across its half of the window when closed individually
+  const openX = isRight ? -0.52 : -2.76;
+  const closedX = isRight ? -0.99 : -2.29;
+  const targetX = openX + (closedX - openX) * closeProg;
+  const targetScaleX = 1.0 + closeProg * (isRight ? 0.92 : 1.02);
+  // Keep curtain anchored along rod at top while scaling horizontally
+  mesh.position.x = targetX;
+  mesh.scale.x = targetScaleX;
+
   if (!shouldWave) {
     if (mesh.userData.wasMoving) {
       pos.array.set(base);
@@ -93639,15 +93676,27 @@ function animateCurtain(mesh, time, wf, isRight) {
     return;
   }
   mesh.userData.wasMoving = true;
-  for (let i=0;i<pos.count;i++){
-    const bx=base[i*3], by=base[i*3+1], bz=base[i*3+2];
-    const frac = Math.max(0, Math.min(1, (h/2 - by)/h));
-    const sway = Math.sin(time*2.2+frac*3.4)*0.055*openFactor*frac;
-    const blow = wf*openFactor*Math.pow(frac,1.25)*1.45;
-    const lift = wf*openFactor*Math.pow(frac,1.3)*0.32;
-    pos.setXYZ(i, bx+sway+blow, by+lift, bz+wf*openFactor*Math.sin(frac*Math.PI)*0.25);
+  // Account for horizontal scale so world-space blow always lands directly across monMain (x=0.73..2.31, z=-3.40)
+  const invSx = 1 / Math.max(1, targetScaleX);
+  const gustAmt = Math.min(1, wf * openFactor);
+  const reachX = (2.18 - targetX) * invSx; // sweeps from curtain center past monMain center (1.52) to right edge (~2.18)
+  for (let i = 0; i < pos.count; i++) {
+    const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+    const frac = Math.max(0, Math.min(1, (h / 2 - by) / h)); // 0 at rod top -> 1 at hem bottom
+    const horiz = Math.max(0, Math.min(1, (bx + 0.36) / 0.72));
+    // Strong S-curve sweep reaching across the monitor face
+    const reachCurve = Math.pow(frac, 0.72);
+    const waveX = Math.sin(time * 7.8 + frac * 4.8 + bx * 3.0) * 0.08 * gustAmt * frac;
+    const blowX = gustAmt * reachCurve * (reachX + horiz * 0.65 * invSx);
+    // Lift bottom hem slightly so draped fabric hovers across monitor height (y ≈ 1.03..1.99)
+    const liftY = gustAmt * Math.pow(frac, 1.05) * 0.36 + Math.sin(time * 6.4 + bx * 4.0) * 0.03 * gustAmt * frac;
+    // Billow forward from rod z=-3.91 to z=-3.36 (right in front of monMain screen plane at z=-3.445!)
+    const forwardZ = gustAmt * Math.sin(Math.min(1, frac * 1.15) * Math.PI * 0.68) * 0.56
+      + Math.sin(time * 9.5 + frac * 6.0 + bx * 5.0) * 0.065 * gustAmt * frac;
+    pos.setXYZ(i, bx + waveX + blowX, by + liftY, bz + forwardZ);
   }
-  pos.needsUpdate = true; mesh.geometry.computeVertexNormals();
+  pos.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
 }
 
 function updatePeripheralVisuals(time) {
@@ -94135,8 +94184,10 @@ function animate() {
   }
   game.winOpenProg += ((game.winOpen ? 1 : 0) - game.winOpenProg) * Math.min(1, dt * 4.5);
   rPane.position.x = -1.21 - game.winOpenProg * 0.84;
-  animateCurtain(leftCurtain, t, game.weather.windAmt, false);
-  animateCurtain(rightCurtain, t, game.weather.windAmt, true);
+  curtainState.leftProg += ((curtainState.leftClosed ? 1 : 0) - curtainState.leftProg) * Math.min(1, dt * 5.2);
+  curtainState.rightProg += ((curtainState.rightClosed ? 1 : 0) - curtainState.rightProg) * Math.min(1, dt * 5.2);
+  animateCurtain(leftCurtain, t, game.weather.windAmt, false, curtainState.leftProg);
+  animateCurtain(rightCurtain, t, game.weather.windAmt, true, curtainState.rightProg);
   const flipRate = (dt / 0.28) * (game.monFallen ? 1 : -1);
   monitorState.flip = Math.max(0, Math.min(1, (monitorState.flip || 0) + flipRate));
   const monTheta = Math.pow(monitorState.flip, 0.8) * 1.645;
@@ -94156,8 +94207,16 @@ function animate() {
   swToggles.forEach(sw => { sw.material.color.set(swCol); sw.material.emissive.set(swCol); });
   updateAcDisplays();
   const cloudDim = weatherState.cloudCover || 0;
-  updateExteriorCulling(t, cloudDim);
-  moonLight.intensity = 6.2 * (1 - cloudDim * 0.85);
+  // Block outside light proportionally as curtains close (both closed = 100% blocked!)
+  const curtainCover = Math.min(1, (curtainState.leftProg + curtainState.rightProg) * 0.5);
+  const outsideLightPass = Math.max(0, 1 - curtainCover);
+  if (outsideLightPass < 0.02) {
+    exteriorG.visible = false;
+    skyGroup.visible = false;
+  } else {
+    updateExteriorCulling(t, cloudDim);
+  }
+  moonLight.intensity = 6.2 * (1 - cloudDim * 0.85) * outsideLightPass;
   // Staged cartoon rainwater progression: 1) bay sill fills -> 2) drips spill off lip -> 3) floor puddle spreads
   const rp = game.weather.rainPuddle || 0;
   const bayProg = Math.min(1, rp / 0.30);
@@ -94201,9 +94260,9 @@ function animate() {
     }
   }
 
-  rainLines.visible = !!weatherState.isRaining;
+  rainLines.visible = !!weatherState.isRaining && outsideLightPass >= 0.02;
   inRainLines.visible = !!(weatherState.isRaining && game.winOpen);
-  lightningLight.intensity = game.weather.lightning;
+  lightningLight.intensity = game.weather.lightning * outsideLightPass;
   const windSlant = (weatherState.eventActive === 'STRONG_WIND' || weatherState.eventActive === 'THUNDER_WIND') ? 0.16 : 0.065;
   if (rainLines.visible) {
     const arr = rainGeo.attributes.position.array;
