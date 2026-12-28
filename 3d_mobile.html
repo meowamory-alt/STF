@@ -152,6 +152,37 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
+- Edited By: Antigravity (auditing Gemini upload)
+- Previous Edit Time: 2026-12-28 12:51 UTC
+- Edit Time: 2026-12-28 15:23 UTC
+- User Request: Run automatic handoff workflow on uploaded build
+  toxic_speedrunner_3d_dev_mode_5_(1)-guvwzq.html.
+- What Changed: Logged previously unlogged additions found in diff vs fd4499f:
+  (1) Cat aquarium fishing hurdle (#devCatAquarium, AQ_CURIOUS / AQ_FISHING /
+  AQ_HAS_NEMO, catBackPawsG, catMouthNemoPivot, 3-boop Nemo rescue, 60s crack /
+  90s shatter escalation when Nemo is outside the tank); (2) Cat potty hurdle
+  (#devCatPotty, goToWindowPotty / goToBedPoop, POTTY_MEOW / POTTY_SCRATCH /
+  POTTY_OUTSIDE / POTTY_POOPING, fading winScratchMesh, 6-phase outdoor bush
+  potty yardPottyG, bedPoopG + bedPoopStinkPuffs, heldTissueG /
+  heldTissueFoldedG); (3) Interactive bathroom commode (hollow LatheGeometry
+  bowl, recessed drain, water pool, toiletLidPivot, triggerToiletFlush(),
+  toiletPoopG, TP roll) and pop-lid pedal trash bin (bathTrashBinG /
+  binLidPivot), plus aligned bathroom doorway throat collision. Verified all
+  19 scripts, invariants, startRun() resets, and perf rules; regenerated
+  3d_standalone.html.
+
+[EDIT 2]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 12:38 UTC
+- Edit Time: 2026-12-28 12:51 UTC
+- User Request: Fix the inside of the treasure chest lid looking hollow/see-through
+  when it swings open.
+- What Changed: Added a double-sided dark-wood interior liner (aqChestInnerMat),
+  inner dome shell (lidInnerDome), flat underside lid plate, and double-sided
+  curved end-caps inside chestLidPivot in miniAquariumG so the open chest lid is
+  solid from all angles.
+
+[EDIT 3]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:30 UTC
 - Edit Time: 2026-12-28 12:38 UTC
@@ -168,7 +199,7 @@ Rules for ALL agents when editing this file:
   chestBubbles, and chestLidPivot when shattered; assigned distinct sand-bed
   resting positions for Marlin, Dory, and Nemo when shattered.
 
-[EDIT 2]
+[EDIT 4]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:12 UTC
 - Edit Time: 2026-12-28 12:30 UTC
@@ -187,7 +218,7 @@ Rules for ALL agents when editing this file:
   the staged bayPuddle/baySpillDrops/floor puddle rig over 7.0s into multiplug
   short-circuit Game Over; added #devFishBreakTank ("💥 Fish Break Tank") button.
 
-[EDIT 3]
+[EDIT 5]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:05 UTC
 - Edit Time: 2026-12-28 12:12 UTC
@@ -205,7 +236,7 @@ Rules for ALL agents when editing this file:
   animation + 12 pooled falling pourKibbles for catFoodPackG; disabled
   auto-return so both items stay held until returned to the left desk drawer.
 
-[EDIT 4]
+[EDIT 6]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:49 UTC
 - Edit Time: 2026-12-28 12:05 UTC
@@ -222,7 +253,7 @@ Rules for ALL agents when editing this file:
   cel-shaded water splash canvas #fishSplashOverlay + renderFishSplashOverlay();
   added #devFishSplashPlayer ("💦 Fish Jet-Wash Me") Dev Menu test button.
 
-[EDIT 5]
+[EDIT 7]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:23 UTC
 - Edit Time: 2026-12-28 11:49 UTC
@@ -242,7 +273,7 @@ Rules for ALL agents when editing this file:
   desk shake-off routine; added the #devFishSplashCat ("🐠 Fish Splash Cat")
   button in #dev-card under Orange Cat.
 
-[EDIT 6]
+[EDIT 8]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:12 UTC
 - Edit Time: 2026-12-28 11:23 UTC
@@ -257,7 +288,7 @@ Rules for ALL agents when editing this file:
   exponential horizontal drag so they never clip the lid; tuned fish baseSpd,
   steerLerp, sway, pauseTimer, and wagPhase for calmer, more natural roaming.
 
-[EDIT 7]
+[EDIT 9]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:01 UTC
 - Edit Time: 2026-12-28 11:12 UTC
@@ -271,7 +302,7 @@ Rules for ALL agents when editing this file:
   chest lid to an animated hinged chestLidPivot on a 1.0s open/close cycle, and
   added a 6-sprite chestBubbles pool releasing 1 plump cartoony bubble per second.
 
-[EDIT 8]
+[EDIT 10]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:08 UTC
 - Edit Time: 2026-12-28 11:01 UTC
@@ -285,7 +316,7 @@ Rules for ALL agents when editing this file:
   animated roaming fish with wagging tails, and 16 rising cel-shaded cartoon
   watery bubble sprites (makeCartoonBubbleTex) animated in animate().
 
-[EDIT 9]
+[EDIT 11]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:02 UTC
 - Edit Time: 2026-12-28 10:08 UTC
@@ -296,7 +327,7 @@ Rules for ALL agents when editing this file:
   CAT_WATER_BOWL_HOME, returnCatWaterBowlToMat(), resetGame(), and Ginger's
   eating spot (-4.82, -0.68) in Cat.goToEatBowls() / syncSourceActorsTo3d().
 
-[EDIT 10]
+[EDIT 12]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:00 UTC
 - Edit Time: 2026-12-28 10:02 UTC
@@ -305,7 +336,7 @@ Rules for ALL agents when editing this file:
 - What Changed: Moved const faucetStreamMesh declaration outside the bathG IIFE
   so animate() no longer throws a ReferenceError before renderer.render().
 
-[EDIT 11]
+[EDIT 13]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:50 UTC
 - Edit Time: 2026-12-28 10:00 UTC
@@ -325,7 +356,7 @@ Rules for ALL agents when editing this file:
   faucetStreamMesh and wired all interactions, viewmodels, Q/RMB drops, and
   resetGame().
 
-[EDIT 12]
+[EDIT 14]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:40 UTC
 - Edit Time: 2026-12-28 09:50 UTC
@@ -338,7 +369,7 @@ Rules for ALL agents when editing this file:
   makeBowlCartoonWaterTex() MeshBasicMaterial matching the rain puddle palette
   (#0c4a6e, #0284c7, #38bdf8, #7dd3fc, glossy white highlight arcs/bubbles).
 
-[EDIT 13]
+[EDIT 15]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:20 UTC
 - Edit Time: 2026-12-28 09:40 UTC
@@ -353,7 +384,7 @@ Rules for ALL agents when editing this file:
   (-2.58, -1.10) and sleeping spot 1 centers on the widened bed pillow
   (-4.41, -3.46).
 
-[EDIT 14]
+[EDIT 16]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:10 UTC
 - Edit Time: 2026-12-28 09:20 UTC
@@ -367,7 +398,7 @@ Rules for ALL agents when editing this file:
   face, red neck ribbon with bow tails, and pleated cloth skirt in the
   upper-left bay window at (-2.26, BAY_Y1, -4.64), gently swaying in animate().
 
-[EDIT 15]
+[EDIT 17]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:00 UTC
 - Edit Time: 2026-12-28 09:10 UTC
@@ -385,7 +416,7 @@ Rules for ALL agents when editing this file:
   electric guitar; resized and relocated the smart thermostat (thScr) to
   (-3.30, 1.88, -3.97) with zero overlap.
 
-[EDIT 16]
+[EDIT 18]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:32 UTC
 - Edit Time: 2026-12-28 09:00 UTC
@@ -395,7 +426,7 @@ Rules for ALL agents when editing this file:
   starry sky band above the skyline, and increased moon/halo sprite scales for
   clear visibility through the bay window.
 
-[EDIT 17]
+[EDIT 19]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:21 UTC
 - Edit Time: 2026-12-28 08:32 UTC
@@ -414,7 +445,7 @@ Rules for ALL agents when editing this file:
   saucers/pebbles, tiered succulent rosettes, trailing pothos vines, and
   multi-tuft feathery pampas plumes.
 
-[EDIT 18]
+[EDIT 20]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:10 UTC
 - Edit Time: 2026-12-28 08:21 UTC
@@ -431,7 +462,7 @@ Rules for ALL agents when editing this file:
   rotation.y = -1.02 and updated its PC uplink cable; wired deskDrawer into
   isHitInInteractRange(), triggerInteract(), startRun(), and animate().
 
-[EDIT 19]
+[EDIT 21]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:58 UTC
 - Edit Time: 2026-12-28 08:10 UTC
@@ -444,7 +475,7 @@ Rules for ALL agents when editing this file:
   (2.34, ..., -2.62) and spareControllerG to (2.26, DESK_Y + 0.075, -2.20) so
   the docked controllers no longer overlap.
 
-[EDIT 20]
+[EDIT 22]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:45 UTC
 - Edit Time: 2026-12-28 07:58 UTC
@@ -460,7 +491,7 @@ Rules for ALL agents when editing this file:
   updated phoneG initial placement, startRun() reset, freezeStatic list, and
   animate() resting/ring-vibration/on-ear orientation logic.
 
-[EDIT 21]
+[EDIT 23]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:45 UTC
@@ -470,7 +501,7 @@ Rules for ALL agents when editing this file:
   10-entry log seeded with the last 10 verified edits; updated AGENTS.md.
   No game code modified beyond the audited upload below.
 
-[EDIT 22]
+[EDIT 24]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:40 UTC (timestamp inferred; entry replaced old log)
@@ -485,7 +516,7 @@ Rules for ALL agents when editing this file:
   (bathLight, castShadow=false); updated resolveCol(), isHitInInteractRange(),
   triggerInteract(), startRun(), freezeStatic, and animate().
 
-[EDIT 23]
+[EDIT 25]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:38 UTC
 - Edit Time: 2026-12-28 06:48 UTC
@@ -497,7 +528,7 @@ Rules for ALL agents when editing this file:
   on vase mini tree, books/game cases/console/clock, headset/trophy/cans,
   bottle/hoodie, hamper handles, leaning mirror, and corduroy beanbag.
 
-[EDIT 24]
+[EDIT 26]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 05:53 UTC
 - Edit Time: 2026-12-28 06:02 UTC
@@ -506,21 +537,21 @@ Rules for ALL agents when editing this file:
 - What Changed: Replaced populateClosetBottomDrawer() to remove t-shirts and
   build sculpted ExtrudeGeometry underwear and socks with shared geometries.
 
-[EDIT 25]
+[EDIT 27]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:53 UTC
 - Edit Time: 2026-12-28 04:57 UTC
 - User Request: Add PART 3 handoff log to 3d_mobile.html header comment.
 - What Changed: Top HTML comment block in 3d_mobile.html only.
 
-[EDIT 26]
+[EDIT 28]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:40 UTC
 - Edit Time: 2026-12-28 04:53 UTC
 - User Request: Embed AGENTS.md rules & repo-only workflow in 3d_mobile.html.
 - What Changed: Added PART 1 & PART 2 top HTML comment in 3d_mobile.html.
 
-[EDIT 27]
+[EDIT 29]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 14:26 UTC
 - Edit Time: 2026-12-28 04:40 UTC
@@ -530,7 +561,7 @@ Rules for ALL agents when editing this file:
   fallback; syncStoreObjectsTo3d bayKey; anisotropy=1 on live CanvasTextures;
   _mergeStaticMeshesByMaterial hidden-node & matKey guards; Neon v1+v2 opts.
 
-[EDIT 28]
+[EDIT 30]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:44 UTC
 - Edit Time: 2026-12-27 14:26 UTC
@@ -539,7 +570,7 @@ Rules for ALL agents when editing this file:
 - What Changed: animateCurtain sweep/billow, curtainState left/right toggles,
   triggerWeather windowState.isRightHalfOpen fix, outsideLightPass dimming.
 
-[EDIT 29]
+[EDIT 31]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:16 UTC
 - Edit Time: 2026-12-27 13:44 UTC
@@ -547,7 +578,7 @@ Rules for ALL agents when editing this file:
   vaporizing splash.
 - What Changed: getWetFromRain resets, catWaterG sprites, drawMonitorCartoonDroplets.
 
-[EDIT 30]
+[EDIT 32]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 12:49 UTC
 - Edit Time: 2026-12-27 13:16 UTC
@@ -3155,6 +3186,8 @@ Rules for ALL agents when editing this file:
         <button class="devb" id="devFishSplashCat">🐠 Fish Splash Cat</button>
         <button class="devb" id="devFishSplashPlayer">💦 Fish Jet-Wash Me</button>
         <button class="devb" id="devFishBreakTank">💥 Fish Break Tank</button>
+        <button class="devb" id="devCatAquarium">🐱 Cat → Aquarium</button>
+        <button class="devb" id="devCatPotty">💩 Cat → Potty</button>
       </div>
       <div class="dev-sec">Lil Sister & Events</div>
       <div class="card-btns">
@@ -20305,6 +20338,11 @@ class OrangeCat {
     this.talkBubble = '';
     this.talkTimer = 0;
     this.casingBoops = 0; // Requires 5 boops on casing
+    this.aqTimer = 0;
+    this.nemoBoops = 0; // Requires 3 boops to release Nemo
+    this.pottyTimer = 0;
+    this.pottyMeowTimer = 0;
+    this.pottyScratchSfx = 0;
     this.bellyBurned = false;
     this.burnStage = 0;   // 0: normal ginger, 1: toasted brown, 2: complete dark charcoal
     this.burnLevel = 0.0; // smooth 0..1 visual burn factor
@@ -20364,6 +20402,11 @@ class OrangeCat {
     this.talkBubble = '';
     this.talkTimer = 0;
     this.casingBoops = 0;
+    this.aqTimer = 0;
+    this.nemoBoops = 0;
+    this.pottyTimer = 0;
+    this.pottyMeowTimer = 0;
+    this.pottyScratchSfx = 0;
     this.bellyBurned = false;
     this.burnStage = 0;
     this.burnLevel = 0.0;
@@ -20754,6 +20797,109 @@ class OrangeCat {
         this.angle = 0;
         this.talkBubble = '';
         this.facing = (this.spotIndex === 2) ? -1 : 1;
+        if (
+          this.spotIndex === 2 &&
+          !this.isPanic &&
+          !this.isWet &&
+          !this.isWindowMiserable() &&
+          typeof window !== 'undefined' &&
+          window.miniAquariumState &&
+          !window.miniAquariumState.shattered &&
+          window.miniAquariumState.nemoLoc === 'TANK' &&
+          Math.random() < 0.5
+        ) {
+          this.state = 'AQ_CURIOUS';
+          this.aqTimer = 2.6 + Math.random() * 1.4;
+          this.talkBubble = 'Ooh... fishies? 👀🐠';
+          this.talkTimer = 3.0;
+        }
+      }
+    });
+  }
+
+  // Route to bay window when Mochi needs to go poop/pee
+  goToWindowPotty() {
+    const prevSpot = this.spotIndex;
+    this.spotIndex = 2;
+    this.routeSpec = { gen: 'goToWindowPotty', args: [] };
+    const lane = NAV.laneY;
+    const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+    const dest = this.getSpotCoords(2);
+    const wps = [];
+    const tol = Math.max(4, Math.round(8 * LAYOUT.s));
+    const bedRightX = POS.bed ? POS.bed.x + POS.bed.w : (NAV.bedSide ? NAV.bedSide.x - 10 : 280);
+    const deskEdgeX = POS.catStareDesk ? POS.catStareDesk.x : (POS.desk ? POS.desk.x + 55 : 420);
+    const alreadyOnWin = Math.hypot(this.x - dest.x, this.y - dest.y) < 42;
+    const onBedZone = !alreadyOnWin && (prevSpot === 1 || (this.y < lane - tol && this.x <= bedRightX + tol));
+    const onDeskZone = !alreadyOnWin && !onBedZone && this.y < lane - tol && this.x >= (POS.desk ? POS.desk.x - tol : deskEdgeX - tol);
+    if (!alreadyOnWin) {
+      if (onBedZone && NAV.bedSide) {
+        // Jump cleanly off the bed onto the floor beside it (just like returnToSleep/goToKeyboard!)
+        wps.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
+      } else if (onDeskZone) {
+        wps.push({ x: deskEdgeX, y: lane, isJump: true, speed: 190 });
+      } else if (this.y > lane + tol && NAV.bedClear && NAV.bedSide) {
+        this.pushWalk(wps, NAV.bedClear.x, NAV.bedClear.y, 145);
+        this.pushWalk(wps, NAV.bedSide.x, lane, 145);
+      } else if (this.y < lane - tol) {
+        wps.push({ x: this.x, y: lane, isJump: true, speed: 185 });
+      }
+      const floorWinX = winApproach ? winApproach.x : dest.x;
+      const floorWinY = winApproach ? winApproach.y : lane;
+      this.pushWalk(wps, floorWinX, lane, 150);
+      if (winApproach) this.pushWalk(wps, floorWinX, floorWinY, 150);
+      wps.push({ x: dest.x, y: dest.y, isJump: true, speed: 205 });
+    } else {
+      wps.push({ x: dest.x, y: dest.y, isJump: false, speed: 150 });
+    }
+    this.startPath(wps, 'POTTY_MEOW', {
+      onComplete: () => {
+        const winIsOpen = (typeof window !== 'undefined' && window.game && window.game.winOpen) ||
+          (typeof windowState !== 'undefined' && windowState.openProgress > 0.35);
+        if (winIsOpen) {
+          this.state = 'POTTY_OUTSIDE';
+          this.pottyTimer = 13.0;
+          this.pottyOutElapsed = 0;
+          this.talkBubble = 'Brb! 🐾🌳';
+          this.talkTimer = 2.0;
+          if (typeof window !== 'undefined' && typeof window.toast === 'function') {
+            window.toast('🐱 Mochi hopped out the open window for a quick potty break!', 'neutral');
+          }
+        } else {
+          this.state = 'POTTY_MEOW';
+          this.pottyTimer = 15.0;
+          this.pottyMeowTimer = 0.15;
+          this.talkBubble = 'MEOW! Let me out! 🪟😿';
+          this.talkTimer = 3.5;
+          if (typeof window !== 'undefined' && typeof window.toast === 'function') {
+            window.toast('😿 Mochi needs to go outside! Open the bay window!', 'warn');
+          }
+        }
+      }
+    });
+  }
+
+  // Route from closed window to the bed corner to poop
+  goToBedPoop() {
+    this.spotIndex = 1;
+    this.routeSpec = { gen: 'goToBedPoop', args: [] };
+    const lane = NAV.laneY;
+    const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+    const bedCorner = (typeof window !== 'undefined' && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+      ? window.bridge3d.worldToRoom(-3.55, -1.42)
+      : this.getSpotCoords(1);
+    const wps = [];
+    if (winApproach) {
+      wps.push({ x: winApproach.x, y: winApproach.y, isJump: true, speed: 200 });
+      this.pushWalk(wps, winApproach.x, lane, 155);
+    }
+    if (NAV.bedSide) this.pushWalk(wps, NAV.bedSide.x, lane, 155);
+    wps.push({ x: bedCorner.x, y: bedCorner.y, isJump: true, speed: 195 });
+    this.startPath(wps, 'POTTY_POOPING', {
+      onComplete: () => {
+        this.pottyTimer = 2.2;
+        this.talkBubble = '*squat...* 💩';
+        this.talkTimer = 2.4;
       }
     });
   }
@@ -20865,6 +21011,7 @@ class OrangeCat {
     if (this.isPanic || this.state === 'PATHING') return false;
     return this.state === 'STARING' || this.state === 'ON_KEYBOARD' ||
       this.state === 'ON_CASING' || this.state === 'PLAYING_MULTIPLUG' ||
+      this.state === 'AQ_CURIOUS' || this.state === 'AQ_FISHING' || this.state === 'AQ_HAS_NEMO' ||
       (this.state === 'SLEEPING' && this.spotIndex === 2);
   }
 
@@ -20888,8 +21035,8 @@ class OrangeCat {
 
     // Resting states sit on a fixed anchor: snap onto the resized furniture.
     let anchor = null;
-    if (this.state === 'SLEEPING') {
-      anchor = this.getSpotCoords(this.spotIndex);
+    if (this.state === 'SLEEPING' || this.state === 'AQ_CURIOUS' || this.state === 'AQ_FISHING' || this.state === 'AQ_HAS_NEMO' || this.state === 'POTTY_MEOW' || this.state === 'POTTY_SCRATCH') {
+      anchor = this.getSpotCoords(this.state === 'SLEEPING' ? this.spotIndex : 2);
     } else if (this.state === 'STARING' || this.state === 'SHAKING') {
       anchor = POS.catStareDesk;
     } else if (this.state === 'ON_KEYBOARD' && POS.keyboard) {
@@ -20914,6 +21061,49 @@ class OrangeCat {
 
   // Shoo the cat (from player proximity E / SPACE or mouse click)
   shoo(source = 'player') {
+    if (this.state === 'AQ_HAS_NEMO') {
+      this.nemoBoops = (this.nemoBoops || 0) + 1;
+      this.wobbleTimer = 0.55;
+      if (typeof sfx !== 'undefined') sfx.catMeow();
+      if (this.nemoBoops < 3) {
+        this.talkBubble = `*boop!* (${this.nemoBoops}/3) 🐠`;
+        this.talkTimer = 1.6;
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: "Cat",
+            text: `Booped Mochi (${this.nemoBoops}/3)! Needs ${3 - this.nemoBoops} more boop${3 - this.nemoBoops === 1 ? '' : 's'} to let go of Nemo!`,
+            color: "#f59e0b"
+          });
+        }
+        return true;
+      } else {
+        this.nemoBoops = 0;
+        this.talkBubble = 'Mrow! 😿';
+        this.talkTimer = 2.0;
+        if (typeof window !== 'undefined' && typeof window.releaseNemoFromCat === 'function') {
+          window.releaseNemoFromCat();
+        }
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: "Cat",
+            text: "Booped 3 times! Mochi let go of Nemo — put Nemo back in the aquarium!",
+            color: "#34d399"
+          });
+        }
+        this.returnToSleep(Math.random() < 0.5 ? 0 : 1, 1.35, 22.0);
+        return true;
+      }
+    }
+
+    if (this.state === 'AQ_CURIOUS' || this.state === 'AQ_FISHING') {
+      if (typeof sfx !== 'undefined') sfx.catMeow();
+      this.talkBubble = 'Mrow! 🐾';
+      this.talkTimer = 1.6;
+      this.wobbleTimer = 0.55;
+      this.returnToSleep(Math.random() < 0.5 ? 0 : 1, 1.3, 20.0);
+      return true;
+    }
+
     if (this.state === 'SLEEPING' && this.spotIndex === 2) {
       if (typeof sfx !== 'undefined') sfx.catMeow();
       this.talkBubble = 'Mrow! 🐾';
@@ -21374,7 +21564,141 @@ class OrangeCat {
       }
     }
 
+    // Cat potty schedule: every 8 min (480s), 80% chance Mochi needs to go poop/pee
+    if (window.catPottyState) {
+      const ps = window.catPottyState;
+      const inPottyFlow = this.state === 'POTTY_MEOW' || this.state === 'POTTY_SCRATCH' ||
+        this.state === 'POTTY_OUTSIDE' || this.state === 'POTTY_POOPING';
+      if (!ps.needsPotty && !ps.bedPoopActive && !inPottyFlow) {
+        ps.timer += dt;
+        if (ps.timer >= (ps.interval || 480)) {
+          ps.timer = 0;
+          if (Math.random() < 0.8) {
+            ps.needsPotty = true;
+          }
+        }
+      }
+      if (ps.needsPotty && !this.isPanic && (this.state === 'SLEEPING' || this.state === 'AQ_CURIOUS')) {
+        this.goToWindowPotty();
+      }
+    }
+
     switch (this.state) {
+      case 'POTTY_MEOW': {
+        const winIsOpen = (typeof window !== 'undefined' && window.game && window.game.winOpen) ||
+          (typeof windowState !== 'undefined' && windowState.openProgress > 0.35);
+        if (winIsOpen) {
+          this.state = 'POTTY_OUTSIDE';
+          this.pottyTimer = 13.0;
+          this.pottyOutElapsed = 0;
+          this.talkBubble = 'Thanks! 🐾🌳';
+          this.talkTimer = 2.0;
+          if (typeof window !== 'undefined' && typeof window.toast === 'function') {
+            window.toast('🐱 Mochi hopped out the window for a potty break!', 'bonus');
+          }
+          break;
+        }
+        this.pottyTimer = (this.pottyTimer || 0) - dt;
+        this.pottyMeowTimer = (this.pottyMeowTimer || 0) - dt;
+        if (this.pottyMeowTimer <= 0) {
+          this.pottyMeowTimer = 3.2;
+          if (typeof sfx !== 'undefined') (sfx.catLoudMeow ? sfx.catLoudMeow() : sfx.catMeow());
+          this.talkBubble = 'MEOW! Open window! 🪟😿';
+          this.talkTimer = 2.8;
+        }
+        if (this.pottyTimer <= 0) {
+          this.state = 'POTTY_SCRATCH';
+          this.pottyTimer = 30.0;
+          this.pottyScratchSfx = 0.2;
+          this.talkBubble = '*SCRATCH SCRATCH* 🪟😾';
+          this.talkTimer = 3.5;
+          if (typeof window !== 'undefined' && typeof window.toast === 'function') {
+            window.toast('😾 Mochi is scratching the closed bay window! Open it within 30s!', 'warn');
+          }
+        }
+        break;
+      }
+
+      case 'POTTY_SCRATCH': {
+        const winIsOpen = (typeof window !== 'undefined' && window.game && window.game.winOpen) ||
+          (typeof windowState !== 'undefined' && windowState.openProgress > 0.35);
+        if (winIsOpen) {
+          this.state = 'POTTY_OUTSIDE';
+          this.pottyTimer = 13.0;
+          this.pottyOutElapsed = 0;
+          this.talkBubble = 'Finally! 🐾🌳';
+          this.talkTimer = 2.0;
+          if (typeof window !== 'undefined' && typeof window.toast === 'function') {
+            window.toast('🐱 Opened the window just in time — Mochi hopped outside!', 'bonus');
+          }
+          break;
+        }
+        this.pottyTimer = (this.pottyTimer || 0) - dt;
+        this.pottyScratchSfx = (this.pottyScratchSfx || 0) - dt;
+        if (window.catPottyState) {
+          window.catPottyState.scratchMarkAlpha = Math.min(1.0, (window.catPottyState.scratchMarkAlpha || 0) + dt * 0.26);
+        }
+        if (this.pottyScratchSfx <= 0) {
+          this.pottyScratchSfx = 0.55;
+          if (typeof sfx !== 'undefined' && sfx.playBeep) {
+            sfx.playBeep(760 + Math.random() * 260, 'sawtooth', 0.04, 0.045);
+          }
+          if (this.talkTimer <= 0) {
+            this.talkBubble = '*SCRATCH* 🪟😾';
+            this.talkTimer = 2.2;
+          }
+        }
+        if (this.pottyTimer <= 0) {
+          if (window.catPottyState) window.catPottyState.needsPotty = false;
+          this.goToBedPoop();
+        }
+        break;
+      }
+
+      case 'POTTY_OUTSIDE': {
+        this.pottyOutElapsed = (this.pottyOutElapsed || 0) + dt;
+        this.pottyTimer = (this.pottyTimer || 0) - dt;
+        if (this.pottyOutElapsed >= 3.8 && this.pottyOutElapsed < 6.4 && this.talkTimer <= 0) {
+          this.talkBubble = '*poop...* 🌿';
+          this.talkTimer = 2.4;
+        } else if (this.pottyOutElapsed >= 6.4 && this.pottyOutElapsed < 8.8 && this.talkTimer <= 0) {
+          this.talkBubble = '*cover cover* 🐾';
+          this.talkTimer = 2.2;
+        }
+        if (this.pottyTimer <= 0) {
+          if (window.catPottyState) {
+            window.catPottyState.needsPotty = false;
+            window.catPottyState.timer = 0;
+          }
+          const winSpot = this.getSpotCoords(2);
+          this.spotIndex = 2;
+          this.x = winSpot.x;
+          this.y = winSpot.y;
+          this.state = 'SLEEPING';
+          this.napTimer = 22.0;
+          this.talkBubble = 'All better! 😺';
+          this.talkTimer = 2.5;
+        }
+        break;
+      }
+
+      case 'POTTY_POOPING': {
+        this.pottyTimer = (this.pottyTimer || 0) - dt;
+        if (this.pottyTimer <= 0) {
+          if (window.catPottyState) {
+            window.catPottyState.needsPotty = false;
+            window.catPottyState.bedPoopActive = true;
+            window.catPottyState.timer = 0;
+          }
+          if (typeof window !== 'undefined' && typeof window.onCatBedPoop === 'function') {
+            window.onCatBedPoop();
+          }
+          this.talkBubble = 'Oops... 😼';
+          this.talkTimer = 2.2;
+          this.returnToSleep(0, 1.2, 24.0);
+        }
+        break;
+      }
       case 'EATING': {
         this.eatAnimTimer = (this.eatAnimTimer || 0) - dt;
         if (!this.eatMunchDone && this.eatAnimTimer <= 2.6) {
@@ -21419,6 +21743,71 @@ class OrangeCat {
             if (typeof sfx !== 'undefined' && sfx.catLoudMeow) sfx.catLoudMeow();
             this.talkBubble = (!foodReady && !waterReady) ? 'MEOW!! 🍽️💧' : (!foodReady ? 'MEOW!! 🍽️' : 'MEOW!! 💧');
             this.talkTimer = 3.5;
+          }
+        }
+        break;
+      }
+
+      case 'AQ_CURIOUS': {
+        this.aqTimer = (this.aqTimer || 0) - dt;
+        const aqSt = (typeof window !== 'undefined') ? window.miniAquariumState : null;
+        if (this.isPanic || !aqSt || aqSt.shattered || aqSt.nemoLoc !== 'TANK') {
+          this.state = 'SLEEPING';
+          this.napTimer = 18.0;
+          break;
+        }
+        if (this.aqTimer <= 0) {
+          // 80% chance to look over the top of the aquarium and dip a front paw while standing on back paws
+          if (Math.random() < 0.8) {
+            this.state = 'AQ_FISHING';
+            this.aqTimer = 4.2 + Math.random() * 1.8;
+            this.talkBubble = '*dip dip* 🐾🐠';
+            this.talkTimer = 3.2;
+          } else {
+            this.state = 'SLEEPING';
+            this.napTimer = 18.0 + Math.random() * 8.0;
+            this.talkBubble = '';
+          }
+        }
+        break;
+      }
+
+      case 'AQ_FISHING': {
+        this.aqTimer = (this.aqTimer || 0) - dt;
+        const aqSt = (typeof window !== 'undefined') ? window.miniAquariumState : null;
+        if (this.isPanic || !aqSt || aqSt.shattered || aqSt.nemoLoc !== 'TANK') {
+          this.state = 'SLEEPING';
+          this.napTimer = 18.0;
+          break;
+        }
+        if (this.aqTimer <= 0) {
+          // 50% chance to catch Nemo in its mouth and sit happily at the bay area
+          if (Math.random() < 0.5) {
+            this.state = 'AQ_HAS_NEMO';
+            this.nemoBoops = 0;
+            this.talkBubble = 'Mrrp! 😋🐠';
+            this.talkTimer = 4.0;
+            if (typeof window !== 'undefined' && typeof window.catGrabNemo === 'function') {
+              window.catGrabNemo();
+            }
+          } else {
+            this.state = 'SLEEPING';
+            this.napTimer = 18.0 + Math.random() * 8.0;
+            this.talkBubble = 'Hmph... 🐾';
+            this.talkTimer = 2.0;
+          }
+        }
+        break;
+      }
+
+      case 'AQ_HAS_NEMO': {
+        this.purrTimer = (this.purrTimer || 0) - dt;
+        if (this.purrTimer <= 0) {
+          this.purrTimer = 5.5 + Math.random() * 3.0;
+          if (typeof sfx !== 'undefined' && sfx.catPurr) sfx.catPurr();
+          if (this.talkTimer <= 0) {
+            this.talkBubble = 'Mrrp~ 😋🐠';
+            this.talkTimer = 2.8;
           }
         }
         break;
@@ -32925,6 +33314,34 @@ addBox(0.032, 1.50, 0.04, winFm, -0.44, 0, 0, rPane, false, false);
 addBox(0.032, 1.50, 0.04, winFm,  0.44, 0, 0, rPane, false, false);
 addBox(0.88, 0.026, 0.035, winFm, 0, 0.34, 0, rPane, false, false);
 addBox(0.022, 0.11, 0.035, winFm, 0.39, -0.05, 0.03, rPane, false, false);
+// Temporary visible claw scratch marks on the right sliding window pane (fades out after scratching stops)
+const winScratchMat = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.lineCap = 'round';
+  const streaks = [
+    [68, 36, 48, 210, 5.5], [102, 28, 86, 224, 6.5],
+    [138, 34, 126, 226, 6.0], [174, 46, 166, 212, 5.0],
+    [82, 58, 152, 198, 3.8], [148, 52, 92, 194, 3.6]
+  ];
+  streaks.forEach(([x1, y1, x2, y2, lw]) => {
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+    ctx.lineWidth = lw + 3;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) * 0.5 + 8, (y1 + y2) * 0.5, x2, y2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.lineWidth = lw * 0.65;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) * 0.5 + 8, (y1 + y2) * 0.5, x2, y2); ctx.stroke();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+})();
+const winScratchMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.56), winScratchMat);
+winScratchMesh.position.set(-0.02, -0.34, 0.026);
+winScratchMesh.visible = false;
+winScratchMesh.renderOrder = 5;
+rPane.add(winScratchMesh);
 winGroup.add(rPane);
 
 scene.add(winGroup);
@@ -33300,8 +33717,11 @@ const miniAquariumState = {
   shattered: false, shatterFloodProg: 0, shatterDrainProg: 0, shatterGameOverFired: false,
   waterVol: null, frontGlass: null, glassWaveMesh: null, crackMesh: null,
   glassShards: [], shatterSplashDrops: [],
-  teaseRipple: null, hoseSegs: [], hoseOutlines: [], hoseHighlights: [], hoseDrops: []
+  teaseRipple: null, hoseSegs: [], hoseOutlines: [], hoseHighlights: [], hoseDrops: [],
+  nemoLoc: 'TANK', mouthNemo: null, heldNemo: null,
+  nemoMissingTimer: 0, nemoThudDelay: 0, nemoCrackWarned: false, nemoCrackSevereWarned: false, shatterCause: 'HUNGRY'
 };
+window.miniAquariumState = miniAquariumState;
 {
   const AQ_W = 0.56, AQ_H = 0.34, AQ_D = 0.28;
   const WATER_Y0 = 0.044, WATER_Y1 = 0.292;
@@ -33513,16 +33933,26 @@ const miniAquariumState = {
   // Hinged arched barrel lid pivoting cleanly at back-top rim (z = -0.022, y = 0.034)
   const chestLidPivot = new THREE.Group();
   chestLidPivot.position.set(0, 0.034, -0.022);
-  // Curved wooden half-cylinder barrel dome (radius 0.0225, length 0.068 along X)
-  const lidDomeGeo = new THREE.CylinderGeometry(0.0225, 0.0225, 0.068, 12, 1, false, 0, Math.PI);
+  // Curved wooden half-cylinder barrel dome (radius 0.0225, length 0.068 along X) + solid dark-wood interior liner
+  const aqChestInnerMat = new THREE.MeshStandardMaterial({ color: '#3b1d0b', roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide });
+  const lidDomeGeo = new THREE.CylinderGeometry(0.0225, 0.0225, 0.068, 12, 1, true, 0, Math.PI);
   const lidDome = new THREE.Mesh(lidDomeGeo, aqChestWoodMat);
   lidDome.rotation.z = Math.PI / 2;
   lidDome.position.set(0, 0, 0.022);
   chestLidPivot.add(lidDome);
-  // Curved wooden end-caps (half-circles closing left & right ends of dome)
+  // Solid underside dome liner + flat bottom lid plate so the open lid is never hollow/see-through
+  const lidInnerDome = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0212, 0.0212, 0.066, 12, 1, true, 0, Math.PI),
+    aqChestInnerMat
+  );
+  lidInnerDome.rotation.z = Math.PI / 2;
+  lidInnerDome.position.set(0, 0, 0.022);
+  chestLidPivot.add(lidInnerDome);
+  addBox(0.068, 0.004, 0.045, aqChestInnerMat, 0, 0.002, 0.022, chestLidPivot, false, false);
+  // Double-sided curved wooden end-caps closing left & right ends of dome from both inside and outside
   const lidCapGeo = new THREE.CircleGeometry(0.0225, 12, 0, Math.PI);
   [-0.034, 0.034].forEach(ex => {
-    const cap = new THREE.Mesh(lidCapGeo, aqChestDarkWoodMat);
+    const cap = new THREE.Mesh(lidCapGeo, aqChestInnerMat);
     cap.rotation.y = ex > 0 ? Math.PI / 2 : -Math.PI / 2;
     cap.position.set(ex, 0, 0.022);
     chestLidPivot.add(cap);
@@ -33822,6 +34252,18 @@ const miniAquariumState = {
   const f3 = makeFish('#fb923c', '#ea580c', '#ffffff', '#fdba74', 0.72, true);
   miniAquariumState.fish.push(initFishAgent(f3, 'nemo', -0.02, 0.14, 0.04, 0.066, 7.6, 0.34, 0.42));
 
+  // Pre-allocated Nemo meshes for cat's mouth and player's hand (zero per-frame allocations)
+  const mouthNemo = makeFish('#fb923c', '#ea580c', '#ffffff', '#fdba74', 0.96, true);
+  miniAquariumG.remove(mouthNemo.group);
+  mouthNemo.group.visible = false;
+  miniAquariumState.mouthNemo = mouthNemo;
+
+  const heldNemo = makeFish('#fb923c', '#ea580c', '#ffffff', '#fdba74', 1.38, true);
+  miniAquariumG.remove(heldNemo.group);
+  heldNemo.group.visible = false;
+  scene.add(heldNemo.group);
+  miniAquariumState.heldNemo = heldNemo;
+
   // 12 Continuous Rising Cartoony Airstone Bubbles (back-left)
   const bubbleMat = new THREE.SpriteMaterial({
     map: makeCartoonBubbleTex(), transparent: true, opacity: 0.92, depthWrite: false
@@ -33908,6 +34350,9 @@ const miniAquariumState = {
   aqHitbox.position.set(0, AQ_H * 0.5, 0);
   miniAquariumG.add(aqHitbox);
   tagObj(aqHitbox, 'miniAquarium', () => {
+    if (miniAquariumState.nemoLoc === 'HELD') {
+      return 'E / Click: Put Nemo Back in the Water! 🐠';
+    }
     if (miniAquariumState.feedLoc === 'HELD') {
       if (!miniAquariumState.hungry && miniAquariumState.hungerTimer < 60) {
         return 'E / Click: Fish Already Full (Wait a bit)';
@@ -34557,6 +35002,152 @@ tagObj(catWaterMatSlot, 'catWaterSlot', () => catCareState.waterBowlLoc === 'HEL
   : '');
 
 // Unique Boyish Front-Left Wall Decor Above Bed (acoustic walnut slats, topographic art, skateboard deck, electric guitar)
+// Cat Potty State & Bed Corner Poop (with animated rising stink fumes)
+const catPottyState = {
+  timer: 0,
+  interval: 480,
+  needsPotty: false,
+  scratchMarkAlpha: 0,
+  bedPoopActive: false,
+  tissueLoc: 'NONE', // 'NONE' | 'CLEAN_TISSUE' | 'POOP_TISSUE'
+  poopInToilet: false
+};
+window.catPottyState = catPottyState;
+
+const bedPoopG = new THREE.Group();
+bedPoopG.position.set(-3.55, 0.482, -1.42);
+const poopMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.78, metalness: 0.02 });
+const poopDarkMat = new THREE.MeshStandardMaterial({ color: '#462a16', roughness: 0.84, metalness: 0.02 });
+const poopTier1 = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.020, 10, 18), poopMat);
+poopTier1.rotation.x = Math.PI * 0.5;
+poopTier1.position.y = 0.018;
+bedPoopG.add(poopTier1);
+const poopTier2 = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.016, 10, 16), poopDarkMat);
+poopTier2.rotation.x = Math.PI * 0.5;
+poopTier2.position.y = 0.040;
+bedPoopG.add(poopTier2);
+const poopTier3 = new THREE.Mesh(new THREE.SphereGeometry(0.020, 12, 10), poopMat);
+poopTier3.scale.set(1.0, 1.2, 1.0);
+poopTier3.position.y = 0.060;
+bedPoopG.add(poopTier3);
+const poopTip = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.022, 10), poopMat);
+poopTip.position.set(0.004, 0.080, 0);
+poopTip.rotation.z = -0.35;
+bedPoopG.add(poopTip);
+
+// Pooled rising cartoony stink fumes
+const bedPoopStinkTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 28);
+  g.addColorStop(0, 'rgba(132, 204, 22, 0.72)');
+  g.addColorStop(0.55, 'rgba(101, 163, 13, 0.42)');
+  g.addColorStop(1, 'rgba(101, 163, 13, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(190, 242, 100, 0.75)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(26, 46); ctx.bezierCurveTo(18, 36, 42, 26, 30, 14);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+const bedPoopStinkPuffs = [];
+for (let si = 0; si < 6; si++) {
+  const mat = new THREE.SpriteMaterial({ map: bedPoopStinkTex, transparent: true, opacity: 0.75, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(0.14, 0.14, 1);
+  sp.renderOrder = 4;
+  bedPoopG.add(sp);
+  bedPoopStinkPuffs.push({ sp, mat, phase: si / 6, ang: si * 1.15 });
+}
+const bedPoopHitbox = new THREE.Mesh(
+  new THREE.BoxGeometry(0.28, 0.24, 0.28),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+bedPoopHitbox.position.y = 0.10;
+bedPoopG.add(bedPoopHitbox);
+bedPoopG.visible = false;
+tagObj(bedPoopHitbox, 'bedPoop', () => catPottyState.tissueLoc === 'CLEAN_TISSUE'
+  ? 'E / Click: Clean Poop with Tissue 🧻'
+  : '💩 Cat Poop (-1 Sanity/s) — Grab Tissue from Bathroom!');
+scene.add(bedPoopG);
+
+// Held tissue in first-person hand: natural draped tissue sheet when clean, crumpled/folded wad when carrying poop
+const heldTissueG = new THREE.Group();
+const heldTissueCleanMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.92, side: THREE.DoubleSide });
+const heldTissueDirtyMat = new THREE.MeshStandardMaterial({ color: '#d6c3a5', roughness: 0.94 });
+// Natural softly draped & slightly pinched tissue sheet (organic cloth curve, not rigid flat plane)
+const heldTissueSheetG = new THREE.Group();
+const tpDrapeGeo = new THREE.PlaneGeometry(0.135, 0.175, 10, 12);
+const tpPos = tpDrapeGeo.attributes.position;
+for (let vi = 0; vi < tpPos.count; vi++) {
+  const px = tpPos.getX(vi);
+  const py = tpPos.getY(vi);
+  // Pinch slightly at the top where fingers grip it, flare & drape softly below
+  const topPinch = Math.max(0, (py + 0.0875) / 0.175); // 0 at bottom, 1 at top
+  const pinchScale = 0.52 + (1 - topPinch) * 0.56;
+  const nx = px * pinchScale;
+  // Soft cloth ripples + natural S-drape curl
+  const waveZ = Math.sin(px * 38) * 0.014 * (0.4 + 0.6 * (1 - topPinch))
+    + Math.cos(py * 22) * 0.012
+    + (1 - topPinch) * (1 - topPinch) * 0.024;
+  tpPos.setXYZ(vi, nx, py, waveZ);
+}
+tpDrapeGeo.computeVertexNormals();
+const tpDrapeMesh = new THREE.Mesh(tpDrapeGeo, heldTissueCleanMat);
+tpDrapeMesh.rotation.set(0.18, -0.22, 0.10);
+heldTissueSheetG.add(tpDrapeMesh);
+// Second slightly offset soft layer behind it for plush tissue thickness
+const tpDrapeBack = new THREE.Mesh(tpDrapeGeo, heldTissueCleanMat);
+tpDrapeBack.position.set(-0.008, -0.006, -0.012);
+tpDrapeBack.rotation.set(0.24, -0.10, -0.06);
+heldTissueSheetG.add(tpDrapeBack);
+heldTissueG.add(heldTissueSheetG);
+// Folded/crumpled tissue wad when carrying poop (matches how it looks after thrown in the toilet!)
+const heldTissueFoldedG = new THREE.Group();
+const heldTissueMain = new THREE.Mesh(new THREE.DodecahedronGeometry(0.048, 1), heldTissueDirtyMat);
+heldTissueMain.scale.set(1.15, 0.85, 1.05);
+heldTissueFoldedG.add(heldTissueMain);
+const heldTissueFold = new THREE.Mesh(new THREE.DodecahedronGeometry(0.036, 1), heldTissueDirtyMat);
+heldTissueFold.position.set(0.025, 0.014, -0.015);
+heldTissueFoldedG.add(heldTissueFold);
+const heldTissuePoopSpot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), poopMat);
+heldTissuePoopSpot.position.set(0, 0.012, 0.018);
+heldTissueFoldedG.add(heldTissuePoopSpot);
+heldTissueFoldedG.visible = false;
+heldTissueG.add(heldTissueFoldedG);
+heldTissueG.visible = false;
+scene.add(heldTissueG);
+
+// Outside unobstructed bush potty poop (in front of (-1.80, -8.20) bush, clearly visible through window!)
+const yardPottyG = new THREE.Group();
+yardPottyG.position.set(-1.80, 0.0, -7.32);
+const yardPoopMound = new THREE.Group();
+const yp1 = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.025, 8, 14), poopMat);
+yp1.rotation.x = Math.PI * 0.5; yp1.position.y = 0.024;
+yardPoopMound.add(yp1);
+const yp2 = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.020, 8, 12), poopDarkMat);
+yp2.rotation.x = Math.PI * 0.5; yp2.position.y = 0.052;
+yardPoopMound.add(yp2);
+const yp3 = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.038, 8), poopMat);
+yp3.position.y = 0.082;
+yardPoopMound.add(yp3);
+yardPottyG.add(yardPoopMound);
+const yardDirtMat = new THREE.MeshStandardMaterial({ color: '#3b2a1a', roughness: 0.95 });
+const yardDirtPuffs = [];
+for (let di = 0; di < 6; di++) {
+  const dm = new THREE.Mesh(new THREE.SphereGeometry(0.022, 7, 6), yardDirtMat);
+  dm.visible = false;
+  yardPottyG.add(dm);
+  yardDirtPuffs.push({ mesh: dm, phase: di / 6, ang: di * 1.15 });
+}
+yardPottyG.visible = false;
+scene.add(yardPottyG);
+
 const bedWallDecorG = new THREE.Group();
 {
   const bwFeltMat = new THREE.MeshStandardMaterial({ color: '#11151d', roughness: 0.96, metalness: 0.0 });
@@ -35693,43 +36284,124 @@ let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwT
   addBox(0.07, 0.042, 0.56, bBlackMetalMat, BATH_MIN_X + 0.055, 2.12, vanZ, bathG, false, false);
   addBox(0.04, 0.020, 0.52, bathMirrorHaloMat, BATH_MIN_X + 0.075, 2.11, vanZ, bathG, false, false);
 
-  // 8) Sculpted Ceramic Toilet (Back-East wall: x = 3.18, z = 5.06, facing -Z)
+  // 8) Sculpted High Commode (Back-East wall: x = 3.18, z = 5.06, facing -Z)
+  // Openable hinged lid, modeled inner basin + drain + swirling water pool + working flush button
+  window.toiletState = { lidOpen: false, lidProg: 0, flushTimer: 0 };
   const toiletG = new THREE.Group();
   toiletG.position.set(3.18, 0, 5.06);
-  // Pedestal & bowl via LatheGeometry
+  const bPorcelainInnerMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.22, metalness: 0.04, side: THREE.DoubleSide });
+  // Pedestal & hollow ceramic bowl via LatheGeometry
   const bowlPts = [
     new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.13, 0.00),
     new THREE.Vector2(0.11, 0.12), new THREE.Vector2(0.16, 0.24),
     new THREE.Vector2(0.19, 0.39), new THREE.Vector2(0.175, 0.405),
     new THREE.Vector2(0.145, 0.39), new THREE.Vector2(0.11, 0.24),
-    new THREE.Vector2(0.00, 0.21)
+    new THREE.Vector2(0.05, 0.19), new THREE.Vector2(0.00, 0.185)
   ];
-  const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 20), bPorcelainMat);
+  const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 24), bPorcelainInnerMat);
   bowlMesh.scale.set(0.95, 1.0, 1.24);
   bowlMesh.position.set(0, 0, -0.06);
   bowlMesh.castShadow = true; bowlMesh.receiveShadow = true;
   toiletG.add(bowlMesh);
-  // Toilet seat ring & contoured lid
+  // Dark recessed siphon drain opening at bottom of inner bowl
+  const drainHole = new THREE.Mesh(
+    new THREE.CircleGeometry(0.048, 16),
+    new THREE.MeshBasicMaterial({ color: '#1e293b' })
+  );
+  drainHole.rotation.x = -Math.PI * 0.5;
+  drainHole.scale.set(0.95, 1.20, 1.0);
+  drainHole.position.set(0, 0.195, -0.05);
+  toiletG.add(drainHole);
+  // Modeled water pool inside the commode bowl (swirls & drops during flush)
+  const toiletWaterTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+    g.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
+    g.addColorStop(0.65, 'rgba(125, 211, 252, 0.62)');
+    g.addColorStop(1, 'rgba(186, 230, 253, 0.42)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(64, 64, 24, 0.2, 2.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(64, 64, 42, 3.2, 5.2); ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  const toiletWaterMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.115, 20),
+    new THREE.MeshBasicMaterial({ map: toiletWaterTex, transparent: true, opacity: 0.84, depthWrite: false })
+  );
+  toiletWaterMesh.rotation.x = -Math.PI * 0.5;
+  toiletWaterMesh.scale.set(0.92, 1.18, 1.0);
+  toiletWaterMesh.position.set(0, 0.268, -0.06);
+  toiletG.add(toiletWaterMesh);
+  window._toiletWaterMesh = toiletWaterMesh;
+  // In-bowl poop-wrapped tissue (visible after dropping it in, swirls down on flush)
+  const toiletPoopG = new THREE.Group();
+  const tpInBowlWad = new THREE.Mesh(new THREE.DodecahedronGeometry(0.044, 1), heldTissueDirtyMat);
+  tpInBowlWad.scale.set(1.15, 0.72, 1.05);
+  toiletPoopG.add(tpInBowlWad);
+  const tpInBowlSpot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), poopMat);
+  tpInBowlSpot.position.set(0.01, 0.012, 0.01);
+  toiletPoopG.add(tpInBowlSpot);
+  toiletPoopG.position.set(0, 0.276, -0.06);
+  toiletPoopG.visible = false;
+  toiletG.add(toiletPoopG);
+  window._toiletPoopG = toiletPoopG;
+  // Toilet seat ring
   const seatRing = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.022, 10, 22), bPorcelainMat);
   seatRing.rotation.x = Math.PI * 0.5;
   seatRing.scale.set(0.95, 1.20, 1.0);
   seatRing.position.set(0, 0.415, -0.06);
   toiletG.add(seatRing);
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.022, 20), bPorcelainMat);
+  // Hinged openable commode lid (pivots cleanly at back of seat ring)
+  const toiletLidPivot = new THREE.Group();
+  toiletLidPivot.position.set(0, 0.432, 0.105);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.022, 22), bPorcelainMat);
   lid.scale.set(0.96, 1.0, 1.22);
-  lid.position.set(0, 0.435, -0.06);
-  toiletG.add(lid);
+  lid.position.set(0, 0.004, -0.165);
+  lid.castShadow = true;
+  toiletLidPivot.add(lid);
+  // Chrome hinge bar
+  addBox(0.16, 0.018, 0.022, bChromeMat, 0, -0.002, 0, toiletLidPivot, false, false);
+  toiletG.add(toiletLidPivot);
+  window._toiletLidPivot = toiletLidPivot;
   // Rear porcelain cistern/tank + lid + dual chrome flush buttons
   addBox(0.39, 0.42, 0.18, bPorcelainMat, 0, 0.58, 0.24, toiletG, true, true);
   addBox(0.41, 0.032, 0.20, bPorcelainMat, 0, 0.805, 0.24, toiletG, false, true);
   addBox(0.24, 0.36, 0.16, bPorcelainMat, 0, 0.18, 0.20, toiletG, false, true);
-  const flushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12), bChromeMat);
-  flushBtn.position.set(0, 0.824, 0.24);
+  const flushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.016, 14), bChromeMat);
+  flushBtn.position.set(0, 0.826, 0.24);
   toiletG.add(flushBtn);
-  tagObj(toiletG, 'toilet', () => storeManager.energyDrinkCount >= 4 ? 'E / Click: Use Toilet' : 'E / Click: Flush Toilet');
-  bathG.add(toiletG);
+  window._toiletFlushBtn = flushBtn;
+  // Interactive zones: bowl/lid vs dedicated flush button hitbox on cistern top
+  tagObj(toiletG, 'toilet', () => {
+    if (catPottyState.tissueLoc === 'POOP_TISSUE') {
+      return window.toiletState.lidOpen
+        ? 'E / Click: Drop Dirty Tissue into Commode 💩'
+        : 'E / Click: Open Commode Lid 🚽';
+    }
+    if (storeManager.energyDrinkCount >= 4) return 'E / Click: Use Toilet';
+    if (catPottyState.poopInToilet) return 'E / Click: Flush Commode (or Tap Tank Button) 🚽💧';
+    return window.toiletState.lidOpen ? 'E / Click: Close Commode Lid 🚽' : 'E / Click: Open Commode Lid 🚽';
+  });
+  const toiletFlushHitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.16, 0.24),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  toiletFlushHitbox.position.set(0, 0.84, 0.24);
+  toiletG.add(toiletFlushHitbox);
+  tagObj(toiletFlushHitbox, 'toiletFlush', () => catPottyState.poopInToilet
+    ? 'E / Click: Flush Poop Down Commode! 🚽💧'
+    : 'E / Click: Flush Commode 🚽');
+  // Add directly to scene (not bathG) so freezeStatic(bathG) does not freeze the animated lid/water/flush!
+  scene.add(toiletG);
 
-  // Toilet Paper Holder + Roll on East Wall (x = 4.05, y = 0.68, z = 4.90)
+  // Toilet Paper Holder + Interactive Roll on East Wall (x = 4.05, y = 0.68, z = 4.90)
   addBox(0.024, 0.055, 0.055, bBlackMetalMat, BATH_MAX_X - 0.024, 0.68, 4.96, bathG, false, false);
   addBox(0.085, 0.014, 0.014, bBlackMetalMat, BATH_MAX_X - 0.062, 0.68, 4.96, bathG, false, false);
   addBox(0.014, 0.014, 0.135, bBlackMetalMat, BATH_MAX_X - 0.098, 0.68, 4.90, bathG, false, false);
@@ -35738,6 +36410,15 @@ let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwT
   tpRoll.position.set(BATH_MAX_X - 0.098, 0.68, 4.895);
   bathG.add(tpRoll);
   addBox(0.004, 0.10, 0.105, bPorcelainMat, BATH_MAX_X - 0.150, 0.62, 4.895, bathG, false, false);
+  const tpHitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.26, 0.26),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  tpHitbox.position.set(BATH_MAX_X - 0.11, 0.66, 4.90);
+  bathG.add(tpHitbox);
+  tagObj(tpHitbox, 'tpRoll', () => catPottyState.tissueLoc === 'CLEAN_TISSUE'
+    ? 'Holding Clean Tissue 🧻 (Go clean bed poop!)'
+    : 'E / Click: Take Tissue 🧻');
 
   // 9) Towel Bar + Folded Bath Towel (East Wall, z = 4.10), Bath Mat, Pedal Trash Bin
   addBox(0.065, 0.016, 0.62, bBlackMetalMat, BATH_MAX_X - 0.052, 1.24, 4.10, bathG, false, false);
@@ -35747,15 +36428,39 @@ let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwT
   addBox(0.048, 0.042, 0.422, towelStripeMat, BATH_MAX_X - 0.072, 0.86, 4.10, bathG, false, false);
   // Soft ribbed bath mat outside shower
   addBox(0.52, 0.018, 0.78, new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.96 }), 2.74, 0.009, 4.78, bathG, false, true);
-  // Brushed steel pedal trash bin in back-east corner
+  // Interactive brushed steel pedal trash bin in back-east corner (unfrozen so lid pops open!)
   const binX = 3.80, binZ = 5.18;
+  window.bathTrashBinState = { lidTimer: 0 };
+  const bathTrashBinG = new THREE.Group();
+  bathTrashBinG.position.set(binX, 0, binZ);
   const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.30, 14), bChromeMat);
-  binBody.position.set(binX, 0.15, binZ);
-  bathG.add(binBody);
+  binBody.position.set(0, 0.15, 0);
+  binBody.castShadow = true; binBody.receiveShadow = true;
+  bathTrashBinG.add(binBody);
+  const binInnerDark = new THREE.Mesh(new THREE.CircleGeometry(0.098, 14), new THREE.MeshBasicMaterial({ color: '#0f172a' }));
+  binInnerDark.rotation.x = -Math.PI * 0.5;
+  binInnerDark.position.set(0, 0.296, 0);
+  bathTrashBinG.add(binInnerDark);
+  const binLidPivot = new THREE.Group();
+  binLidPivot.position.set(0, 0.308, 0.108);
   const binLid = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.114, 0.022, 14), bBlackMetalMat);
-  binLid.position.set(binX, 0.31, binZ);
-  bathG.add(binLid);
-  addBox(0.055, 0.014, 0.036, bBlackMetalMat, binX, 0.024, binZ - 0.11, bathG, false, false);
+  binLid.position.set(0, 0.002, -0.108);
+  binLidPivot.add(binLid);
+  bathTrashBinG.add(binLidPivot);
+  window._bathTrashLidPivot = binLidPivot;
+  addBox(0.055, 0.014, 0.036, bBlackMetalMat, 0, 0.024, -0.11, bathTrashBinG, false, false);
+  const binHitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.30, 0.42, 0.30),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  binHitbox.position.set(0, 0.21, 0);
+  bathTrashBinG.add(binHitbox);
+  tagObj(bathTrashBinG, 'bathTrashBin', () => {
+    if (catPottyState.tissueLoc === 'CLEAN_TISSUE') return 'E / Click: Throw Tissue in Trash Bin 🗑️';
+    if (catPottyState.tissueLoc === 'POOP_TISSUE') return 'Flush dirty tissue in the commode, not the trash! 🚽';
+    return 'E / Click: Bathroom Trash Bin 🗑️';
+  });
+  scene.add(bathTrashBinG);
 
   scene.add(bathG);
   // Bathroom fixture colliders (glass shower panel, vanity cabinet, toilet, trash bin)
@@ -41379,6 +42084,7 @@ function makeCatTailTexture() {
 }
 
 const catG = new THREE.Group();
+catG.rotation.order = 'YXZ';
 const catFur = new THREE.MeshStandardMaterial({ map: makeCatBodyTexture(), roughness:0.78 });
 const catHeadFur = new THREE.MeshStandardMaterial({ map: makeCatHeadTexture(), roughness:0.78 });
 const catTailFur = new THREE.MeshStandardMaterial({ map: makeCatTailTexture(), roughness:0.80 });
@@ -41635,6 +42341,18 @@ function updateCatEyes3d(mode) {
     ctx.beginPath();
     ctx.ellipse(128, 198, 36, 16, 0, 0, Math.PI * 2);
     ctx.fill();
+  } else if (mode === 'happy') {
+    // Happy curved smiling ^ ^ eyes with warm rosy blush cheeks
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 24;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(128, 158, 66, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(128, 198, 44, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else if (mode === 'panic') {
     ctx.fillStyle = '#0f172a';
     ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
@@ -41723,6 +42441,44 @@ catTinkerPawR.position.set(0.072, 0.088, 0.185);
 catTinkerPaws.add(catTinkerPawL, catTinkerPawR);
 catTinkerPaws.visible = false;
 catG.add(catTinkerPaws);
+
+// 5b. Back standing paws (paws ONLY, no full legs) & single dipping front paw for aquarium fishing
+const catBackPawsG = new THREE.Group();
+[-1, 1].forEach(side => {
+  const bpg = new THREE.Group();
+  const bpTip = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 14), catFur);
+  bpTip.scale.set(1.05, 0.72, 1.28);
+  bpTip.castShadow = true;
+  bpg.add(bpTip);
+  const bpPad = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), catPinkMat);
+  bpPad.scale.set(1.1, 0.45, 1.0);
+  bpPad.position.set(0, -0.024, 0.004);
+  bpg.add(bpPad);
+  [-0.015, 0, 0.015].forEach((tx, idx) => {
+    const bean = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), catPinkMat);
+    bean.position.set(tx, -0.020, 0.028 + (idx === 1 ? 0.006 : 0));
+    bpg.add(bean);
+  });
+  bpg.position.set(side * 0.085, -0.072, -0.140);
+  bpg.rotation.x = 0.48;
+  catBackPawsG.add(bpg);
+});
+catBackPawsG.visible = false;
+catG.add(catBackPawsG);
+
+const catFishPawG = makeTinkerPaw();
+catFishPawG.position.set(0.078, 0.135, 0.215);
+catFishPawG.visible = false;
+catG.add(catFishPawG);
+
+// 5c. Mouth pivot for wiggling Nemo when caught
+const catMouthNemoPivot = new THREE.Group();
+catMouthNemoPivot.position.set(0, 0.174, 0.352);
+if (miniAquariumState.mouthNemo) {
+  miniAquariumState.mouthNemo.group.position.set(0, 0, 0);
+  catMouthNemoPivot.add(miniAquariumState.mouthNemo.group);
+}
+catG.add(catMouthNemoPivot);
 
 // 6. Panic spiky hair cones (shown when cat.isPanic)
 const catPanicEyes = new THREE.Group();
@@ -41968,6 +42724,9 @@ scene.add(catDropletsGroup);
 
 scene.add(catG);
 tagObj(catG, 'cat', () => {
+  if (window.cat && cat.state === 'AQ_HAS_NEMO') return `E / Click: Boop Mochi to Drop Nemo (${cat.nemoBoops || 0}/3)! 🐠`;
+  if (window.cat && cat.state === 'AQ_FISHING') return 'E / Click: Shoo Mochi Away from Aquarium! 🐾';
+  if (window.cat && cat.state === 'AQ_CURIOUS') return 'E / Click: Shoo Mochi!';
   if (window.cat && cat.state === 'ON_CASING') return `E / Click: Boop Cat off PC (${game.cat.boops}/5)!`;
   if (window.cat && cat.state === 'ON_KEYBOARD') return 'E / Click: Shoo Cat • Drag Swipe / P: Pet';
   if (window.cat && cat.isShooable()) return 'E / Click: Shoo Mochi!';
@@ -42933,6 +43692,18 @@ function isHoldingController() {
 }
 
 function requireEmptyHandsForPickup(itemName = 'that') {
+  if (typeof miniAquariumState !== 'undefined' && miniAquariumState.nemoLoc === 'HELD') {
+    toast('🐠 Put Nemo back in the mini aquarium first!', 'warn');
+    return false;
+  }
+  if (typeof catPottyState !== 'undefined' && catPottyState.tissueLoc === 'POOP_TISSUE') {
+    toast('🚽 Flush the dirty tissue in the bathroom commode first!', 'warn');
+    return false;
+  }
+  if (typeof catPottyState !== 'undefined' && catPottyState.tissueLoc === 'CLEAN_TISSUE') {
+    toast('🗑️ Throw the tissue in the bathroom trash bin first!', 'warn');
+    return false;
+  }
   if (isHoldingController()) {
     toast(`Dock the controller first (tap controller or press H) to carry ${itemName}!`, 'warn');
     return false;
@@ -42979,6 +43750,64 @@ function returnFishFeedToDrawer(silent = false) {
     toast('Put the fish feed back in the left desk drawer.', 'neutral');
   }
 }
+
+window.onCatBedPoop = function onCatBedPoop() {
+  if (typeof bedPoopG !== 'undefined') bedPoopG.visible = true;
+  if (typeof sfx !== 'undefined') sfx.playBeep(140, 'triangle', 0.12, 0.12);
+  toast('💩 Mochi pooped in the corner of your bed (-1 Sanity/sec)! Get tissue from the bathroom to clean & flush it!', 'toxic');
+  if (typeof chatManager !== 'undefined' && chatManager) {
+    chatManager.messages.push({
+      user: "Cat",
+      text: "Mochi pooped on the bed corner because the window stayed closed! (-1 Sanity/s until cleaned & flushed!)",
+      color: "#ef4444"
+    });
+  }
+};
+
+function triggerToiletFlush() {
+  if (!window.toiletState) return;
+  window.toiletState.flushTimer = 1.65;
+  const hadPoop = !!(window.catPottyState && catPottyState.poopInToilet);
+  if (hadPoop) catPottyState.poopInToilet = false;
+  if (typeof sfx !== 'undefined') {
+    sfx.playBeep(260, 'sine', 0.18, 0.12);
+    setTimeout(() => sfx.playBeep(195, 'triangle', 0.28, 0.11), 130);
+    setTimeout(() => sfx.playBeep(135, 'sine', 0.34, 0.09), 380);
+  }
+  toast(hadPoop ? '🚽 Whoosh! Flushed Mochi\'s poop down the commode!' : '🚽 Flushed the commode.', hadPoop ? 'bonus' : 'neutral');
+}
+
+window.catGrabNemo = function catGrabNemo() {
+  if (typeof miniAquariumState === 'undefined' || !miniAquariumState) return;
+  miniAquariumState.nemoLoc = 'CAT_MOUTH';
+  miniAquariumState.nemoMissingTimer = 0;
+  miniAquariumState.nemoThudDelay = 0.35;
+  miniAquariumState.nemoCrackWarned = false;
+  miniAquariumState.nemoCrackSevereWarned = false;
+  if (miniAquariumState.fish[2]) miniAquariumState.fish[2].group.visible = false;
+  if (miniAquariumState.mouthNemo) miniAquariumState.mouthNemo.group.visible = true;
+  if (miniAquariumState.heldNemo) miniAquariumState.heldNemo.group.visible = false;
+  if (miniAquariumState.teaseRipple) miniAquariumState.teaseRipple.visible = false;
+  if (typeof sfx !== 'undefined') sfx.catPurr ? sfx.catPurr() : sfx.catMeow();
+  toast('🙀 Mochi caught Nemo! Boop Mochi 3 times on the bay window to rescue Nemo!', 'warn');
+  if (typeof chatManager !== 'undefined' && chatManager) {
+    chatManager.messages.push({
+      user: "Cat",
+      text: "Mochi fished Nemo out of the aquarium! Boop Mochi 3 times to save Nemo!",
+      color: "#f97316"
+    });
+  }
+};
+
+window.releaseNemoFromCat = function releaseNemoFromCat() {
+  if (typeof miniAquariumState === 'undefined' || !miniAquariumState) return;
+  dockHeldItemIfAny();
+  miniAquariumState.nemoLoc = 'HELD';
+  if (miniAquariumState.mouthNemo) miniAquariumState.mouthNemo.group.visible = false;
+  if (miniAquariumState.heldNemo) miniAquariumState.heldNemo.group.visible = true;
+  if (typeof sfx !== 'undefined') sfx.playBeep(560, 'sine', 0.08, 0.12);
+  toast('🐠 Mochi let go of Nemo! Quickly put Nemo back in the mini aquarium!', 'bonus');
+};
 
 function startFishTeaseCat(target = 'CAT') {
   if (typeof miniAquariumState === 'undefined' || !miniAquariumState) return;
@@ -43240,7 +44069,10 @@ function isHitInInteractRange(hit) {
   if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
   if (kind === 'bathDoor') return !game.seated && isNearRoomPoint(BATH_DOOR_CX, ROOM_MAX_Z + 0.12, 2.4);
   if (kind === 'bathLight') return !game.seated && isNearRoomPoint(BATH_MAX_X - 0.20, BATH_MIN_Z + 0.34, 2.4);
-  if (kind === 'toilet') return !game.seated && isNearRoomPoint(3.18, 4.90, 2.4);
+  if (kind === 'toilet' || kind === 'toiletFlush') return !game.seated && isNearRoomPoint(3.18, 4.90, 2.4);
+  if (kind === 'tpRoll') return !game.seated && isNearRoomPoint(BATH_MAX_X - 0.12, 4.90, 2.4);
+  if (kind === 'bathTrashBin') return !game.seated && isNearRoomPoint(3.80, 5.18, 2.4);
+  if (kind === 'bedPoop') return !game.seated && catPottyState.bedPoopActive && isNearRoomPoint(-3.55, -1.42, 2.55);
   if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5);
   if (kind === 'deskDrawer') return game.seated || isNearRoomPoint(3.07, -2.01, 2.6);
   if (kind === 'deskDrawerCenter') return game.seated || isNearRoomPoint(1.63, -2.01, 2.6);
@@ -43354,6 +44186,40 @@ function triggerInteract(kind, ref) {
     }
     if (miniAquariumState.shattered) {
       toast('💥 Too late! The aquarium is shattered and flooding the room!', 'toxic');
+      return;
+    }
+    if (miniAquariumState.nemoLoc === 'HELD') {
+      miniAquariumState.nemoLoc = 'TANK';
+      miniAquariumState.nemoMissingTimer = 0;
+      miniAquariumState.nemoThudDelay = 0;
+      miniAquariumState.nemoCrackWarned = false;
+      miniAquariumState.nemoCrackSevereWarned = false;
+      if (miniAquariumState.crackMesh && !(miniAquariumState.hungry && miniAquariumState.angryThudSessions >= 8)) {
+        miniAquariumState.crackMesh.visible = false;
+        miniAquariumState.crackMesh.material.opacity = 0;
+      }
+      if (miniAquariumState.heldNemo) miniAquariumState.heldNemo.group.visible = false;
+      if (miniAquariumState.mouthNemo) miniAquariumState.mouthNemo.group.visible = false;
+      const nemo = miniAquariumState.fish[2];
+      if (nemo) {
+        nemo.x = 0.0; nemo.y = 0.24; nemo.z = 0.02;
+        nemo.tx = -0.10; nemo.ty = 0.16; nemo.tz = -0.02;
+        nemo.state = 'ROAM'; nemo.stateTimer = 2.5;
+        nemo.group.position.set(nemo.x, nemo.y, nemo.z);
+        nemo.group.visible = true;
+      }
+      if (typeof sfx !== 'undefined') {
+        sfx.playBeep(440, 'sine', 0.06, 0.12);
+        setTimeout(() => sfx.playBeep(660, 'sine', 0.07, 0.11), 90);
+      }
+      toast('🐠 Splash! Nemo is safely back in the water!', 'bonus');
+      if (typeof chatManager !== 'undefined' && chatManager) {
+        chatManager.messages.push({
+          user: "Aquarium",
+          text: "Nemo is safely back in the aquarium! 🐠💧",
+          color: "#38bdf8"
+        });
+      }
       return;
     }
     if (miniAquariumState.feedLoc === 'HELD') {
@@ -43648,15 +44514,79 @@ function triggerInteract(kind, ref) {
       bathSwTog.material.emissive.set(bathState.lightOn ? '#38bdf8' : '#000000');
     }
     sfx.playBeep(bathState.lightOn ? 520 : 340, 'square', 0.04, 0.10);
+  } else if (kind === 'toiletFlush') {
+    if (game.seated || !isNearRoomPoint(3.18, 4.90, 2.4)) { toast('Walk closer to the commode!', 'warn'); return; }
+    triggerToiletFlush();
   } else if (kind === 'toilet') {
-    if (game.seated || !isNearRoomPoint(3.18, 4.90, 2.4)) { toast('Walk closer to the toilet!', 'warn'); return; }
-    if (storeManager.peeTimer > 0) toast('Bathroom break in progress.', 'neutral');
-    else if (storeManager.energyDrinkCount >= 4) storeManager.triggerPeeBreak();
-    else {
-      sfx.playBeep(260, 'sine', 0.18, 0.12);
-      setTimeout(() => sfx.playBeep(175, 'triangle', 0.24, 0.10), 140);
-      toast('Flushed the toilet.', 'neutral');
+    if (game.seated || !isNearRoomPoint(3.18, 4.90, 2.4)) { toast('Walk closer to the commode!', 'warn'); return; }
+    if (storeManager.peeTimer > 0) {
+      toast('Bathroom break in progress.', 'neutral');
+    } else if (catPottyState.tissueLoc === 'POOP_TISSUE') {
+      if (!window.toiletState.lidOpen) {
+        window.toiletState.lidOpen = true;
+        sfx.playBeep(320, 'sine', 0.06, 0.10);
+        toast('🚽 Opened the commode lid — press E / Click again to drop the poop in!', 'neutral');
+      } else {
+        catPottyState.tissueLoc = 'NONE';
+        catPottyState.poopInToilet = true;
+        if (window._toiletPoopG) {
+          window._toiletPoopG.visible = true;
+          window._toiletPoopG.scale.set(1, 1, 1);
+          window._toiletPoopG.position.set(0, 0.276, -0.06);
+        }
+        sfx.playBeep(210, 'sine', 0.08, 0.11);
+        toast('💩 Dropped into the commode! Now press the flush button to flush it!', 'bonus');
+      }
+    } else if (storeManager.energyDrinkCount >= 4) {
+      storeManager.triggerPeeBreak();
+    } else if (catPottyState.poopInToilet) {
+      triggerToiletFlush();
+    } else {
+      window.toiletState.lidOpen = !window.toiletState.lidOpen;
+      sfx.playBeep(window.toiletState.lidOpen ? 340 : 250, 'sine', 0.06, 0.10);
+      toast(window.toiletState.lidOpen ? '🚽 Opened commode lid.' : '🚽 Closed commode lid.', 'neutral');
     }
+  } else if (kind === 'tpRoll') {
+    if (game.seated || !isNearRoomPoint(BATH_MAX_X - 0.12, 4.90, 2.4)) { toast('Walk closer to the tissue roll!', 'warn'); return; }
+    if (catPottyState.tissueLoc === 'CLEAN_TISSUE') {
+      toast('🧻 You already have clean tissue!', 'neutral');
+      return;
+    }
+    if (!requireEmptyHandsForPickup('tissue')) return;
+    dockHeldItemIfAny();
+    catPottyState.tissueLoc = 'CLEAN_TISSUE';
+    sfx.playBeep(460, 'sine', 0.06, 0.10);
+    toast(catPottyState.bedPoopActive
+      ? '🧻 Grabbed tissue! Go clean the poop on your bed corner!'
+      : '🧻 Grabbed some tissue.', 'neutral');
+  } else if (kind === 'bathTrashBin') {
+    if (game.seated || !isNearRoomPoint(3.80, 5.18, 2.4)) { toast('Walk closer to the trash bin!', 'warn'); return; }
+    if (window.bathTrashBinState) window.bathTrashBinState.lidTimer = 0.70;
+    if (catPottyState.tissueLoc === 'CLEAN_TISSUE') {
+      catPottyState.tissueLoc = 'NONE';
+      if (typeof heldTissueG !== 'undefined') heldTissueG.visible = false;
+      sfx.playBeep(260, 'sine', 0.06, 0.10);
+      setTimeout(() => sfx.playBeep(190, 'triangle', 0.05, 0.08), 80);
+      toast('🗑️ Threw the tissue into the bathroom trash bin.', 'neutral');
+    } else if (catPottyState.tissueLoc === 'POOP_TISSUE') {
+      sfx.playBeep(160, 'sawtooth', 0.08, 0.09);
+      toast('🚽 Don\'t throw poop in the trash! Drop it in the commode and flush it!', 'warn');
+    } else {
+      sfx.playBeep(300, 'sine', 0.04, 0.08);
+      toast('🗑️ Bathroom pedal trash bin (throw unused tissue here).', 'neutral');
+    }
+  } else if (kind === 'bedPoop') {
+    if (game.seated || !isNearRoomPoint(-3.55, -1.42, 2.55)) { toast('Walk closer to the bed corner!', 'warn'); return; }
+    if (!catPottyState.bedPoopActive) return;
+    if (catPottyState.tissueLoc !== 'CLEAN_TISSUE') {
+      toast('🧻 Go to the bathroom and take tissue first to clean the poop!', 'warn');
+      return;
+    }
+    catPottyState.bedPoopActive = false;
+    catPottyState.tissueLoc = 'POOP_TISSUE';
+    bedPoopG.visible = false;
+    sfx.playBeep(360, 'triangle', 0.08, 0.11);
+    toast('🧻💩 Cleaned up the poop! Take it to the bathroom commode, open the lid, and flush it!', 'bonus');
   }
 }
 
@@ -43973,6 +44903,33 @@ function startRun(mode) {
     miniAquariumState.thudLungeTimer = 0;
     miniAquariumState.thudShakeTimer = 0;
     miniAquariumState.glassWaveTimer = 0;
+    miniAquariumState.nemoLoc = 'TANK';
+    miniAquariumState.nemoMissingTimer = 0;
+    miniAquariumState.nemoThudDelay = 0;
+    miniAquariumState.nemoCrackWarned = false;
+    miniAquariumState.nemoCrackSevereWarned = false;
+    miniAquariumState.shatterCause = 'HUNGRY';
+    if (typeof catPottyState !== 'undefined') {
+      catPottyState.timer = 0;
+      catPottyState.needsPotty = false;
+      catPottyState.scratchMarkAlpha = 0;
+      catPottyState.bedPoopActive = false;
+      catPottyState.tissueLoc = 'NONE';
+      catPottyState.poopInToilet = false;
+      if (typeof bedPoopG !== 'undefined') bedPoopG.visible = false;
+      if (typeof heldTissueG !== 'undefined') heldTissueG.visible = false;
+      if (typeof winScratchMesh !== 'undefined') { winScratchMesh.visible = false; winScratchMat.opacity = 0; }
+    }
+    if (window.toiletState) {
+      window.toiletState.lidOpen = false;
+      window.toiletState.lidProg = 0;
+      window.toiletState.flushTimer = 0;
+      if (window._toiletLidPivot) window._toiletLidPivot.rotation.x = 0;
+      if (window._toiletPoopG) window._toiletPoopG.visible = false;
+    }
+    if (miniAquariumState.mouthNemo) miniAquariumState.mouthNemo.group.visible = false;
+    if (miniAquariumState.heldNemo) miniAquariumState.heldNemo.group.visible = false;
+    if (miniAquariumState.fish[2]) miniAquariumState.fish[2].group.visible = true;
     miniAquariumState.shattered = false;
     miniAquariumState.shatterFloodProg = 0;
     miniAquariumState.shatterDrainProg = 0;
@@ -44114,13 +45071,14 @@ function resolveCol() {
   const doorMinX = BATH_DOOR_X0 + r + 0.03;
   const doorMaxX = BATH_DOOR_X1 - r - 0.03;
   const inDoorX = player.x >= doorMinX && player.x <= doorMaxX;
+  const nearDoorX = player.x >= BATH_DOOR_X0 - 0.12 && player.x <= BATH_DOOR_X1 + 0.12;
   if (player.z > BATH_MIN_Z + r + 0.02) {
     // Inside bathroom
     player.x = Math.max(BATH_MIN_X + r + 0.06, Math.min(BATH_MAX_X - r - 0.06, player.x));
     player.z = Math.min(BATH_MAX_Z - r - 0.06, player.z);
     if (!(doorPassable && inDoorX)) player.z = Math.max(BATH_MIN_Z + r + 0.04, player.z);
-  } else if (doorPassable && player.z > ROOM_MAX_Z - r - 0.06) {
-    // Passing through open bathroom doorway throat
+  } else if (doorPassable && player.z > ROOM_MAX_Z - r - 0.06 && (inDoorX || (nearDoorX && player.z > ROOM_MAX_Z - r * 0.35))) {
+    // Passing through open bathroom doorway throat (strictly when aligned with doorway)
     player.x = Math.max(doorMinX, Math.min(doorMaxX, player.x));
     player.z = Math.max(ROOM_MIN_Z + r + 0.06, Math.min(BATH_MAX_Z - r - 0.06, player.z));
   } else {
@@ -45034,6 +45992,55 @@ if (DEV_MODE) {
     }
     toast('[DEV] Final 3 angry fish thuds -> tank shatters -> 7s flood to multiplug!', 'toxic');
   };
+  document.getElementById('devCatAquarium').onclick = () => {
+    if (!window.cat || typeof miniAquariumState === 'undefined' || miniAquariumState.shattered) return;
+    if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
+      window.DEV_OPTIONS.stopCat = false;
+      const cb = document.getElementById('devOptStopCat');
+      if (cb) cb.checked = false;
+    }
+    miniAquariumState.nemoLoc = 'TANK';
+    miniAquariumState.nemoMissingTimer = 0;
+    miniAquariumState.nemoThudDelay = 0;
+    miniAquariumState.nemoCrackWarned = false;
+    miniAquariumState.nemoCrackSevereWarned = false;
+    if (miniAquariumState.mouthNemo) miniAquariumState.mouthNemo.group.visible = false;
+    if (miniAquariumState.heldNemo) miniAquariumState.heldNemo.group.visible = false;
+    if (miniAquariumState.fish[2]) miniAquariumState.fish[2].group.visible = true;
+    const winSpot = cat.getSpotCoords(2);
+    cat.waypoints = [];
+    cat.wpIndex = 0;
+    cat.isJumping = false;
+    cat.jumpArc = 0;
+    cat.isWet = false;
+    cat.isPanic = false;
+    cat.shakeTimer = 0;
+    cat.windowAvoidTimer = 0;
+    cat.spotIndex = 2;
+    cat.x = winSpot.x;
+    cat.y = winSpot.y;
+    cat.state = 'AQ_CURIOUS';
+    cat.aqTimer = 1.2;
+    cat.nemoBoops = 0;
+    cat.talkBubble = 'Ooh... fishies? 👀🐠';
+    cat.talkTimer = 2.0;
+    bridge3d.syncSourceTo3d();
+    toast('[DEV] Mochi is eyeing the aquarium! (80% paw dip -> violent fish -> 50% catch Nemo)', 'bonus');
+  };
+  document.getElementById('devCatPotty').onclick = () => {
+    if (!window.cat || !window.catPottyState) return;
+    if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
+      window.DEV_OPTIONS.stopCat = false;
+      const cb = document.getElementById('devOptStopCat');
+      if (cb) cb.checked = false;
+    }
+    catPottyState.needsPotty = true;
+    catPottyState.timer = 0;
+    cat.isPanic = false;
+    cat.isWet = false;
+    cat.goToWindowPotty();
+    toast('[DEV] Mochi needs to go potty! (15s meow -> 30s scratch -> bed poop if window stays closed)', 'warn');
+  };
   document.getElementById('devSisPhone').onclick = () => triggerSister('GOING_TO_PHONE');
   document.getElementById('devSisPlayBed').onclick = () => triggerSister('PLAY_BED_DESK');
   document.getElementById('devSisPlayChair').onclick = () => triggerSister('PLAY_CHAIR');
@@ -45690,6 +46697,10 @@ function animate() {
         }
         donationManager.totalEarned = game.bal;
         powerState.totalMoney = game.bal;
+        if (window.catPottyState && catPottyState.bedPoopActive) {
+          gameState.sanity = Math.max(0, gameState.sanity - dt * 1.0);
+          game.sanity = gameState.sanity;
+        }
         if (game.sanity <= 0 && !DEV_MODE && !devOpts.noGameOver) {
           gameState.sanity = 0;
           gameState.triggerGameOver('SANITY DEPLETED! Your mind gave out during the stream.');
@@ -45880,6 +46891,113 @@ function animate() {
         fishFeedG.rotation.set(0.18, player.yaw + 0.35, -0.14);
       }
     }
+    // Temporary window scratch marks fade-out + Bed poop rising stink + Held tissue + Commode lid & flush
+    if (window.catPottyState) {
+      const catScratching = !!(window.cat && cat.state === 'POTTY_SCRATCH');
+      if (!catScratching && catPottyState.scratchMarkAlpha > 0) {
+        catPottyState.scratchMarkAlpha = Math.max(0, catPottyState.scratchMarkAlpha - dt / 14.0);
+      }
+      if (typeof winScratchMesh !== 'undefined') {
+        const showScratch = catPottyState.scratchMarkAlpha > 0.01;
+        winScratchMesh.visible = showScratch;
+        if (showScratch) winScratchMat.opacity = Math.min(0.92, catPottyState.scratchMarkAlpha * 0.92);
+      }
+      if (typeof bedPoopG !== 'undefined') {
+        bedPoopG.visible = !!catPottyState.bedPoopActive;
+        if (bedPoopG.visible) {
+          for (let si = 0; si < bedPoopStinkPuffs.length; si++) {
+            const pf = bedPoopStinkPuffs[si];
+            const p = (t * 0.42 + pf.phase) % 1.0;
+            pf.sp.position.set(
+              Math.sin(t * 2.4 + pf.ang) * (0.04 + p * 0.08),
+              0.08 + p * 0.56,
+              Math.cos(t * 2.1 + pf.ang) * (0.04 + p * 0.08)
+            );
+            const sc = 0.09 + p * 0.14;
+            pf.sp.scale.set(sc, sc, 1);
+            pf.mat.opacity = p < 0.2 ? (p / 0.2) * 0.78 : (1 - p) * 0.78;
+          }
+        }
+      }
+      if (typeof heldTissueG !== 'undefined') {
+        const holdingTissue = catPottyState.tissueLoc === 'CLEAN_TISSUE' || catPottyState.tissueLoc === 'POOP_TISSUE';
+        heldTissueG.visible = holdingTissue;
+        if (holdingTissue) {
+          const isDirty = catPottyState.tissueLoc === 'POOP_TISSUE';
+          heldTissueSheetG.visible = !isDirty;
+          heldTissueFoldedG.visible = isDirty;
+          camera.getWorldDirection(_ybDir);
+          const rx = -_ybDir.z, rz = _ybDir.x;
+          const rLen = Math.hypot(rx, rz) || 1;
+          const nx = rx / rLen, nz = rz / rLen;
+          heldTissueG.position.set(
+            camera.position.x + _ybDir.x * 0.45 + nx * 0.19,
+            camera.position.y + _ybDir.y * 0.45 - 0.17 + Math.sin(t * 3.8) * 0.006,
+            camera.position.z + _ybDir.z * 0.45 + nz * 0.19
+          );
+          heldTissueG.rotation.set(isDirty ? 0.22 : 0.06, player.yaw + (isDirty ? 0.35 : 0.18), Math.sin(t * 3.2) * (isDirty ? 0.06 : 0.04));
+        }
+      }
+    }
+    if (window.toiletState) {
+      const tgtLid = window.toiletState.lidOpen ? 1 : 0;
+      window.toiletState.lidProg += (tgtLid - window.toiletState.lidProg) * Math.min(1, dt * 8.5);
+      if (window._toiletLidPivot) {
+        window._toiletLidPivot.rotation.x = window.toiletState.lidProg * 1.38;
+      }
+      if (window.toiletState.flushTimer > 0) {
+        window.toiletState.flushTimer = Math.max(0, window.toiletState.flushTimer - dt);
+        const fp = 1 - (window.toiletState.flushTimer / 1.65);
+        if (window._toiletFlushBtn) {
+          window._toiletFlushBtn.position.y = 0.826 - (fp < 0.25 ? 0.008 : 0);
+        }
+        if (window._toiletWaterMesh) {
+          window._toiletWaterMesh.rotation.z = fp * Math.PI * 10;
+          const dropY = fp < 0.65 ? Math.sin((fp / 0.65) * Math.PI) * 0.055 : 0;
+          window._toiletWaterMesh.position.y = 0.268 - dropY;
+        }
+        if (window._toiletPoopG && window._toiletPoopG.visible) {
+          const suck = Math.max(0, 1 - fp * 1.55);
+          window._toiletPoopG.rotation.y = fp * Math.PI * 12;
+          window._toiletPoopG.position.set(Math.cos(fp * 14) * 0.03 * suck, 0.21 + suck * 0.066, -0.06 + Math.sin(fp * 14) * 0.03 * suck);
+          window._toiletPoopG.scale.setScalar(Math.max(0.01, suck));
+          if (suck <= 0.02) window._toiletPoopG.visible = false;
+        }
+      } else {
+        if (window._toiletFlushBtn) window._toiletFlushBtn.position.y = 0.826;
+        if (window._toiletWaterMesh) window._toiletWaterMesh.position.y = 0.268;
+        if (window._toiletPoopG) window._toiletPoopG.visible = !!(window.catPottyState && catPottyState.poopInToilet);
+      }
+    }
+    if (window.bathTrashBinState && window._bathTrashLidPivot) {
+      if (window.bathTrashBinState.lidTimer > 0) {
+        window.bathTrashBinState.lidTimer = Math.max(0, window.bathTrashBinState.lidTimer - dt);
+      }
+      const tgtBinAng = window.bathTrashBinState.lidTimer > 0 ? 1.15 : 0;
+      window._bathTrashLidPivot.rotation.x += (tgtBinAng - window._bathTrashLidPivot.rotation.x) * Math.min(1, dt * 14);
+    }
+    if (miniAquariumState.heldNemo) {
+      const hNemo = miniAquariumState.heldNemo;
+      const holdingNemo = miniAquariumState.nemoLoc === 'HELD';
+      hNemo.group.visible = holdingNemo;
+      if (holdingNemo) {
+        camera.getWorldDirection(_ybDir);
+        const rx = -_ybDir.z, rz = _ybDir.x;
+        const rLen = Math.hypot(rx, rz) || 1;
+        const nx = rx / rLen, nz = rz / rLen;
+        hNemo.group.position.set(
+          camera.position.x + _ybDir.x * 0.46 + nx * 0.19,
+          camera.position.y + _ybDir.y * 0.46 - 0.17 + Math.sin(t * 22) * 0.010,
+          camera.position.z + _ybDir.z * 0.46 + nz * 0.19
+        );
+        hNemo.group.rotation.set(
+          Math.sin(t * 19) * 0.24,
+          player.yaw + Math.PI * 0.5 + Math.sin(t * 28) * 0.32,
+          Math.cos(t * 24) * 0.28
+        );
+        hNemo.tailPivot.rotation.y = Math.sin(t * 42) * 0.65;
+      }
+    }
   }
   if (catCareState.faucetStreamTimer > 0) {
     catCareState.faucetStreamTimer = Math.max(0, catCareState.faucetStreamTimer - dt);
@@ -45999,7 +47117,58 @@ function animate() {
       // Hungry Fish Escalation Ladder:
       // Stage 1 (warnThudSessions < 3): 2 glass thuds every 10s -> after 3 sessions, cat splash unlocks & Stage 2 begins
       // Stage 2 (angryThudSessions 1..15): 3 glass thuds every 5s -> at 5 sessions, player jet-wash unlocks; at 15, tank SHATTERS!
-      if (miniAquariumState.hungry && !miniAquariumState.shattered) {
+      // Nemo Taken Out: Marlin & Dory thud continuously on the glass!
+      // Ignored for 60s -> glass starts cracking; another 30s (90s total) -> tank shatters & floods!
+      if (miniAquariumState.nemoLoc !== 'TANK' && !miniAquariumState.shattered) {
+        miniAquariumState.nemoMissingTimer += dt;
+        const isCracking = miniAquariumState.nemoMissingTimer >= 60.0;
+        if (isCracking && miniAquariumState.crackMesh) {
+          const crackProg = Math.min(1, (miniAquariumState.nemoMissingTimer - 60.0) / 30.0);
+          miniAquariumState.crackMesh.visible = true;
+          miniAquariumState.crackMesh.material.opacity = Math.max(
+            miniAquariumState.crackMesh.material.opacity || 0,
+            0.46 + crackProg * 0.48
+          );
+          if (!miniAquariumState.nemoCrackWarned) {
+            miniAquariumState.nemoCrackWarned = true;
+            toast('⚠️🐠 Marlin & Dory are thudding non-stop for Nemo — the aquarium glass is cracking! Save Nemo NOW!', 'toxic');
+          }
+          if (miniAquariumState.nemoMissingTimer >= 75.0 && !miniAquariumState.nemoCrackSevereWarned) {
+            miniAquariumState.nemoCrackSevereWarned = true;
+            toast('🚨🐠 15 seconds left! The aquarium glass is about to shatter — return Nemo to the tank!', 'toxic');
+          }
+        }
+        miniAquariumState.nemoThudDelay -= dt;
+        if (miniAquariumState.nemoThudDelay <= 0) {
+          miniAquariumState.nemoThudDelay = isCracking ? 0.34 : 0.48;
+          miniAquariumState.thudLungeTimer = 0.24;
+          miniAquariumState.thudShakeTimer = isCracking ? 0.28 : 0.22;
+          miniAquariumState.glassWaveTimer = 0.48;
+          // Alternate strictly between Marlin (0) and Dory (1)
+          miniAquariumState.thudFishIdx = (miniAquariumState.thudFishIdx === 0) ? 1 : 0;
+          const kf = aqFish[miniAquariumState.thudFishIdx];
+          if (miniAquariumState.glassWaveMesh && kf) {
+            miniAquariumState.glassWaveMesh.position.set(
+              Math.max(-0.19, Math.min(0.19, kf.x)),
+              Math.max(0.09, Math.min(0.25, kf.y)),
+              0.145
+            );
+            miniAquariumState.glassWaveMesh.visible = true;
+            miniAquariumState.glassWaveMesh.scale.set(0.3, 0.3, 1);
+            miniAquariumState.glassWaveMesh.material.opacity = 0.95;
+          }
+          if (typeof sfx !== 'undefined') {
+            sfx.playBeep(isCracking ? 118 : 138, 'triangle', 0.055, isCracking ? 0.15 : 0.11);
+            sfx.playBeep(isCracking ? 390 : 320, 'sine', 0.032, isCracking ? 0.10 : 0.07);
+          }
+        }
+        if (miniAquariumState.nemoMissingTimer >= 90.0) {
+          miniAquariumState.shatterCause = 'NEMO';
+          triggerAquariumShatter();
+        }
+      }
+
+      if (miniAquariumState.hungry && !miniAquariumState.shattered && miniAquariumState.nemoLoc === 'TANK') {
         if (miniAquariumState.teasePhase === 'IDLE') {
           if (miniAquariumState.thudKnocksLeft > 0) {
             miniAquariumState.thudKnockDelay -= dt;
@@ -46028,6 +47197,7 @@ function animate() {
               }
               // On the final knock of angry session #15 -> SHATTER THE AQUARIUM!
               if (isAngry && miniAquariumState.angryThudSessions >= 15 && miniAquariumState.thudKnocksLeft === 0) {
+                miniAquariumState.shatterCause = 'HUNGRY';
                 triggerAquariumShatter();
               }
             }
@@ -46111,7 +47281,11 @@ function animate() {
           powerState.pcOn = false;
           powerState.lightOn = false;
           powerState.acOn = false;
-          gameState.triggerGameOver("🐠⚡ AQUARIUM UPRISING! You ignored 3 tiny hungry fish for so long they literally headbutted through tempered glass, flooded your bay window, and short-circuited your multiplug. Marlin, Dory & Nemo send their regards.");
+          gameState.triggerGameOver(
+            miniAquariumState.shatterCause === 'NEMO'
+              ? "🐠⚡ AQUARIUM UPRISING! You left Nemo out of the tank for too long — Marlin & Dory thudded non-stop until they shattered the glass, flooded your bay window, and short-circuited your multiplug!"
+              : "🐠⚡ AQUARIUM UPRISING! You ignored 3 tiny hungry fish for so long they literally headbutted through tempered glass, flooded your bay window, and short-circuited your multiplug. Marlin, Dory & Nemo send their regards."
+          );
         }
       }
     }
@@ -46371,10 +47545,61 @@ function animate() {
 
     // Non-repetitive 3-fish roaming AI (Marlin, Dory, Nemo: ROAM / PLAY / HIDE / FEED / TEASE)
     miniAquariumState.playCooldown = Math.max(0, miniAquariumState.playCooldown - dt);
+    const catFishingNow = !!(window.cat && cat.state === 'AQ_FISHING' && !miniAquariumState.shattered);
+    if (catFishingNow && miniAquariumState.teaseRipple && miniAquariumState.teasePhase === 'IDLE') {
+      miniAquariumState.teaseRipple.visible = true;
+      miniAquariumState.teaseRipple.position.set(0.11, 0.296, 0.01);
+      const rPulse = 0.75 + Math.abs(Math.sin(t * 8.5)) * 1.15;
+      miniAquariumState.teaseRipple.scale.set(rPulse, rPulse, 1);
+      miniAquariumState.teaseRipple.material.opacity = 0.75;
+    } else if (!catFishingNow && miniAquariumState.teaseRipple && miniAquariumState.teasePhase === 'IDLE') {
+      miniAquariumState.teaseRipple.visible = false;
+    }
     for (let fi = 0; fi < aqFish.length; fi++) {
       const f = aqFish[fi];
+      if (fi === 2 && miniAquariumState.nemoLoc !== 'TANK') {
+        f.group.visible = false;
+        continue;
+      }
+      f.group.visible = true;
       f.stateTimer -= aqDt;
       if (f.pauseTimer > 0) f.pauseTimer -= aqDt;
+
+      // Cat Paw Dipping in Tank: all fishes dart & thrash violently in panic!
+      if (catFishingNow) {
+        const distP = Math.hypot(f.tx - f.x, f.ty - f.y, f.tz - f.z);
+        if (distP < 0.045 || f.stateTimer <= 0) {
+          // Pick erratic panic waypoints biased away from the dipping paw at (+0.11, 0.24, 0.01)
+          const fleeLeft = Math.random() < 0.72;
+          f.tx = fleeLeft ? (-0.21 + Math.random() * 0.24) : (-0.21 + Math.random() * 0.36);
+          f.ty = 0.088 + Math.random() * 0.175;
+          f.tz = (Math.random() * 2 - 1) * 0.095;
+          f.stateTimer = 0.16 + Math.random() * 0.24;
+        }
+        const pdx = f.tx - f.x, pdy = f.ty - f.y, pdz = f.tz - f.z;
+        const pLen = Math.hypot(pdx, pdy, pdz) || 0.001;
+        const panicSpd = f.baseSpd * 5.2;
+        f.vx += ((pdx / pLen) * panicSpd - f.vx) * Math.min(1, aqDt * 18);
+        f.vy += ((pdy / pLen) * panicSpd - f.vy) * Math.min(1, aqDt * 18);
+        f.vz += ((pdz / pLen) * panicSpd - f.vz) * Math.min(1, aqDt * 18);
+        f.x = Math.max(-0.225, Math.min(0.225, f.x + f.vx * aqDt));
+        f.y = Math.max(0.082, Math.min(0.268, f.y + f.vy * aqDt));
+        f.z = Math.max(-0.100, Math.min(0.100, f.z + f.vz * aqDt));
+        f.group.position.set(f.x, f.y, f.z);
+        const targetYaw = Math.atan2(f.vx, f.vz);
+        let dYaw = targetYaw - f.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        f.yaw += dYaw * Math.min(1, aqDt * 20);
+        const horiz = Math.hypot(f.vx, f.vz) || 0.001;
+        f.pitch += (-Math.atan2(f.vy, horiz) - f.pitch) * Math.min(1, aqDt * 16);
+        f.group.rotation.y = f.yaw;
+        f.group.rotation.x = Math.max(-0.65, Math.min(0.65, f.pitch));
+        f.group.rotation.z = Math.sin(t * 28 + fi * 2.1) * 0.34;
+        f.wagPhase += aqDt * 38;
+        f.tailPivot.rotation.y = Math.sin(f.wagPhase) * 0.62;
+        continue;
+      }
 
       // Shattered Tank: spread the 3 fish into separate spots on the sand bed (no stacking!)
       if (miniAquariumState.shattered) {
@@ -47060,7 +48285,8 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
-  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG') return 1.09;
+  if (state === 'CHAD_PREP' || state === 'CHAD_SMUG' || state === 'AQ_CURIOUS' || state === 'AQ_FISHING' || state === 'AQ_HAS_NEMO' || state === 'POTTY_MEOW' || state === 'POTTY_SCRATCH') return 1.09;
+  if (state === 'POTTY_POOPING') return 0.48;
   if (state === 'SLEEPING') {
     if (spotIdx === 2) return 1.09;
     if (spotIdx === 1) return 0.57;
@@ -47133,6 +48359,72 @@ function updateActorVisuals3d(t, dt) {
     let targetY = baseY + arcLift + floatBob;
     let catRenderX = game.cat.x;
     let catRenderZ = game.cat.z;
+    const isAqCurious = cat.state === 'AQ_CURIOUS';
+    const isAqFishing = cat.state === 'AQ_FISHING';
+    const isAqHasNemo = cat.state === 'AQ_HAS_NEMO';
+    const isPottyMeow = cat.state === 'POTTY_MEOW';
+    const isPottyScratch = cat.state === 'POTTY_SCRATCH';
+    const isPottyPooping = cat.state === 'POTTY_POOPING';
+    const isPottyOutside = cat.state === 'POTTY_OUTSIDE';
+    const potOutT = isPottyOutside ? (cat.pottyOutElapsed || 0) : 0;
+    if (isAqFishing) {
+      // Stand cleanly outside the aquarium's right glass wall (-1.79) on back paws flush with bay sill (1.09)
+      catRenderX = -1.55;
+      catRenderZ = -4.50;
+      targetY = 1.09 + 0.165;
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
+    } else if (isPottyOutside) {
+      // 6-phase outdoor potty choreography at the unobstructed bush (-1.80, -7.62) in front of bush (-1.80, -8.20):
+      // 0..1.1s: Jump out open window | 1.1..3.8s: Run to clear bush | 3.8..6.4s: Squat & poop (seen cleanly!)
+      // 6.4..8.8s: Turn & cover poop (removes it!) | 8.8..11.6s: Run back to window | 11.6..13.0s: Jump back in!
+      if (potOutT < 1.1) {
+        const u = potOutT / 1.1;
+        catRenderX = -1.24;
+        catRenderZ = -4.46 + (-5.85 - (-4.46)) * u;
+        targetY = 1.09 * (1 - u) + Math.sin(u * Math.PI) * 0.72;
+      } else if (potOutT < 3.8) {
+        const u = (potOutT - 1.1) / 2.7;
+        catRenderX = -1.24 + (-1.80 - (-1.24)) * u;
+        catRenderZ = -5.85 + (-7.62 - (-5.85)) * u;
+        targetY = 0.04 + Math.abs(Math.sin(t * 13)) * 0.048;
+      } else if (potOutT < 8.8) {
+        catRenderX = -1.80;
+        catRenderZ = -7.62;
+        targetY = 0.0;
+      } else if (potOutT < 11.6) {
+        const u = (potOutT - 8.8) / 2.8;
+        catRenderX = -1.80 + (-1.24 - (-1.80)) * u;
+        catRenderZ = -7.62 + (-5.85 - (-7.62)) * u;
+        targetY = 0.04 + Math.abs(Math.sin(t * 13)) * 0.048;
+      } else {
+        const u = Math.min(1, (potOutT - 11.6) / 1.4);
+        catRenderX = -1.24;
+        catRenderZ = -5.85 + (-4.46 - (-5.85)) * u;
+        targetY = 1.09 * u + Math.sin(u * Math.PI) * 0.85;
+      }
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
+    } else if (isPottyScratch) {
+      // Sit upright cleanly inside the bay window (head inside -4.90 glass, back paws touching 1.09 sill!)
+      catRenderX = -1.24;
+      catRenderZ = -4.52;
+      targetY = 1.09 + 0.145;
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
+    } else if (isAqCurious || isAqHasNemo || isPottyMeow) {
+      catRenderX = -1.24;
+      catRenderZ = -4.46;
+      targetY = 1.09;
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
+    } else if (isPottyPooping) {
+      catRenderX = -3.55;
+      catRenderZ = -1.42;
+      targetY = 0.48;
+      game.cat.x = catRenderX;
+      game.cat.z = catRenderZ;
+    }
     if (isChadKick) {
       const kP = Math.max(0, Math.min(1, (cat.chadKickTimer || 0) / Math.max(0.1, cat.chadKickDur || 1.9)));
       const kickAmt = kP < 0.48
@@ -47156,7 +48448,22 @@ function updateActorVisuals3d(t, dt) {
 
     // Facing orientation
     let wantYaw = actorAnimState.catYaw;
-    if (cat.state === 'CHAD_PREP' || cat.state === 'CHAD_SMUG' || isChadKick) {
+    if (isPottyOutside) {
+      if (potOutT < 1.1) wantYaw = Math.PI;
+      else if (potOutT < 3.8) wantYaw = Math.atan2(-1.80 - (-1.24), -7.62 - (-5.85));
+      else if (potOutT < 6.4) wantYaw = Math.PI; // Facing bush while squatting (poop visible behind toward window!)
+      else if (potOutT < 8.8) wantYaw = 0; // Turn toward poop to cover & remove it with paws
+      else if (potOutT < 11.6) wantYaw = Math.atan2(-1.24 - (-1.80), -5.85 - (-7.62));
+      else wantYaw = 0; // Facing +Z jumping back into window
+    } else if (isPottyMeow || isPottyScratch) {
+      // Face outside through the right sliding window pane (-Z)
+      wantYaw = Math.PI;
+    } else if (isAqCurious || isAqFishing) {
+      wantYaw = Math.atan2(-2.08 - catRenderX, -4.52 - catRenderZ);
+    } else if (isAqHasNemo) {
+      // Sit happily at bay area turned slightly toward the room/player so wiggling Nemo is clearly visible
+      wantYaw = -Math.PI * 0.14;
+    } else if (cat.state === 'CHAD_PREP' || cat.state === 'CHAD_SMUG' || isChadKick) {
       wantYaw = Math.atan2(player.x - game.cat.x, player.z - game.cat.z);
     } else if (cat.state === 'EATING') {
       wantYaw = Math.atan2(CAT_BOWLS_POS.x - game.cat.x, CAT_BOWLS_POS.z - game.cat.z);
@@ -47190,11 +48497,25 @@ function updateActorVisuals3d(t, dt) {
     }
     const pitchX = cat.isJumping
       ? -0.22
-      : (cat.state === 'EATING'
-          ? (0.24 + Math.sin(t * 9.5) * 0.11)
-          : (cat.state === 'MEOWING_EMPTY_BOWL'
-              ? (-0.10 + Math.sin(t * 5.2) * 0.06)
-              : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0)));
+      : (isPottyOutside
+          ? (potOutT < 1.1 || potOutT >= 11.6
+              ? -0.24
+              : (potOutT >= 3.8 && potOutT < 6.4
+                  ? 0.20
+                  : (potOutT >= 6.4 && potOutT < 8.8 ? 0.24 + Math.sin(t * 14) * 0.06 : Math.sin(t * 22) * 0.04)))
+          : (isPottyScratch
+              ? (-0.45 + Math.sin(t * 14) * 0.03)
+              : (isPottyPooping
+                  ? 0.18
+              : (isAqFishing
+                  ? (-0.52 + Math.sin(t * 4.2) * 0.03)
+          : (isAqCurious
+              ? (0.04 + Math.sin(t * 3.2) * 0.03)
+              : (cat.state === 'EATING'
+                  ? (0.24 + Math.sin(t * 9.5) * 0.11)
+                  : (cat.state === 'MEOWING_EMPTY_BOWL'
+                      ? (-0.10 + Math.sin(t * 5.2) * 0.06)
+                      : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0))))))));
     catG.rotation.z = rollZ;
     catG.rotation.x = pitchX;
 
@@ -47217,7 +48538,7 @@ function updateActorVisuals3d(t, dt) {
     catTail.rotation.y = Math.sin(t * tailRate) * (cat.isPanic ? 0.65 : 0.38);
     catTail.rotation.x = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
 
-    updateCatEyes3d(cat.isPanic ? 'panic' : (catAsleep ? 'sleep' : 'awake'));
+    updateCatEyes3d(cat.isPanic ? 'panic' : (isAqHasNemo ? 'happy' : (catAsleep ? 'sleep' : 'awake')));
     catZzzG.visible = catAsleep && !cat.isPanic;
 
     // Whole-cat burn color ramp: 0 normal ginger -> 0.55 toasted brown -> 1.0 complete dark charcoal!
@@ -47335,14 +48656,76 @@ function updateActorVisuals3d(t, dt) {
     }
     catPanicEyes.visible = !!cat.isPanic;
     const isTinkeringPlug = cat.state === 'PLAYING_MULTIPLUG';
-    catTinkerPaws.visible = isTinkeringPlug;
-    if (isTinkeringPlug) {
+    const isCoveringOutside = isPottyOutside && potOutT >= 6.4 && potOutT < 8.8;
+    catTinkerPaws.visible = isTinkeringPlug || isPottyScratch || isCoveringOutside;
+    if (isPottyScratch) {
+      const sc1 = Math.sin(t * 15);
+      const sc2 = Math.cos(t * 15);
+      catTinkerPawL.position.set(-0.072, 0.10 + sc1 * 0.045, 0.28);
+      catTinkerPawL.rotation.x = 0.25 + sc1 * 0.28;
+      catTinkerPawR.position.set(0.072, 0.10 + sc2 * 0.045, 0.28);
+      catTinkerPawR.rotation.x = 0.25 + sc2 * 0.28;
+    } else if (isCoveringOutside) {
+      const r1 = Math.sin(t * 16);
+      const r2 = Math.cos(t * 16);
+      catTinkerPawL.position.set(-0.072, 0.065, 0.17 + r1 * 0.06);
+      catTinkerPawL.rotation.x = 0.35 + r1 * 0.30;
+      catTinkerPawR.position.set(0.072, 0.065, 0.17 + r2 * 0.06);
+      catTinkerPawR.rotation.x = 0.35 + r2 * 0.30;
+    } else if (isTinkeringPlug) {
       const tap1 = Math.sin(t * 7.5);
       const tap2 = Math.cos(t * 7.5);
       catTinkerPawL.position.set(-0.072, 0.088 + Math.abs(tap1) * 0.032, 0.185 + Math.max(0, tap1) * 0.075);
       catTinkerPawL.rotation.x = -Math.max(0, tap1) * 0.25;
       catTinkerPawR.position.set(0.072, 0.088 + Math.abs(tap2) * 0.032, 0.185 + Math.max(0, tap2) * 0.075);
       catTinkerPawR.rotation.x = -Math.max(0, tap2) * 0.25;
+    }
+    // Outdoor far-bush poop: seen cleanly while pooping, then covered & completely removed by paws!
+    if (typeof yardPottyG !== 'undefined') {
+      const showYardPotty = isPottyOutside && potOutT >= 4.4 && potOutT < 8.8;
+      yardPottyG.visible = showYardPotty;
+      if (showYardPotty) {
+        const coverP = Math.max(0, Math.min(1, (potOutT - 6.4) / 2.2));
+        const poopRem = Math.max(0, 1 - coverP);
+        yardPoopMound.visible = poopRem > 0.05;
+        yardPoopMound.scale.setScalar(Math.max(0.01, poopRem));
+        for (let di = 0; di < yardDirtPuffs.length; di++) {
+          const dp = yardDirtPuffs[di];
+          dp.mesh.visible = isCoveringOutside;
+          if (isCoveringOutside) {
+            const cyc = (t * 2.2 + dp.phase) % 1.0;
+            dp.mesh.position.set(
+              Math.cos(dp.ang) * (0.04 + cyc * 0.18),
+              0.02 + Math.sin(cyc * Math.PI) * 0.16,
+              Math.sin(dp.ang) * (0.04 + cyc * 0.18)
+            );
+          }
+        }
+      }
+    }
+    // Standing back paws (paws only, no full legs) — touching the 1.09 bay sill cleanly!
+    catBackPawsG.visible = isAqFishing || isPottyScratch;
+    catBackPawsG.position.set(0, isPottyScratch ? 0.016 : 0, 0);
+    catBackPawsG.rotation.x = 0;
+    catFishPawG.visible = isAqFishing;
+    if (isAqFishing) {
+      const dip = Math.sin(t * 6.5);
+      catFishPawG.scale.set(1.0, 1.0, 1.38);
+      catFishPawG.position.set(0.072 + Math.cos(t * 4.2) * 0.016, 0.088 - dip * 0.014, 0.252 + Math.sin(t * 5.0) * 0.014);
+      catFishPawG.rotation.set(1.24 + dip * 0.16, -0.12 + Math.cos(t * 4.2) * 0.16, 0);
+    }
+    // Wiggling Nemo in cat's mouth when caught
+    if (miniAquariumState.mouthNemo) {
+      const showMouthNemo = isAqHasNemo && miniAquariumState.nemoLoc === 'CAT_MOUTH';
+      miniAquariumState.mouthNemo.group.visible = showMouthNemo;
+      if (showMouthNemo) {
+        catMouthNemoPivot.rotation.set(
+          Math.sin(t * 24) * 0.22,
+          Math.PI * 0.5 + Math.sin(t * 32) * 0.34,
+          Math.cos(t * 26) * 0.26
+        );
+        miniAquariumState.mouthNemo.tailPivot.rotation.y = Math.sin(t * 46) * 0.68;
+      }
     }
     catShadesG.visible = !!(cat.wearingShades || cat.isChad);
     if (catShadesG.visible) {
@@ -47516,7 +48899,12 @@ function syncSourceActorsTo3d() {
       cat.state === 'SLEEPING' ||
       cat.state === 'CHAD_PREP' ||
       cat.state === 'CHAD_KICK' ||
-      cat.state === 'CHAD_SMUG'
+      cat.state === 'CHAD_SMUG' ||
+      cat.state === 'AQ_CURIOUS' ||
+      cat.state === 'AQ_FISHING' ||
+      cat.state === 'AQ_HAS_NEMO' ||
+      cat.state === 'POTTY_MEOW' ||
+      cat.state === 'POTTY_SCRATCH'
     );
     const minCatZ = allowBayZ ? -4.72 : -3.82;
     if (cat.state === 'SLEEPING' && cat.spotIndex === 0) {
