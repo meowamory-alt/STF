@@ -1,24 +1,3 @@
-# 3D Build Workflow Note
-
-Always apply every feature, fix, or change to **both** 3D builds:
-
-- **`3d_mobile.html`** — Dev kit build (`DEV_MODE = true`) used for testing everything.
-- **`3d_standalone.html`** — Release build (`DEV_MODE = false`).
-
-## Rules
-1. Never ship or commit a 3D change to only one of these files.
-2. When building from source (`src/3d_game.template.html` and `src/js/*`), run `python3 build_3d.py` so both `3d_mobile.html` and `3d_standalone.html` are regenerated together.
-3. If editing the compiled HTML files directly, apply the exact same change to both `3d_mobile.html` and `3d_standalone.html`, keeping `window.DEV_MODE = true` in `3d_mobile.html` and `window.DEV_MODE = false` in `3d_standalone.html`.
-
-## RGB Spill Guardrails
-
-- Never use square or rectangular additive planes, floor puddle quads, or per-panel halo planes to fake RGB spill. They create hard-edged, uneven patches.
-- Keep the actual LED/panel geometry emissive; use restrained real `PointLight`s with `decay: 2` for smooth spill, and keep RGB lights shadow-free.
-- Verify RGB falloff with room lights both on and off in both builds.
-- Keep matching changes in both compiled builds and the source template when the corresponding code exists. The template may omit newer build-only features; do not regenerate over those builds from stale source just to propagate an RGB change.
-
----
-
 # Performance & Optimization Rules (Mobile + Desktop WebGL)
 
 All changes to this codebase MUST obey these rules without exception. Preserve visual style, lighting, UI layout, controls, and gameplay behavior—never trade away performance for convenience.
@@ -33,14 +12,11 @@ All changes to this codebase MUST obey these rules without exception. Preserve v
   - Merge static non-interactive geometries by material signature (as done in `pc_model_3d.js` via `_mergeStaticMeshesByMaterial`), skipping interactive raycast targets, transparent glass, animated RGB materials, and spinning hubs.
   - Reuse shared `BufferGeometry` and `Material` instances (e.g., `getSharedBoxGeo`, `_cableMatCache`, `_legoPlasticMatCache`, `_deliveryCartonMat`) instead of calling `new THREE.BoxGeometry()` or `new THREE.MeshStandardMaterial()` inside spawners or loops.
 - **Freeze static transforms:** Set `matrixAutoUpdate = false` and call `updateMatrix()` once on all static room, furniture, and merged prop meshes/groups (`freezeStatic()`). Never freeze animated, shaking, or movable objects.
-- **No unnecessary `MeshPhysicalMaterial`:** Never use `MeshPhysicalMaterial` unless `clearcoat` or `transmission` is strictly required. Never enable `transmission > 0` (it triggers a full second scene render pass every frame). Keep `MeshStandardMaterial` for standard glass/metal/plastic; keep `clearcoat` where glossy PC visuals benefit from it (e.g., yoga ball, mini cars).
-- **Light & shader budget (`intensity = 0` is not free):** Do not dynamically add/remove lights mid-game (causes shader-recompilation freezes), and avoid adding unnecessary real-time `PointLight`s/`SpotLight`s. Follow the **RGB Spill Guardrails** above—do not use additive planes/sprites to fake wall/desk/floor RGB spill.
-- **Zero-opacity visual culling:** For pure visual transparent layers or `THREE.Sprite`s, toggle `.visible = material.opacity > 0.001` instead of leaving `opacity = 0` meshes rasterizing. Never hide invisible raycast hitboxes or groups containing still-visible children.
+- **No unnecessary `MeshPhysicalMaterial`:** Never use `MeshPhysicalMaterial` unless `clearcoat` or `transmission` is strictly required. Never enable `transmission > 0` (it triggers a full second scene render pass every frame). Use `MeshStandardMaterial` for standard glass/metal/plastic.
 - **Shadow budget discipline:**
-  - Keep **at most 1** shadow-casting light in the room (`ceilingLight`), capped at `1024x1024`.
   - Keep `castShadow = true` only on primary silhouettes (room walls, furniture, outer PC shell, main characters, throwable props).
   - Keep `castShadow = false` on all internal PC components (`pcInternals`), tiny sub-centimeter details (LEGO studs, cable combs, screws, port pins), and all RGB/accent `PointLight`s.
-  - Leave `shadowMap.autoUpdate` enabled unless dirty-tracking is explicitly requested and wired to every light/mover/rebuild trigger, so shadows never go stale.
+  - Keep shadow maps capped at `1024x1024`.
   - Never traverse hierarchies (`obj.traverse`) every frame to toggle `castShadow` or material opacity—cache the previous state and only update when it changes.
 
 ---
@@ -103,4 +79,3 @@ All agents and contributors modifying this codebase MUST follow these rules. Foc
 - **Syntax check every script block:** Run `node --check` on every `<script>` block (or JS module) after edits—never ship untested changes.
 - **Runtime smoke check:** Verify initialization, `createShowcasePC()` / `rebuild()`, and restart paths run with zero `ReferenceError` / `TypeError` console errors.
 - **Diff sanity check:** Review modified sections to confirm no unintended deletions, broken IDs, missing handlers, or visual/gameplay regressions were introduced.
-
