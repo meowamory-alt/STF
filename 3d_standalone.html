@@ -2597,6 +2597,7 @@
         <button class="devb" id="devCatMon">Cat → Monitor</button>
         <button class="devb" id="devFishSplashCat">🐠 Fish Splash Cat</button>
         <button class="devb" id="devFishSplashPlayer">💦 Fish Jet-Wash Me</button>
+        <button class="devb" id="devFishBreakTank">💥 Fish Break Tank</button>
       </div>
       <div class="dev-sec">Lil Sister & Events</div>
       <div class="card-btns">
@@ -32733,8 +32734,15 @@ const miniAquariumState = {
   feedLoc: 'DRAWER', feedPourTimer: 0, feedAutoReturn: false, feedingFrenzyTimer: 0,
   feedFlakes: [],
   teasePhase: 'IDLE', teaseTarget: 'CAT', teaseTimer: 0, teaseCooldown: 0, teaseCatWarned: false, teaseSfxTimer: 0,
-  catDrenchedAtHunger: false, playerAggroDelay: 120, playerAggroTimer: 0, playerSplashCooldown: 0,
+  catDrenchedAtHunger: false, playerSplashCooldown: 0,
   playerBlindTimer: 0, playerBlindTriggered: false,
+  // Escalation ladder: 3 warn sessions (2 thuds / 10s) -> Cat splash + 15 angry sessions (3 thuds / 5s; player splash at 5; shatter at 15)
+  warnThudSessions: 0, angryThudSessions: 0,
+  thudIntervalTimer: 0, thudKnocksLeft: 0, thudKnockDelay: 0, thudFishIdx: 0,
+  thudLungeTimer: 0, thudShakeTimer: 0, glassWaveTimer: 0,
+  shattered: false, shatterFloodProg: 0, shatterDrainProg: 0, shatterGameOverFired: false,
+  waterVol: null, frontGlass: null, glassWaveMesh: null, crackMesh: null,
+  glassShards: [], shatterSplashDrops: [],
   teaseRipple: null, hoseSegs: [], hoseOutlines: [], hoseHighlights: [], hoseDrops: []
 };
 {
@@ -33030,7 +33038,8 @@ const miniAquariumState = {
     aqWaterVolMat
   );
   waterVol.position.set(0, (WATER_Y0 + WATER_Y1) * 0.5, 0);
-  miniAquariumStaticG.add(waterVol);
+  miniAquariumG.add(waterVol);
+  miniAquariumState.waterVol = waterVol;
 
   // Meniscus rim line around top of water
   addBox(AQ_W - 0.014, 0.005, 0.004, aqMeniscusMat, 0, WATER_Y1,  AQ_D * 0.5 - 0.006, miniAquariumStaticG, false, false);
@@ -33064,7 +33073,93 @@ const miniAquariumState = {
   rightGlass.rotation.y = Math.PI / 2;
   rightGlass.position.set(AQ_W * 0.5, AQ_H * 0.5 + 0.004, 0);
   rightGlass.renderOrder = 4;
-  miniAquariumStaticG.add(frontGlass, backGlass, leftGlass, rightGlass);
+  miniAquariumG.add(frontGlass);
+  miniAquariumState.frontGlass = frontGlass;
+  miniAquariumStaticG.add(backGlass, leftGlass, rightGlass);
+
+  // Visible spreading shockwave ring on front glass when hungry fish thud against it
+  const makeGlassWaveTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(64, 64, 46, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(64, 64, 32, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(64, 64, 56, 0, Math.PI * 2); ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const glassWaveMat = new THREE.MeshBasicMaterial({
+    map: makeGlassWaveTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide
+  });
+  const glassWaveMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 0.10), glassWaveMat);
+  glassWaveMesh.position.set(0, 0.17, AQ_D * 0.5 + 0.005);
+  glassWaveMesh.visible = false;
+  glassWaveMesh.renderOrder = 6;
+  miniAquariumG.add(glassWaveMesh);
+  miniAquariumState.glassWaveMesh = glassWaveMesh;
+
+  // Cartoon jagged spiderweb glass crack overlay (appears during angry thudding before shatter)
+  const makeGlassCrackTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 160);
+    const cx = 132, cy = 82;
+    const rays = [
+      [[cx, cy], [95, 58], [46, 26], [12, 16]],
+      [[cx, cy], [166, 52], [218, 22], [246, 14]],
+      [[cx, cy], [174, 96], [222, 126], [248, 146]],
+      [[cx, cy], [96, 108], [52, 134], [18, 148]],
+      [[cx, cy], [126, 40], [116, 10]],
+      [[cx, cy], [142, 124], [154, 154]],
+      [[95, 58], [82, 86], [56, 94]],
+      [[166, 52], [188, 74], [218, 70]]
+    ];
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass === 0 ? 'rgba(12, 74, 110, 0.85)' : 'rgba(240, 249, 255, 0.96)';
+      ctx.lineWidth = pass === 0 ? 5.5 : 2.5;
+      rays.forEach(pts => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.stroke();
+      });
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const crackMat = new THREE.MeshBasicMaterial({
+    map: makeGlassCrackTex(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide
+  });
+  const crackMesh = new THREE.Mesh(new THREE.PlaneGeometry(AQ_W - 0.014, AQ_H - 0.022), crackMat);
+  crackMesh.position.set(0, AQ_H * 0.5 + 0.004, AQ_D * 0.5 + 0.003);
+  crackMesh.visible = false;
+  crackMesh.renderOrder = 5;
+  miniAquariumG.add(crackMesh);
+  miniAquariumState.crackMesh = crackMesh;
+
+  // 12 Pooled Flying Glass Shards (burst outward when aquarium shatters)
+  const shardGeo = new THREE.ConeGeometry(0.016, 0.036, 3);
+  const shardMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  for (let si = 0; si < 12; si++) {
+    const sh = new THREE.Mesh(shardGeo, shardMat);
+    sh.visible = false;
+    miniAquariumG.add(sh);
+    miniAquariumState.glassShards.push({
+      mesh: sh, active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0
+    });
+  }
 
   // Helper to build a cute stylized animated fish (faces +Z locally)
   const fishBodyGeo = new THREE.SphereGeometry(0.022, 12, 10);
@@ -33349,8 +33444,83 @@ const _fhUp = new THREE.Vector3(0, 1, 0);
       size: sz
     });
   }
+  // 14 Pooled Gushing Water Burst Droplets when aquarium shatters
+  for (let si = 0; si < 14; si++) {
+    const sp = new THREE.Sprite(dropMat);
+    sp.visible = false;
+    sp.renderOrder = 7;
+    scene.add(sp);
+    miniAquariumState.shatterSplashDrops.push({
+      sprite: sp, active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0.045 + (si % 4) * 0.014
+    });
+  }
 }
 scene.add(fishHoseG);
+
+// Dedicated Left-Bay Aquarium Shatter Flood Rig (pours from aquarium's own left side -> floor -> multiplug; NO clean prompt!)
+const aqFloodG = new THREE.Group();
+const aqBayPuddle = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.26, 0.92),
+  bayPuddle.material
+);
+aqBayPuddle.rotation.x = -Math.PI / 2;
+aqBayPuddle.position.set(-2.08, 1.097, -4.44);
+aqBayPuddle.scale.set(0.01, 0.01, 1);
+aqBayPuddle.visible = false;
+aqFloodG.add(aqBayPuddle);
+
+const aqSpillGroup = new THREE.Group();
+aqSpillGroup.visible = false;
+const aqSpillDrops = [];
+const aqDropMat = new THREE.SpriteMaterial({ map: cartoonDropTex, transparent: true, opacity: 0.96, depthWrite: false });
+[-2.44, -2.30, -2.16, -2.02, -1.88, -1.74].forEach((dx, idx) => {
+  for (let d = 0; d < 2; d++) {
+    const sp = new THREE.Sprite(aqDropMat);
+    const sz = (idx % 2 === 0 ? 0.088 : 0.072) + d * 0.014;
+    sp.scale.set(sz * 0.80, sz, 1);
+    sp.position.set(dx + (d ? 0.02 : -0.02), 1.04, -3.96 + d * 0.03);
+    aqSpillGroup.add(sp);
+    aqSpillDrops.push({
+      sprite: sp,
+      baseX: dx + (d ? 0.02 : -0.02),
+      baseZ: -3.96 + d * 0.03,
+      baseSize: sz,
+      phase: idx * 0.57 + d * 0.48,
+      speed: 1.32 + (idx % 3) * 0.28
+    });
+  }
+});
+aqFloodG.add(aqSpillGroup);
+
+const aqFloorPuddle = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.68, 1.56),
+  bayPuddle.material
+);
+aqFloorPuddle.rotation.x = -Math.PI / 2;
+aqFloorPuddle.position.set(-1.60, 0.008, -3.52);
+aqFloorPuddle.scale.set(0.01, 0.01, 1);
+aqFloorPuddle.visible = false;
+aqFloodG.add(aqFloorPuddle);
+
+const aqSplashRings = [];
+{
+  const ringGeo = new THREE.RingGeometry(0.04, 0.068, 18);
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
+  [
+    { x: -2.20, y: 1.101, z: -4.22, onBay: true,  phase: 0.1 },
+    { x: -1.94, y: 1.101, z: -4.18, onBay: true,  phase: 0.55 },
+    { x: -2.14, y: 0.012, z: -3.76, onBay: false, phase: 0.25 },
+    { x: -1.78, y: 0.012, z: -3.66, onBay: false, phase: 0.72 }
+  ].forEach(cfg => {
+    const rm = new THREE.Mesh(ringGeo, ringMat);
+    rm.rotation.x = -Math.PI / 2;
+    rm.position.set(cfg.x, cfg.y, cfg.z);
+    rm.visible = false;
+    aqFloodG.add(rm);
+    aqSplashRings.push({ mesh: rm, onBay: cfg.onBay, phase: cfg.phase });
+  });
+}
+scene.add(aqFloodG);
 
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.91); scene.add(rod);
 // Wall-mount curtain rod brackets reaching back to the wall (-4.00)
@@ -42264,15 +42434,80 @@ function startFishTeaseCat(target = 'CAT') {
   if (miniAquariumState.teaseRipple) miniAquariumState.teaseRipple.visible = true;
 }
 
-// Cartoony opaque full-screen water splash overlay (blinds the player completely for 5s)
+function triggerAquariumShatter() {
+  if (typeof miniAquariumState === 'undefined' || miniAquariumState.shattered) return;
+  miniAquariumState.shattered = true;
+  miniAquariumState.shatterFloodProg = 0.02;
+  miniAquariumState.shatterDrainProg = 0;
+  miniAquariumState.shatterGameOverFired = false;
+  miniAquariumState.teasePhase = 'IDLE';
+  miniAquariumState.thudKnocksLeft = 0;
+  fishHoseG.visible = false;
+  if (miniAquariumState.teaseRipple) miniAquariumState.teaseRipple.visible = false;
+  if (miniAquariumState.frontGlass) miniAquariumState.frontGlass.visible = false;
+  if (miniAquariumState.crackMesh) miniAquariumState.crackMesh.visible = false;
+  if (miniAquariumState.glassWaveMesh) miniAquariumState.glassWaveMesh.visible = false;
+  if (miniAquariumState.chestLidPivot) miniAquariumState.chestLidPivot.rotation.x = 0;
+  for (let bi = 0; bi < miniAquariumState.bubbles.length; bi++) {
+    miniAquariumState.bubbles[bi].sprite.visible = false;
+  }
+  for (let ci = 0; ci < miniAquariumState.chestBubbles.length; ci++) {
+    miniAquariumState.chestBubbles[ci].active = false;
+    miniAquariumState.chestBubbles[ci].sprite.visible = false;
+  }
+  // Launch 12 flying glass shards outward from the shattered front glass
+  for (let si = 0; si < miniAquariumState.glassShards.length; si++) {
+    const sh = miniAquariumState.glassShards[si];
+    sh.active = true;
+    sh.x = (Math.random() * 2 - 1) * 0.22;
+    sh.y = 0.08 + Math.random() * 0.22;
+    sh.z = 0.145;
+    sh.vx = (Math.random() * 2 - 1) * 0.65;
+    sh.vy = 0.45 + Math.random() * 0.55;
+    sh.vz = 0.55 + Math.random() * 0.75;
+    sh.rx = (Math.random() - 0.5) * 14;
+    sh.ry = (Math.random() - 0.5) * 14;
+    sh.mesh.position.set(sh.x, sh.y, sh.z);
+    sh.mesh.visible = true;
+  }
+  // Launch 14 big cartoony water droplets gushing forward/down onto the bay sill
+  for (let di = 0; di < miniAquariumState.shatterSplashDrops.length; di++) {
+    const dr = miniAquariumState.shatterSplashDrops[di];
+    dr.active = true;
+    dr.x = -2.08 + (Math.random() * 2 - 1) * 0.24;
+    dr.y = BAY_Y0 + 0.12 + Math.random() * 0.16;
+    dr.z = -4.38;
+    dr.vx = (Math.random() * 2 - 1) * 0.65 + 0.18;
+    dr.vy = 0.35 + Math.random() * 0.55;
+    dr.vz = 0.55 + Math.random() * 0.65;
+    dr.sprite.position.set(dr.x, dr.y, dr.z);
+    dr.sprite.scale.set(dr.size, dr.size, 1);
+    dr.sprite.visible = true;
+  }
+  if (typeof sfx !== 'undefined') {
+    sfx.playBeep(920, 'sawtooth', 0.10, 0.14);
+    setTimeout(() => sfx.playBeep(540, 'square', 0.12, 0.12), 55);
+    setTimeout(() => sfx.playBeep(190, 'triangle', 0.28, 0.16), 110);
+  }
+  if (typeof chatManager !== 'undefined' && chatManager) {
+    chatManager.messages.push({
+      user: "Aquarium",
+      text: "💥🐠 CRASH!! The starving fish headbutted right through the aquarium glass! Water is flooding toward the multiplug!",
+      color: "#ef4444"
+    });
+  }
+  toast("💥🐠 CRASH!! The hungry fish broke the aquarium glass! Water is flooding down toward your multiplug!", "toxic");
+}
+
+// Cartoony full-screen water droplet splash overlay (blinds player, no text/timer, fades slowly over 5s)
 let _fishSplashCanvas = null;
 let _fishSplashCtx = null;
-const _fishSplashBlobs = Array.from({ length: 18 }, (_, i) => ({
-  x: ((i * 97 + 41) % 600) + 20,
-  y: ((i * 73 + 29) % 320) + 20,
-  r: 22 + (i % 5) * 14,
-  spd: 14 + (i % 4) * 7,
-  phase: i * 0.85
+const _fishSplashDrops = Array.from({ length: 28 }, (_, i) => ({
+  x: ((i * 91 + 29) % 610) + 15,
+  y: ((i * 67 + 19) % 340) + 10,
+  sz: 16 + (i % 5) * 9,
+  spd: 24 + (i % 4) * 14,
+  wob: i * 0.91
 }));
 function renderFishSplashOverlay(t, blindTimer) {
   if (!_fishSplashCanvas) {
@@ -42287,98 +42522,75 @@ function renderFishSplashOverlay(t, blindTimer) {
   if (_fishSplashCanvas.style.display !== 'block') _fishSplashCanvas.style.display = 'block';
   const ctx = _fishSplashCtx;
   const W = _fishSplashCanvas.width, H = _fishSplashCanvas.height;
-  // Fully opaque for the full 5.0 seconds, then slides down cleanly over the final 0.4s
-  const drain = blindTimer < 0.4 ? (1 - blindTimer / 0.4) : 0;
-  const yOff = drain * H * 1.15;
+  // Solid blinding water at first, then fades slowly & smoothly over the tail of the 5 seconds
+  const fadeAlpha = blindTimer >= 2.8 ? 1.0 : Math.max(0, Math.pow(blindTimer / 2.8, 1.15));
   ctx.clearRect(0, 0, W, H);
   ctx.save();
-  ctx.translate(0, yOff);
+  ctx.globalAlpha = fadeAlpha;
 
-  // Solid opaque cartoony water gradient (blocks entire room view)
+  // Opaque cartoony water sheet base
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#0284c7');
-  bg.addColorStop(0.38, '#38bdf8');
-  bg.addColorStop(0.75, '#0ea5e9');
+  bg.addColorStop(0.42, '#38bdf8');
+  bg.addColorStop(0.78, '#0ea5e9');
   bg.addColorStop(1, '#0369a1');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, -40, W, H + 80);
+  ctx.fillRect(0, 0, W, H);
 
-  // Layered cel-shaded sloshing cartoon water bands with bold #0c4a6e outlines
+  // Soft cel-shaded dripping water waves
   for (let b = 0; b < 4; b++) {
-    const baseY = 55 + b * 88;
+    const baseY = 58 + b * 86;
     ctx.beginPath();
-    ctx.moveTo(-10, H + 40);
-    for (let x = -10; x <= W + 10; x += 24) {
-      const wy = baseY + Math.sin(x * 0.022 + t * (3.2 + b * 0.55) + b * 1.7) * (14 + b * 3);
+    ctx.moveTo(-10, H + 20);
+    for (let x = -10; x <= W + 10; x += 28) {
+      const wy = baseY + Math.sin(x * 0.02 + t * (2.6 + b * 0.4) + b * 1.5) * (12 + b * 2.5);
       ctx.lineTo(x, wy);
     }
-    ctx.lineTo(W + 10, H + 40);
+    ctx.lineTo(W + 10, H + 20);
     ctx.closePath();
     ctx.fillStyle = b % 2 === 0 ? '#7dd3fc' : '#0284c7';
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#0c4a6e';
-    ctx.stroke();
-  }
-
-  // Big cartoon water splash blobs, bubbles & glossy white shine arcs
-  for (let i = 0; i < _fishSplashBlobs.length; i++) {
-    const bl = _fishSplashBlobs[i];
-    const bx = bl.x + Math.sin(t * 2.4 + bl.phase) * 10;
-    const by = ((bl.y + t * bl.spd) % (H + 90)) - 45;
-    ctx.beginPath();
-    ctx.arc(bx, by, bl.r, 0, Math.PI * 2);
-    ctx.fillStyle = i % 3 === 0 ? '#bae6fd' : '#38bdf8';
     ctx.fill();
     ctx.lineWidth = 4.5;
     ctx.strokeStyle = '#0c4a6e';
     ctx.stroke();
-    // Glossy cartoon specular crescent
+  }
+
+  // Trickling cartoony teardrop water droplets (pointed top, plump bottom, bold outline & glossy highlight)
+  for (let i = 0; i < _fishSplashDrops.length; i++) {
+    const d = _fishSplashDrops[i];
+    const dx = d.x + Math.sin(t * 2.0 + d.wob) * 5;
+    const dy = ((d.y + t * d.spd) % (H + d.sz * 3)) - d.sz * 1.5;
+    const r = d.sz * 0.56;
     ctx.beginPath();
-    ctx.arc(bx - bl.r * 0.28, by - bl.r * 0.28, bl.r * 0.26, 0, Math.PI * 2);
+    ctx.moveTo(dx, dy - d.sz * 1.15);
+    ctx.bezierCurveTo(dx + r * 0.95, dy - d.sz * 0.32, dx + r * 1.05, dy + r * 0.12, dx + r, dy + r * 0.35);
+    ctx.arc(dx, dy + r * 0.35, r, 0, Math.PI, false);
+    ctx.bezierCurveTo(dx - r * 1.05, dy + r * 0.12, dx - r * 0.95, dy - d.sz * 0.32, dx, dy - d.sz * 1.15);
+    ctx.closePath();
+    ctx.fillStyle = i % 3 === 0 ? '#bae6fd' : '#38bdf8';
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#0c4a6e';
+    ctx.stroke();
+    // Crisp glossy cartoon highlight streak inside each droplet
+    ctx.beginPath();
+    ctx.ellipse(dx - r * 0.32, dy + r * 0.18, r * 0.18, r * 0.42, -0.28, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(240, 249, 255, 0.94)';
     ctx.fill();
   }
 
-  // Bold cartoon white foam streaks across screen
+  // Glossy white streaking water runs down the screen
   ctx.lineCap = 'round';
-  for (let s = 0; s < 6; s++) {
-    const sx = 50 + s * 105 + Math.sin(t * 3 + s) * 16;
-    const sy = 40 + ((s * 67 + t * 28) % (H - 60));
+  for (let s = 0; s < 8; s++) {
+    const sx = 36 + s * 82 + Math.sin(t * 2.2 + s) * 10;
+    const sy = ((s * 71 + t * 38) % (H + 60)) - 30;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(sx + 18, sy + 26, sx + 6, sy + 54);
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = 'rgba(240, 249, 255, 0.88)';
+    ctx.lineTo(sx + 2, sy + 46);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.78)';
     ctx.stroke();
   }
-
-  // Subtle cartoon "SPLASH!" badge while blinded so player knows why they can't see
-  const secsLeft = Math.max(0, Math.ceil(Math.max(0, blindTimer - 0.4)));
-  const rx0 = W * 0.5 - 148, ry0 = H * 0.5 - 32, rw = 296, rh = 64, rr = 18;
-  ctx.fillStyle = 'rgba(12, 74, 110, 0.82)';
-  ctx.beginPath();
-  ctx.moveTo(rx0 + rr, ry0);
-  ctx.lineTo(rx0 + rw - rr, ry0);
-  ctx.quadraticCurveTo(rx0 + rw, ry0, rx0 + rw, ry0 + rr);
-  ctx.lineTo(rx0 + rw, ry0 + rh - rr);
-  ctx.quadraticCurveTo(rx0 + rw, ry0 + rh, rx0 + rw - rr, ry0 + rh);
-  ctx.lineTo(rx0 + rr, ry0 + rh);
-  ctx.quadraticCurveTo(rx0, ry0 + rh, rx0, ry0 + rh - rr);
-  ctx.lineTo(rx0, ry0 + rr);
-  ctx.quadraticCurveTo(rx0, ry0, rx0 + rr, ry0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#e0f2fe';
-  ctx.stroke();
-  ctx.fillStyle = '#f0f9ff';
-  ctx.font = 'bold 24px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('🐠💦 FISH JET-WASH!', W * 0.5, H * 0.5 - 2);
-  ctx.fillStyle = '#bae6fd';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText(secsLeft > 0 ? `FEED THE FISH! (${secsLeft}s)` : 'WIPING WATER...', W * 0.5, H * 0.5 + 21);
 
   ctx.restore();
 }
@@ -42583,6 +42795,10 @@ function triggerInteract(kind, ref) {
       toast('Walk closer to the mini aquarium!', 'warn');
       return;
     }
+    if (miniAquariumState.shattered) {
+      toast('💥 Too late! The aquarium is shattered and flooding the room!', 'toxic');
+      return;
+    }
     if (miniAquariumState.feedLoc === 'HELD') {
       if (miniAquariumState.feedPourTimer > 0) return;
       if (!miniAquariumState.hungry && miniAquariumState.hungerTimer < 60) {
@@ -42594,8 +42810,16 @@ function triggerInteract(kind, ref) {
       miniAquariumState.hungryWarned = false;
       miniAquariumState.teaseCooldown = 0;
       miniAquariumState.catDrenchedAtHunger = false;
-      miniAquariumState.playerAggroTimer = 0;
       miniAquariumState.playerSplashCooldown = 0;
+      miniAquariumState.warnThudSessions = 0;
+      miniAquariumState.angryThudSessions = 0;
+      miniAquariumState.thudIntervalTimer = 0;
+      miniAquariumState.thudKnocksLeft = 0;
+      miniAquariumState.thudLungeTimer = 0;
+      if (miniAquariumState.crackMesh) {
+        miniAquariumState.crackMesh.visible = false;
+        miniAquariumState.crackMesh.material.opacity = 0;
+      }
       if (miniAquariumState.teasePhase !== 'IDLE') {
         miniAquariumState.teasePhase = 'IDLE';
         fishHoseG.visible = false;
@@ -43181,10 +43405,52 @@ function startRun(mode) {
     miniAquariumState.teaseCooldown = 0;
     miniAquariumState.teaseCatWarned = false;
     miniAquariumState.catDrenchedAtHunger = false;
-    miniAquariumState.playerAggroTimer = 0;
     miniAquariumState.playerSplashCooldown = 0;
     miniAquariumState.playerBlindTimer = 0;
     miniAquariumState.playerBlindTriggered = false;
+    miniAquariumState.warnThudSessions = 0;
+    miniAquariumState.angryThudSessions = 0;
+    miniAquariumState.thudIntervalTimer = 0;
+    miniAquariumState.thudKnocksLeft = 0;
+    miniAquariumState.thudKnockDelay = 0;
+    miniAquariumState.thudLungeTimer = 0;
+    miniAquariumState.thudShakeTimer = 0;
+    miniAquariumState.glassWaveTimer = 0;
+    miniAquariumState.shattered = false;
+    miniAquariumState.shatterFloodProg = 0;
+    miniAquariumState.shatterDrainProg = 0;
+    miniAquariumState.shatterGameOverFired = false;
+    miniAquariumG.position.set(-2.08, BAY_Y0, -4.52);
+    if (miniAquariumState.frontGlass) miniAquariumState.frontGlass.visible = true;
+    for (let bi = 0; bi < miniAquariumState.bubbles.length; bi++) {
+      miniAquariumState.bubbles[bi].sprite.visible = true;
+    }
+    aqBayPuddle.visible = false;
+    aqSpillGroup.visible = false;
+    aqFloorPuddle.visible = false;
+    for (let i = 0; i < aqSplashRings.length; i++) aqSplashRings[i].mesh.visible = false;
+    if (miniAquariumState.waterVol) {
+      miniAquariumState.waterVol.visible = true;
+      miniAquariumState.waterVol.scale.set(1, 1, 1);
+      miniAquariumState.waterVol.position.y = (0.044 + 0.292) * 0.5;
+    }
+    if (miniAquariumState.waterSurf) {
+      miniAquariumState.waterSurf.visible = true;
+      miniAquariumState.waterSurf.position.y = 0.292;
+    }
+    if (miniAquariumState.crackMesh) {
+      miniAquariumState.crackMesh.visible = false;
+      miniAquariumState.crackMesh.material.opacity = 0;
+    }
+    if (miniAquariumState.glassWaveMesh) miniAquariumState.glassWaveMesh.visible = false;
+    for (let si = 0; si < miniAquariumState.glassShards.length; si++) {
+      miniAquariumState.glassShards[si].active = false;
+      miniAquariumState.glassShards[si].mesh.visible = false;
+    }
+    for (let di = 0; di < miniAquariumState.shatterSplashDrops.length; di++) {
+      miniAquariumState.shatterSplashDrops[di].active = false;
+      miniAquariumState.shatterSplashDrops[di].sprite.visible = false;
+    }
     renderFishSplashOverlay(0, 0);
     fishFeedG.rotation.set(0, 0, 0);
     fishHoseG.visible = false;
@@ -44190,11 +44456,26 @@ if (DEV_MODE) {
     miniAquariumState.hungry = true;
     miniAquariumState.hungerTimer = miniAquariumState.feedInterval;
     miniAquariumState.hungryWarned = true;
-    miniAquariumState.catDrenchedAtHunger = true;
-    miniAquariumState.playerAggroTimer = miniAquariumState.playerAggroDelay;
+    miniAquariumState.warnThudSessions = 3;
+    miniAquariumState.angryThudSessions = 5;
     miniAquariumState.playerSplashCooldown = 0;
     startFishTeaseCat('PLAYER');
     toast('[DEV] Starving fish jet-washing YOU! (5s cartoony water screen)', 'warn');
+  };
+  document.getElementById('devFishBreakTank').onclick = () => {
+    if (typeof miniAquariumState === 'undefined' || miniAquariumState.shattered) return;
+    miniAquariumState.hungry = true;
+    miniAquariumState.hungerTimer = miniAquariumState.feedInterval;
+    miniAquariumState.hungryWarned = true;
+    miniAquariumState.warnThudSessions = 3;
+    miniAquariumState.angryThudSessions = 14;
+    miniAquariumState.thudIntervalTimer = 0.05;
+    miniAquariumState.thudKnocksLeft = 0;
+    if (miniAquariumState.crackMesh) {
+      miniAquariumState.crackMesh.visible = true;
+      miniAquariumState.crackMesh.material.opacity = 0.85;
+    }
+    toast('[DEV] Final 3 angry fish thuds -> tank shatters -> 7s flood to multiplug!', 'toxic');
   };
   document.getElementById('devSisPhone').onclick = () => triggerSister('GOING_TO_PHONE');
   document.getElementById('devSisPlayBed').onclick = () => triggerSister('PLAY_BED_DESK');
@@ -45063,7 +45344,8 @@ function animate() {
       miniAquariumState.waterSurf.position.y = 0.292 + Math.sin(t * 2.4) * 0.0018;
     }
 
-    // Treasure chest lid opens once every 2.0s; bubble launches forward-up at an angle completely clear of the lid
+    // Treasure chest lid & bubbles stop completely once the aquarium shatters
+    if (!miniAquariumState.shattered) {
     miniAquariumState.chestTimer += dt;
     if (miniAquariumState.chestTimer >= 2.0) {
       miniAquariumState.chestTimer -= 2.0;
@@ -45128,6 +45410,7 @@ function animate() {
       const sc = cb.size * (0.76 + prog * 0.46);
       cb.sprite.scale.set(sc, sc, 1);
     }
+    } // end !shattered chest block
 
     // 6-Minute Fish Hunger Timer, Floating Feed Flakes & Hungry Fish Cat-Teasing Hose Spray
     const aqFish = miniAquariumState.fish;
@@ -45152,33 +45435,173 @@ function animate() {
       if (miniAquariumState.playerBlindTimer > 0) {
         miniAquariumState.playerBlindTimer = Math.max(0, miniAquariumState.playerBlindTimer - dt);
       }
-      if (miniAquariumState.hungry && miniAquariumState.catDrenchedAtHunger) {
-        miniAquariumState.playerAggroTimer += dt;
-      }
       if (miniAquariumState.feedingFrenzyTimer > 0) {
         miniAquariumState.feedingFrenzyTimer = Math.max(0, miniAquariumState.feedingFrenzyTimer - dt);
       }
-      // 1) If fish drenched the cat and player still hasn't fed them after 2 minutes, jet-wash player when near aquarium (30s cooldown)
-      const distPlayerToAq = Math.hypot(camera.position.x - (-2.08), camera.position.z - (-4.52));
-      if (
-        miniAquariumState.hungry &&
-        miniAquariumState.catDrenchedAtHunger &&
-        miniAquariumState.playerAggroTimer >= miniAquariumState.playerAggroDelay &&
-        miniAquariumState.playerSplashCooldown <= 0 &&
-        miniAquariumState.teasePhase === 'IDLE' &&
-        !game.seated &&
-        distPlayerToAq < 2.25
-      ) {
-        startFishTeaseCat('PLAYER');
-      } else if (
-        // 2) Otherwise trigger cat tease whenever fish are unfed and Ginger sits on the bay window sill
-        miniAquariumState.hungry &&
-        miniAquariumState.teasePhase === 'IDLE' &&
-        miniAquariumState.teaseCooldown <= 0 &&
-        window.cat && cat.isOnWindowSill() && !cat.isWet && !cat.isPanic
-      ) {
-        startFishTeaseCat('CAT');
+
+      // Hungry Fish Escalation Ladder:
+      // Stage 1 (warnThudSessions < 3): 2 glass thuds every 10s -> after 3 sessions, cat splash unlocks & Stage 2 begins
+      // Stage 2 (angryThudSessions 1..15): 3 glass thuds every 5s -> at 5 sessions, player jet-wash unlocks; at 15, tank SHATTERS!
+      if (miniAquariumState.hungry && !miniAquariumState.shattered) {
+        if (miniAquariumState.teasePhase === 'IDLE') {
+          if (miniAquariumState.thudKnocksLeft > 0) {
+            miniAquariumState.thudKnockDelay -= dt;
+            if (miniAquariumState.thudKnockDelay <= 0) {
+              miniAquariumState.thudKnocksLeft--;
+              const isAngry = miniAquariumState.warnThudSessions >= 3;
+              miniAquariumState.thudKnockDelay = isAngry ? 0.28 : 0.36;
+              miniAquariumState.thudLungeTimer = 0.24;
+              miniAquariumState.thudShakeTimer = isAngry ? 0.28 : 0.20;
+              miniAquariumState.glassWaveTimer = 0.52;
+              miniAquariumState.thudFishIdx = (miniAquariumState.thudFishIdx + 1) % Math.max(1, aqFish.length);
+              const kf = aqFish[miniAquariumState.thudFishIdx];
+              if (miniAquariumState.glassWaveMesh && kf) {
+                miniAquariumState.glassWaveMesh.position.set(
+                  Math.max(-0.19, Math.min(0.19, kf.x)),
+                  Math.max(0.09, Math.min(0.25, kf.y)),
+                  0.145
+                );
+                miniAquariumState.glassWaveMesh.visible = true;
+                miniAquariumState.glassWaveMesh.scale.set(0.3, 0.3, 1);
+                miniAquariumState.glassWaveMesh.material.opacity = 0.95;
+              }
+              if (typeof sfx !== 'undefined') {
+                sfx.playBeep(isAngry ? 118 : 148, 'triangle', 0.055, isAngry ? 0.16 : 0.11);
+                sfx.playBeep(isAngry ? 390 : 310, 'sine', 0.032, isAngry ? 0.11 : 0.07);
+              }
+              // On the final knock of angry session #15 -> SHATTER THE AQUARIUM!
+              if (isAngry && miniAquariumState.angryThudSessions >= 15 && miniAquariumState.thudKnocksLeft === 0) {
+                triggerAquariumShatter();
+              }
+            }
+          } else {
+            miniAquariumState.thudIntervalTimer -= dt;
+            if (miniAquariumState.thudIntervalTimer <= 0) {
+              if (miniAquariumState.warnThudSessions < 3) {
+                miniAquariumState.warnThudSessions++;
+                miniAquariumState.thudKnocksLeft = 2;
+                miniAquariumState.thudKnockDelay = 0.01;
+                miniAquariumState.thudIntervalTimer = miniAquariumState.warnThudSessions >= 3 ? 5.0 : 10.0;
+                if (miniAquariumState.warnThudSessions === 1) {
+                  toast('🐠 *THUD THUD!* Your hungry fish are knocking on the aquarium glass!', 'warn');
+                }
+              } else {
+                miniAquariumState.angryThudSessions++;
+                miniAquariumState.thudKnocksLeft = 3;
+                miniAquariumState.thudKnockDelay = 0.01;
+                miniAquariumState.thudIntervalTimer = 5.0;
+                if (miniAquariumState.crackMesh) {
+                  if (miniAquariumState.angryThudSessions >= 12) {
+                    miniAquariumState.crackMesh.visible = true;
+                    miniAquariumState.crackMesh.material.opacity = 0.88;
+                    if (miniAquariumState.angryThudSessions === 12) {
+                      toast('⚠️🐠 The aquarium glass is cracking badly from angry fish thuds!! Feed them NOW!', 'toxic');
+                    }
+                  } else if (miniAquariumState.angryThudSessions >= 8) {
+                    miniAquariumState.crackMesh.visible = true;
+                    miniAquariumState.crackMesh.material.opacity = 0.48;
+                    if (miniAquariumState.angryThudSessions === 8) {
+                      toast('⚠️🐠 Hairline cracks appeared on the aquarium glass! Feed them from the left drawer!', 'warn');
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 1) After 5 angry thud sessions, jet-wash player when near aquarium (30s cooldown)
+        const distPlayerToAq = Math.hypot(camera.position.x - (-2.08), camera.position.z - (-4.52));
+        if (
+          miniAquariumState.warnThudSessions >= 3 &&
+          miniAquariumState.angryThudSessions >= 5 &&
+          miniAquariumState.playerSplashCooldown <= 0 &&
+          miniAquariumState.teasePhase === 'IDLE' &&
+          !game.seated &&
+          distPlayerToAq < 2.25
+        ) {
+          startFishTeaseCat('PLAYER');
+        } else if (
+          // 2) After 3 warning thud sessions, splash Ginger whenever she sits on the bay window sill
+          miniAquariumState.warnThudSessions >= 3 &&
+          miniAquariumState.teasePhase === 'IDLE' &&
+          miniAquariumState.teaseCooldown <= 0 &&
+          window.cat && cat.isOnWindowSill() && !cat.isWet && !cat.isPanic
+        ) {
+          startFishTeaseCat('CAT');
+        }
       }
+
+      // 7-Second Shattered Aquarium Flood -> Multiplug Short-Circuit Game Over!
+      if (miniAquariumState.shattered) {
+        miniAquariumState.shatterDrainProg = Math.min(1, miniAquariumState.shatterDrainProg + dt / 1.35);
+        miniAquariumState.shatterFloodProg = Math.min(1, miniAquariumState.shatterFloodProg + dt / 7.0);
+        if (miniAquariumState.waterVol) {
+          const hScale = Math.max(0.06, 1 - miniAquariumState.shatterDrainProg * 0.94);
+          miniAquariumState.waterVol.scale.y = hScale;
+          miniAquariumState.waterVol.position.y = 0.044 + (0.292 - 0.044) * 0.5 * hScale;
+        }
+        if (miniAquariumState.waterSurf) {
+          miniAquariumState.waterSurf.position.y = 0.056 + (0.292 - 0.056) * (1 - miniAquariumState.shatterDrainProg);
+          miniAquariumState.waterSurf.visible = miniAquariumState.shatterDrainProg < 0.95;
+        }
+        if (miniAquariumState.shatterFloodProg >= 1.0 && !miniAquariumState.shatterGameOverFired) {
+          miniAquariumState.shatterGameOverFired = true;
+          if (typeof sfx !== 'undefined') {
+            sfx.sparkPop();
+            sfx.blackout();
+          }
+          powerState.pcOn = false;
+          powerState.lightOn = false;
+          powerState.acOn = false;
+          gameState.triggerGameOver("🐠⚡ AQUARIUM UPRISING! You ignored 3 tiny hungry fish for so long they literally headbutted through tempered glass, flooded your bay window, and short-circuited your multiplug. Marlin, Dory & Nemo send their regards.");
+        }
+      }
+    }
+
+    // Visual glass shockwave expansion, damped tank vibration, flying glass shards & shatter splash droplets
+    if (miniAquariumState.glassWaveTimer > 0 && miniAquariumState.glassWaveMesh) {
+      miniAquariumState.glassWaveTimer = Math.max(0, miniAquariumState.glassWaveTimer - aqDt);
+      const wp = 1 - (miniAquariumState.glassWaveTimer / 0.52);
+      const wScale = 0.35 + wp * 3.8;
+      miniAquariumState.glassWaveMesh.scale.set(wScale, wScale, 1);
+      miniAquariumState.glassWaveMesh.material.opacity = Math.max(0, (1 - wp) * 0.92);
+      if (miniAquariumState.glassWaveTimer <= 0) miniAquariumState.glassWaveMesh.visible = false;
+    }
+    if (miniAquariumState.thudShakeTimer > 0) {
+      miniAquariumState.thudShakeTimer = Math.max(0, miniAquariumState.thudShakeTimer - aqDt);
+      const amp = (miniAquariumState.thudShakeTimer / 0.28) * 0.0055;
+      miniAquariumG.position.set(
+        -2.08 + Math.sin(t * 78) * amp,
+        BAY_Y0 + Math.cos(t * 64) * amp * 0.4,
+        -4.52 + Math.sin(t * 88) * amp * 1.2
+      );
+      if (miniAquariumState.thudShakeTimer <= 0) miniAquariumG.position.set(-2.08, BAY_Y0, -4.52);
+    }
+    if (miniAquariumState.thudLungeTimer > 0) {
+      miniAquariumState.thudLungeTimer = Math.max(0, miniAquariumState.thudLungeTimer - aqDt);
+    }
+    for (let si = 0; si < miniAquariumState.glassShards.length; si++) {
+      const sh = miniAquariumState.glassShards[si];
+      if (!sh.active) continue;
+      sh.vy -= 3.4 * aqDt;
+      sh.x += sh.vx * aqDt;
+      sh.y += sh.vy * aqDt;
+      sh.z += sh.vz * aqDt;
+      sh.mesh.position.set(sh.x, sh.y, sh.z);
+      sh.mesh.rotation.x += sh.rx * aqDt;
+      sh.mesh.rotation.y += sh.ry * aqDt;
+      if (sh.y < -1.15) { sh.active = false; sh.mesh.visible = false; }
+    }
+    for (let di = 0; di < miniAquariumState.shatterSplashDrops.length; di++) {
+      const dr = miniAquariumState.shatterSplashDrops[di];
+      if (!dr.active) continue;
+      dr.vy -= 3.2 * aqDt;
+      dr.x += dr.vx * aqDt;
+      dr.y += dr.vy * aqDt;
+      dr.z += dr.vz * aqDt;
+      dr.sprite.position.set(dr.x, dr.y, dr.z);
+      if (dr.y < 0.04) { dr.active = false; dr.sprite.visible = false; }
     }
     renderFishSplashOverlay(t, miniAquariumState.playerBlindTimer);
 
@@ -45254,13 +45677,11 @@ function animate() {
           }
           if (isPlayerTarget && !miniAquariumState.playerBlindTriggered && tt >= 0.22) {
             miniAquariumState.playerBlindTriggered = true;
-            // 5.0 full opaque seconds + 0.4s cartoon water drain
-            miniAquariumState.playerBlindTimer = 5.4;
+            miniAquariumState.playerBlindTimer = 5.0;
             if (typeof sfx !== 'undefined') {
               sfx.playBeep(310, 'sawtooth', 0.14, 0.08);
               setTimeout(() => sfx.playBeep(220, 'triangle', 0.18, 0.09), 90);
             }
-            toast("🐠💦 SPLASH!! The starving fish jet-washed your face! Feed them from the left desk drawer!", "warn");
           }
           // Compute world-space jet start (spraying fish mouth) -> end (Ginger OR player's face)
           const sprayer = aqFish[1] || aqFish[0];
@@ -45371,10 +45792,7 @@ function animate() {
               miniAquariumState.playerSplashCooldown = 30.0;
             } else {
               miniAquariumState.teaseCooldown = 16.0;
-              if (!miniAquariumState.catDrenchedAtHunger) {
-                miniAquariumState.catDrenchedAtHunger = true;
-                miniAquariumState.playerAggroTimer = 0;
-              }
+              miniAquariumState.catDrenchedAtHunger = true;
               cat.getWetFromRain('fish');
               toast("🐠 Hungry fish drenched Ginger with a water hose! She's running to shake it off on your desk!", "warn");
             }
@@ -45400,6 +45818,42 @@ function animate() {
       const f = aqFish[fi];
       f.stateTimer -= aqDt;
       if (f.pauseTimer > 0) f.pauseTimer -= aqDt;
+
+      // Shattered Tank: spread the 3 fish into separate spots on the sand bed (no stacking!)
+      if (miniAquariumState.shattered) {
+        const rx = fi === 0 ? -0.15 : (fi === 1 ? 0.01 : 0.14);
+        const rz = fi === 0 ?  0.042 : (fi === 1 ? -0.046 : 0.045);
+        const ry = fi === 0 ?  0.45  : (fi === 1 ? -0.85  : 1.95);
+        f.x += (rx - f.x) * Math.min(1, aqDt * 3.8);
+        f.y += (0.056 - f.y) * Math.min(1, aqDt * 5.0);
+        f.z += (rz - f.z) * Math.min(1, aqDt * 3.8);
+        f.group.position.set(f.x, f.y + Math.abs(Math.sin(t * 13 + fi * 2.1)) * 0.014, f.z);
+        f.group.rotation.y = ry;
+        f.group.rotation.x = 0;
+        f.group.rotation.z = Math.PI * 0.46 * (fi % 2 === 0 ? 1 : -1);
+        f.wagPhase += aqDt * 22;
+        f.tailPivot.rotation.y = Math.sin(f.wagPhase) * 0.45;
+        continue;
+      } else {
+        f.group.rotation.z = 0;
+      }
+
+      // Glass-Knocking Lunge: designated fish darts right up to the front glass to bonk it!
+      if (miniAquariumState.thudLungeTimer > 0 && fi === miniAquariumState.thudFishIdx && !teasingNow) {
+        f.x += (f.x * 0.92 - f.x) * Math.min(1, aqDt * 8);
+        f.y += (0.18 - f.y) * Math.min(1, aqDt * 8);
+        f.z += (0.105 - f.z) * Math.min(1, aqDt * 18);
+        f.group.position.set(f.x, f.y, f.z);
+        let dYaw = 0 - f.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        f.yaw += dYaw * Math.min(1, aqDt * 14);
+        f.group.rotation.y = f.yaw;
+        f.group.rotation.x = 0;
+        f.wagPhase += aqDt * 22;
+        f.tailPivot.rotation.y = Math.sin(f.wagPhase) * 0.45;
+        continue;
+      }
 
       // Hungry Fish Teasing: Dory (fi=1) and Nemo (fi=2) poke slightly out of the water facing Ginger OR the player!
       if (teasingNow && (fi === 1 || fi === 2)) {
@@ -45593,7 +46047,8 @@ function animate() {
       f.tailPivot.rotation.y = Math.sin(f.wagPhase) * (0.20 + Math.min(0.30, spdTotal * 2.8));
     }
 
-    // Continuous airstone bubble stream (back-left)
+    // Continuous airstone bubble stream (back-left; stops when aquarium is shattered)
+    if (!miniAquariumState.shattered) {
     const aqBubs = miniAquariumState.bubbles;
     for (let bi = 0; bi < aqBubs.length; bi++) {
       const b = aqBubs[bi];
@@ -45605,6 +46060,7 @@ function animate() {
       b.sprite.position.set(b.baseX + wobX, b.y, b.baseZ + wobZ);
       const sc = b.size * (0.72 + prog * 0.45);
       b.sprite.scale.set(sc, sc, 1);
+    }
     }
   }
   const targetBathDoorProg = bathDoor.open ? 1 : 0;
@@ -45657,6 +46113,46 @@ function animate() {
   }
   const spillProg = Math.max(0, Math.min(1, (rp - 0.20) / 0.16));
   const activelyPouring = !!(weatherState.isRaining && game.winOpen);
+
+  // Dedicated Left-Bay Aquarium Shatter Flood (pours from aquarium's own side -> floor -> multiplug, NO clean prompt)
+  const aqFlood = (typeof miniAquariumState !== 'undefined' && miniAquariumState.shattered) ? miniAquariumState.shatterFloodProg : 0;
+  const aqBayProg = Math.min(1, aqFlood / 0.26);
+  aqBayPuddle.visible = aqBayProg > 0.02;
+  if (aqBayPuddle.visible) {
+    const sx = 0.24 + aqBayProg * 0.82;
+    const sz = 0.22 + aqBayProg * 0.84;
+    aqBayPuddle.scale.set(sx + Math.sin(t * 3.0) * 0.014, sz + Math.cos(t * 2.4) * 0.014, 1);
+  }
+  const aqSpillProg = Math.max(0, Math.min(1, (aqFlood - 0.16) / 0.16));
+  aqSpillGroup.visible = aqSpillProg > 0.03;
+  if (aqSpillGroup.visible) {
+    for (let i = 0; i < aqSpillDrops.length; i++) {
+      const dr = aqSpillDrops[i];
+      const cycle = ((t * dr.speed + dr.phase) % 1.0);
+      const y = 1.06 - cycle * cycle * 1.03;
+      dr.sprite.visible = aqSpillProg > 0.08;
+      dr.sprite.position.set(dr.baseX + Math.sin(t * 5 + dr.phase) * 0.010, y, dr.baseZ + cycle * 0.05);
+      const stretch = 0.92 + cycle * 0.42;
+      dr.sprite.scale.set(dr.baseSize * 0.80 / Math.sqrt(stretch), dr.baseSize * stretch, 1);
+    }
+  }
+  const aqFloorProg = Math.max(0, Math.min(1, (aqFlood - 0.22) / 0.78));
+  aqFloorPuddle.visible = aqFloorProg > 0.02;
+  if (aqFloorPuddle.visible) {
+    const fsx = 0.20 + aqFloorProg * 0.86;
+    const fsz = 0.18 + aqFloorProg * 0.86;
+    aqFloorPuddle.scale.set(fsx + Math.sin(t * 2.5) * 0.012, fsz + Math.cos(t * 2.2) * 0.012, 1);
+  }
+  for (let i = 0; i < aqSplashRings.length; i++) {
+    const rr = aqSplashRings[i];
+    const show = rr.onBay ? aqBayPuddle.visible : (aqSpillGroup.visible && aqFloorProg > 0.02);
+    rr.mesh.visible = show;
+    if (show) {
+      const cyc = (t * 2.3 + rr.phase) % 1.0;
+      const sc = 0.45 + cyc * 1.65;
+      rr.mesh.scale.set(sc, sc, 1);
+    }
+  }
   baySpillGroup.visible = spillProg > 0.03 && (activelyPouring || rp > 0.22);
   if (baySpillGroup.visible) {
     for (let i = 0; i < baySpillDrops.length; i++) {
