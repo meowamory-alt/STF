@@ -33,11 +33,14 @@ All changes to this codebase MUST obey these rules without exception. Preserve v
   - Merge static non-interactive geometries by material signature (as done in `pc_model_3d.js` via `_mergeStaticMeshesByMaterial`), skipping interactive raycast targets, transparent glass, animated RGB materials, and spinning hubs.
   - Reuse shared `BufferGeometry` and `Material` instances (e.g., `getSharedBoxGeo`, `_cableMatCache`, `_legoPlasticMatCache`, `_deliveryCartonMat`) instead of calling `new THREE.BoxGeometry()` or `new THREE.MeshStandardMaterial()` inside spawners or loops.
 - **Freeze static transforms:** Set `matrixAutoUpdate = false` and call `updateMatrix()` once on all static room, furniture, and merged prop meshes/groups (`freezeStatic()`). Never freeze animated, shaking, or movable objects.
-- **No unnecessary `MeshPhysicalMaterial`:** Never use `MeshPhysicalMaterial` unless `clearcoat` or `transmission` is strictly required. Never enable `transmission > 0` (it triggers a full second scene render pass every frame). Use `MeshStandardMaterial` for standard glass/metal/plastic.
+- **No unnecessary `MeshPhysicalMaterial`:** Never use `MeshPhysicalMaterial` unless `clearcoat` or `transmission` is strictly required. Never enable `transmission > 0` (it triggers a full second scene render pass every frame). Keep `MeshStandardMaterial` for standard glass/metal/plastic; keep `clearcoat` where glossy PC visuals benefit from it (e.g., yoga ball, mini cars).
+- **Light & shader budget (`intensity = 0` is not free):** Do not dynamically add/remove lights mid-game (causes shader-recompilation freezes), and avoid adding unnecessary real-time `PointLight`s/`SpotLight`s. Follow the **RGB Spill Guardrails** above—do not use additive planes/sprites to fake wall/desk/floor RGB spill.
+- **Zero-opacity visual culling:** For pure visual transparent layers or `THREE.Sprite`s, toggle `.visible = material.opacity > 0.001` instead of leaving `opacity = 0` meshes rasterizing. Never hide invisible raycast hitboxes or groups containing still-visible children.
 - **Shadow budget discipline:**
+  - Keep **at most 1** shadow-casting light in the room (`ceilingLight`), capped at `1024x1024`.
   - Keep `castShadow = true` only on primary silhouettes (room walls, furniture, outer PC shell, main characters, throwable props).
   - Keep `castShadow = false` on all internal PC components (`pcInternals`), tiny sub-centimeter details (LEGO studs, cable combs, screws, port pins), and all RGB/accent `PointLight`s.
-  - Keep shadow maps capped at `1024x1024`.
+  - Leave `shadowMap.autoUpdate` enabled unless dirty-tracking is explicitly requested and wired to every light/mover/rebuild trigger, so shadows never go stale.
   - Never traverse hierarchies (`obj.traverse`) every frame to toggle `castShadow` or material opacity—cache the previous state and only update when it changes.
 
 ---
