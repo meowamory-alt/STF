@@ -30226,11 +30226,21 @@ freezeStatic(addBox(2.65, WALL_H, 0.24, wallMat, -4.275, WALL_H/2, -4.12));
 freezeStatic(addBox(ROOM_MAX_X + 0.35, WALL_H, 0.24, wallMat, -0.35 + (ROOM_MAX_X + 0.35) * 0.5, WALL_H/2, -4.12));
 freezeStatic(addBox(2.60, 1.05, 0.24, wallMat, -1.65, 0.525, -4.12));
 freezeStatic(addBox(2.60, WALL_H-2.70, 0.24, wallMat, -1.65, 2.70+(WALL_H-2.70)/2, -4.12));
-freezeStatic(addBox(ROOM_W + 0.48, WALL_H, 0.24, wallMat, ROOM_CX, WALL_H/2, ROOM_MAX_Z + 0.12));
+// Back wall with far-left bathroom doorway cutout (x = 2.74..3.70, h = 2.24)
+const BATH_DOOR_CX = 3.22, BATH_DOOR_W = 0.96, BATH_DOOR_H = 2.24;
+const BATH_DOOR_X0 = BATH_DOOR_CX - BATH_DOOR_W * 0.5;
+const BATH_DOOR_X1 = BATH_DOOR_CX + BATH_DOOR_W * 0.5;
+const BATH_MIN_X = 1.50, BATH_MAX_X = ROOM_MAX_X;
+const BATH_MIN_Z = ROOM_MAX_Z + 0.24, BATH_MAX_Z = ROOM_MAX_Z + 2.64;
+const BATH_H = 3.15;
+freezeStatic(addBox(BATH_DOOR_X0 - (ROOM_MIN_X - 0.24), WALL_H, 0.24, wallMat, ((ROOM_MIN_X - 0.24) + BATH_DOOR_X0) * 0.5, WALL_H/2, ROOM_MAX_Z + 0.12));
+freezeStatic(addBox((ROOM_MAX_X + 0.24) - BATH_DOOR_X1, WALL_H, 0.24, wallMat, (BATH_DOOR_X1 + (ROOM_MAX_X + 0.24)) * 0.5, WALL_H/2, ROOM_MAX_Z + 0.12));
+freezeStatic(addBox(BATH_DOOR_W, WALL_H - BATH_DOOR_H, 0.24, wallMat, BATH_DOOR_CX, BATH_DOOR_H + (WALL_H - BATH_DOOR_H) * 0.5, ROOM_MAX_Z + 0.12));
 freezeStatic(addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MIN_X - 0.12, WALL_H/2, ROOM_CZ));
 freezeStatic(addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MAX_X + 0.12, WALL_H/2, ROOM_CZ));
 freezeStatic(addBox(ROOM_W, 0.075, 0.016, trimMat, ROOM_CX, 0.0375, ROOM_MIN_Z + 0.008, scene, false, true));
-freezeStatic(addBox(ROOM_W, 0.075, 0.016, trimMat, ROOM_CX, 0.0375, ROOM_MAX_Z - 0.008, scene, false, true));
+freezeStatic(addBox(BATH_DOOR_X0 - ROOM_MIN_X, 0.075, 0.016, trimMat, (ROOM_MIN_X + BATH_DOOR_X0) * 0.5, 0.0375, ROOM_MAX_Z - 0.008, scene, false, true));
+freezeStatic(addBox(ROOM_MAX_X - BATH_DOOR_X1, 0.075, 0.016, trimMat, (BATH_DOOR_X1 + ROOM_MAX_X) * 0.5, 0.0375, ROOM_MAX_Z - 0.008, scene, false, true));
 freezeStatic(addBox(0.016, 0.075, ROOM_D, trimMat, ROOM_MIN_X + 0.008, 0.0375, ROOM_CZ, scene, false, true));
 freezeStatic(addBox(0.016, 0.075, ROOM_D, trimMat, ROOM_MAX_X - 0.008, 0.0375, ROOM_CZ, scene, false, true));
 
@@ -32924,7 +32934,7 @@ const HAMPER_Z = ROOM_MAX_Z - 0.26;
   backWallDecorG.add(hG);
 })();
 
-// 5) Full-Length Leaning Wall Mirror with Brass Corner Brackets (shifted left into newly freed corner, x = 3.10)
+// 5) Full-Length Leaning Wall Mirror with Brass Corner Brackets (relocated to far-right gap at x = -3.78 to make room for bathroom door)
 (function addLeaningMirror() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const g = c.getContext('2d');
@@ -32943,7 +32953,8 @@ const HAMPER_Z = ROOM_MAX_Z - 0.26;
   const mirGlass = new THREE.MeshStandardMaterial({ map: mirTex, metalness: 0.86, roughness: 0.12 });
   const mirFrame = new THREE.MeshStandardMaterial({ color: '#1b1613', roughness: 0.65, metalness: 0.12 });
   const mG = new THREE.Group();
-  mG.position.set(3.10, 0.81, ROOM_MAX_Z - 0.11);
+  mG.position.set(-3.78, 0.81, ROOM_MAX_Z - 0.11);
+  mG.rotation.y = 0.12;
   mG.rotation.x = 0.085;
   addBox(0.52, 1.60, 0.018, mirFrame, 0, 0, 0.012, mG, true, true);
   addBox(0.47, 1.54, 0.008, mirGlass, 0, 0, -0.002, mG, false, false);
@@ -33008,6 +33019,408 @@ addCollider(DRESSER_X, DRESSER_Z, 1.20, 0.58);
 addCollider(SHELF_X, SHELF_Z, 0.88, 0.40);
 addCollider(HAMPER_X, HAMPER_Z, 0.44, 0.44);
 addCollider(BEANBAG_X, BEANBAG_Z, 0.82, 0.82);
+
+// ---------------- ATTACHED EN-SUITE BATHROOM (Far-Left Back Wall, Walkable) ----------------
+const bathG = new THREE.Group();
+const bathDoor = { open: false, prog: 0, maxAngle: Math.PI * 0.51 };
+const bathDoorPivotG = new THREE.Group();
+const bathState = { lightOn: true };
+let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwTog = null;
+
+(function buildAttachedBathroom() {
+  const bw = BATH_MAX_X - BATH_MIN_X; // 2.60
+  const bd = BATH_MAX_Z - BATH_MIN_Z; // 2.40
+  const bcx = (BATH_MIN_X + BATH_MAX_X) * 0.5; // 2.80
+  const bcz = (BATH_MIN_Z + BATH_MAX_Z) * 0.5; // 4.24
+
+  // Procedural Ceramic Floor Tile Texture
+  function makeFloorTileTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#64748b'; g.fillRect(0, 0, 256, 256);
+    const n = 4, s = 256 / n;
+    for (let r = 0; r < n; r++) {
+      for (let col = 0; col < n; col++) {
+        const shade = ((r + col) % 2 === 0) ? '#cbd5e1' : '#c0cbd8';
+        g.fillStyle = shade;
+        g.fillRect(col * s + 3, r * s + 3, s - 6, s - 6);
+        g.fillStyle = 'rgba(255,255,255,0.12)';
+        g.fillRect(col * s + 4, r * s + 4, s - 8, 5);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3.2, 3.0);
+    return t;
+  }
+
+  // Procedural White Subway Tile Texture (Wainscoting)
+  function makeSubwayTileTex(repX, repY) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#94a3b8'; g.fillRect(0, 0, 256, 128);
+    const rows = 4, cols = 4, tw = 256 / cols, th = 128 / rows;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (tw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * tw + off, y = r * th;
+        g.fillStyle = (r + col) % 3 === 0 ? '#f1f5f9' : '#f8fafc';
+        g.fillRect(x + 2, y + 2, tw - 4, th - 4);
+        g.fillStyle = 'rgba(255,255,255,0.45)';
+        g.fillRect(x + 3, y + 3, tw - 6, 3);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    return t;
+  }
+
+  // Procedural Dark Slate Shower Tile Texture
+  function makeShowerTileTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1e293b'; g.fillRect(0, 0, 256, 256);
+    const rows = 8, cols = 4, tw = 256 / cols, th = 256 / rows;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (tw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * tw + off, y = r * th;
+        g.fillStyle = ((r * 3 + col) % 2 === 0) ? '#334155' : '#2d3b4e';
+        g.fillRect(x + 2, y + 2, tw - 4, th - 4);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1.6, 2.2);
+    return t;
+  }
+
+  // Shared Bathroom Materials
+  const bFloorMat = new THREE.MeshStandardMaterial({ map: makeFloorTileTex(), roughness: 0.48, metalness: 0.04 });
+  const bSubwayMat = new THREE.MeshStandardMaterial({ map: makeSubwayTileTex(3.2, 1.8), roughness: 0.36, metalness: 0.04 });
+  const bSubwayShortMat = new THREE.MeshStandardMaterial({ map: makeSubwayTileTex(1.5, 1.8), roughness: 0.36, metalness: 0.04 });
+  const bShowerMat = new THREE.MeshStandardMaterial({ map: makeShowerTileTex(), roughness: 0.52, metalness: 0.06 });
+  const bUpperWallMat = new THREE.MeshStandardMaterial({ color: '#cfd8e3', roughness: 0.85, metalness: 0.0 });
+  const bCeilMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.90, metalness: 0.0 });
+  const bChairRailMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.45, metalness: 0.10 });
+  const bPorcelainMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.16, metalness: 0.05 });
+  const bChromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.18, metalness: 0.88 });
+  const bBlackMetalMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.38, metalness: 0.65 });
+  const bWalnutMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.68, metalness: 0.04 });
+  const bQuartzMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.22, metalness: 0.06 });
+  const bGlassMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.26, depthWrite: false });
+  const bMirrorGlassMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.08, metalness: 0.90 });
+
+  // 1) Floor & Ceiling
+  addBox(bw + 0.16, 0.20, bd + 0.24, bFloorMat, bcx, -0.10, bcz, bathG, false, true);
+  addBox(bw + 0.32, 0.20, bd + 0.32, bCeilMat, bcx, BATH_H + 0.10, bcz, bathG, false, true);
+
+  // 2) Exterior-Backed Bathroom Walls (West, North, East) + Interior South Wall Skin
+  const wTileH = 1.36;
+  const wUpperH = BATH_H - wTileH;
+  const wUpperY = wTileH + wUpperH * 0.5;
+  // West wall (x = BATH_MIN_X = 1.50)
+  addBox(0.18, BATH_H, bd + 0.32, bUpperWallMat, BATH_MIN_X - 0.09, BATH_H * 0.5, bcz, bathG, false, true);
+  addBox(0.016, wTileH, bd, bSubwayMat, BATH_MIN_X + 0.008, wTileH * 0.5, bcz, bathG, false, true);
+  addBox(0.024, 0.036, bd, bChairRailMat, BATH_MIN_X + 0.012, wTileH + 0.014, bcz, bathG, false, true);
+  // North / Far wall (z = BATH_MAX_Z = 5.44)
+  addBox(bw + 0.32, BATH_H, 0.18, bUpperWallMat, bcx, BATH_H * 0.5, BATH_MAX_Z + 0.09, bathG, false, true);
+  addBox(bw, wTileH, 0.016, bSubwayMat, bcx, wTileH * 0.5, BATH_MAX_Z - 0.008, bathG, false, true);
+  addBox(bw, 0.036, 0.024, bChairRailMat, bcx, wTileH + 0.014, BATH_MAX_Z - 0.012, bathG, false, true);
+  // East wall (x = BATH_MAX_X = 4.10)
+  addBox(0.18, BATH_H, bd + 0.32, bUpperWallMat, BATH_MAX_X + 0.09, BATH_H * 0.5, bcz, bathG, false, true);
+  addBox(0.016, wTileH, bd, bSubwayMat, BATH_MAX_X - 0.008, wTileH * 0.5, bcz, bathG, false, true);
+  addBox(0.024, 0.036, bd, bChairRailMat, BATH_MAX_X - 0.012, wTileH + 0.014, bcz, bathG, false, true);
+  // South interior wall skin (z = BATH_MIN_Z = 3.04, split around doorway x = 2.74..3.70)
+  const sWestW = BATH_DOOR_X0 - BATH_MIN_X; // 1.24
+  const sEastW = BATH_MAX_X - BATH_DOOR_X1; // 0.40
+  addBox(sWestW, wTileH, 0.016, bSubwayShortMat, BATH_MIN_X + sWestW * 0.5, wTileH * 0.5, BATH_MIN_Z + 0.008, bathG, false, true);
+  addBox(sWestW, 0.036, 0.024, bChairRailMat, BATH_MIN_X + sWestW * 0.5, wTileH + 0.014, BATH_MIN_Z + 0.012, bathG, false, true);
+  addBox(sWestW, wUpperH, 0.014, bUpperWallMat, BATH_MIN_X + sWestW * 0.5, wUpperY, BATH_MIN_Z + 0.007, bathG, false, true);
+  addBox(sEastW, wTileH, 0.016, bSubwayShortMat, BATH_DOOR_X1 + sEastW * 0.5, wTileH * 0.5, BATH_MIN_Z + 0.008, bathG, false, true);
+  addBox(sEastW, 0.036, 0.024, bChairRailMat, BATH_DOOR_X1 + sEastW * 0.5, wTileH + 0.014, BATH_MIN_Z + 0.012, bathG, false, true);
+  addBox(sEastW, wUpperH, 0.014, bUpperWallMat, BATH_DOOR_X1 + sEastW * 0.5, wUpperY, BATH_MIN_Z + 0.007, bathG, false, true);
+  addBox(BATH_DOOR_W, BATH_H - BATH_DOOR_H, 0.014, bUpperWallMat, BATH_DOOR_CX, BATH_DOOR_H + (BATH_H - BATH_DOOR_H) * 0.5, BATH_MIN_Z + 0.007, bathG, false, true);
+
+  // 3) Doorway Frame, Casing & Marble Threshold
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#262030', roughness: 0.62, metalness: 0.08 });
+  // Inside throat jamb liners
+  addBox(0.032, BATH_DOOR_H, 0.26, frameMat, BATH_DOOR_X0 + 0.016, BATH_DOOR_H * 0.5, ROOM_MAX_Z + 0.12, bathG, false, true);
+  addBox(0.032, BATH_DOOR_H, 0.26, frameMat, BATH_DOOR_X1 - 0.016, BATH_DOOR_H * 0.5, ROOM_MAX_Z + 0.12, bathG, false, true);
+  addBox(BATH_DOOR_W, 0.036, 0.26, frameMat, BATH_DOOR_CX, BATH_DOOR_H - 0.018, ROOM_MAX_Z + 0.12, bathG, false, true);
+  // Bedroom-side & bathroom-side architrave trim
+  [ROOM_MAX_Z - 0.014, BATH_MIN_Z + 0.014].forEach(tz => {
+    addBox(0.068, BATH_DOOR_H + 0.06, 0.028, frameMat, BATH_DOOR_X0 - 0.018, (BATH_DOOR_H + 0.06) * 0.5, tz, bathG, false, true);
+    addBox(0.068, BATH_DOOR_H + 0.06, 0.028, frameMat, BATH_DOOR_X1 + 0.018, (BATH_DOOR_H + 0.06) * 0.5, tz, bathG, false, true);
+    addBox(BATH_DOOR_W + 0.172, 0.072, 0.028, frameMat, BATH_DOOR_CX, BATH_DOOR_H + 0.034, tz, bathG, false, true);
+  });
+  // Stone marble threshold strip
+  addBox(BATH_DOOR_W - 0.02, 0.018, 0.26, bQuartzMat, BATH_DOOR_CX, 0.009, ROOM_MAX_Z + 0.12, bathG, false, true);
+
+  // 4) Openable Bathroom Door Leaf (Hinged at Left Jamb x = 3.68, swings inward +Z)
+  bathDoorPivotG.position.set(BATH_DOOR_X1 - 0.025, 0, ROOM_MAX_Z + 0.18);
+  const doorLeafMat = new THREE.MeshStandardMaterial({ color: '#2b2538', roughness: 0.65, metalness: 0.06 });
+  const doorTrimMat = new THREE.MeshStandardMaterial({ color: '#1f1a29', roughness: 0.72, metalness: 0.08 });
+  const frostedMat = new THREE.MeshStandardMaterial({ color: '#dbeafe', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.62 });
+  const leafW = BATH_DOOR_W - 0.06; // 0.90
+  const leafH = BATH_DOOR_H - 0.04; // 2.20
+  const leafCX = -leafW * 0.5;
+  addBox(leafW, leafH, 0.044, doorLeafMat, leafCX, leafH * 0.5 + 0.012, 0, bathDoorPivotG, true, true);
+  // Shaker raised/recessed panels on both faces
+  [-0.024, 0.024].forEach(fz => {
+    addBox(leafW - 0.20, 0.78, 0.008, doorTrimMat, leafCX, 0.56, fz, bathDoorPivotG, false, true);
+    addBox(leafW - 0.20, 0.72, 0.008, doorTrimMat, leafCX, 1.44, fz, bathDoorPivotG, false, true);
+  });
+  // Frosted privacy transom glass slit near top
+  addBox(leafW - 0.28, 0.16, 0.048, frostedMat, leafCX, 1.98, 0, bathDoorPivotG, false, false);
+  // 3 brushed-chrome barrel hinges along pivot edge
+  [0.34, 1.12, 1.88].forEach(hy => {
+    const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.085, 8), bChromeMat);
+    hg.position.set(0.004, hy, 0.022);
+    bathDoorPivotG.add(hg);
+  });
+  // Lever handles on both sides of the door
+  const hX = -leafW + 0.11;
+  [-1, 1].forEach(side => {
+    const zSign = side;
+    addBox(0.048, 0.145, 0.010, bChromeMat, hX, 1.04, zSign * 0.027, bathDoorPivotG, false, false);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.045, 8), bChromeMat);
+    stem.rotation.x = Math.PI * 0.5;
+    stem.position.set(hX, 1.05, zSign * 0.046);
+    bathDoorPivotG.add(stem);
+    addBox(0.115, 0.018, 0.016, bChromeMat, hX + 0.048, 1.05, zSign * 0.068, bathDoorPivotG, false, false);
+  });
+  tagObj(bathDoorPivotG, 'bathDoor', () => bathDoor.open ? 'E / Click: Close Bathroom Door' : 'E / Click: Open Bathroom Door');
+  scene.add(bathDoorPivotG);
+
+  // 5) Overhead Flush LED Ceiling Light + Exhaust Fan + Interior Light Switch
+  bathCeilPanelMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f8fafc', emissiveIntensity: 1.15, roughness: 0.25 });
+  addBox(0.56, 0.036, 0.56, bBlackMetalMat, bcx, BATH_H - 0.018, bcz, bathG, false, false);
+  addBox(0.50, 0.018, 0.50, bathCeilPanelMat, bcx, BATH_H - 0.036, bcz, bathG, false, false);
+  // Exhaust fan grille
+  addBox(0.26, 0.016, 0.26, bPorcelainMat, 2.05, BATH_H - 0.008, 4.86, bathG, false, false);
+  for (let i = -3; i <= 3; i++) {
+    addBox(0.20, 0.008, 0.012, bChairRailMat, 2.05, BATH_H - 0.016, 4.86 + i * 0.028, bathG, false, false);
+  }
+  bathLight = new THREE.PointLight('#f8fafc', 1.15, 6.4, 1.35);
+  bathLight.position.set(bcx, BATH_H - 0.24, bcz);
+  bathLight.castShadow = false;
+  scene.add(bathLight);
+
+  // Interior Bathroom Light Switch (East wall just inside doorway)
+  const bSwG = new THREE.Group();
+  bSwG.position.set(BATH_MAX_X - 0.025, 1.26, BATH_MIN_Z + 0.34);
+  bSwG.rotation.y = -Math.PI * 0.5;
+  addBox(0.14, 0.22, 0.028, bPorcelainMat, 0, 0, 0, bSwG, false, false);
+  bathSwTog = addBox(0.055, 0.09, 0.038, new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 0.65 }), 0, 0, 0.02, bSwG, false, false);
+  tagObj(bSwG, 'bathLight', () => `E / Click: Bathroom Light (${bathState.lightOn ? 'OFF' : 'ON'})`);
+  scene.add(bSwG);
+
+  // 6) Walk-in Glass Shower Enclosure (Back-West corner: x = 1.50..2.50, z = 4.34..5.44)
+  const shX0 = BATH_MIN_X, shX1 = 2.50, shZ0 = 4.34, shZ1 = BATH_MAX_Z;
+  const shW = shX1 - shX0, shD = shZ1 - shZ0;
+  const shCX = (shX0 + shX1) * 0.5, shCZ = (shZ0 + shZ1) * 0.5;
+  // Dark slate shower accent walls (full height inside stall)
+  addBox(0.022, BATH_H - 0.05, shD, bShowerMat, shX0 + 0.015, (BATH_H - 0.05) * 0.5, shCZ, bathG, false, true);
+  addBox(shW, BATH_H - 0.05, 0.022, bShowerMat, shCX, (BATH_H - 0.05) * 0.5, shZ1 - 0.015, bathG, false, true);
+  // White acrylic shower tray + beveled curb + linear chrome drain
+  addBox(shW, 0.055, shD, bPorcelainMat, shCX, 0.0275, shCZ, bathG, false, true);
+  addBox(shW + 0.02, 0.075, 0.055, bPorcelainMat, shCX, 0.0375, shZ0 + 0.025, bathG, false, true);
+  addBox(0.055, 0.075, shD + 0.02, bPorcelainMat, shX1 - 0.025, 0.0375, shCZ, bathG, false, true);
+  addBox(0.08, 0.008, 0.56, bChromeMat, shX0 + 0.22, 0.058, shCZ, bathG, false, false);
+  // Frameless glass splash panel on front-west side (leaves x = 2.12..2.50 as walk-in opening)
+  const glW = 0.62, glH = 2.06, glCX = shX0 + glW * 0.5;
+  addBox(glW, glH, 0.012, bGlassMat, glCX, 0.07 + glH * 0.5, shZ0 + 0.025, bathG, false, false);
+  // Matte black perimeter channel frame + overhead stabilizer bar
+  addBox(0.024, glH + 0.02, 0.026, bBlackMetalMat, shX0 + 0.02, 0.07 + glH * 0.5, shZ0 + 0.025, bathG, false, false);
+  addBox(glW + 0.02, 0.024, 0.026, bBlackMetalMat, glCX, 0.078, shZ0 + 0.025, bathG, false, false);
+  addBox(0.018, glH, 0.020, bBlackMetalMat, shX0 + glW, 0.07 + glH * 0.5, shZ0 + 0.025, bathG, false, false);
+  addBox(0.016, 0.016, shD - 0.04, bBlackMetalMat, shX0 + glW, 0.07 + glH - 0.02, shCZ, bathG, false, false);
+  // Overhead rainfall showerhead + gooseneck pipe on West shower wall
+  const armCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(shX0 + 0.03, 2.22, shCZ),
+    new THREE.Vector3(shX0 + 0.28, 2.28, shCZ),
+    new THREE.Vector3(shX0 + 0.42, 2.24, shCZ),
+    new THREE.Vector3(shX0 + 0.42, 2.16, shCZ)
+  ]);
+  bathG.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 12, 0.012, 8, false), bChromeMat));
+  const rainHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.018, 20), bChromeMat);
+  rainHead.position.set(shX0 + 0.42, 2.15, shCZ);
+  bathG.add(rainHead);
+  // Mixer valve + dual chrome dials
+  addBox(0.022, 0.18, 0.12, bChromeMat, shX0 + 0.035, 1.12, shCZ, bathG, false, false);
+  [1.16, 1.07].forEach(dy => {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.038, 12), bChromeMat);
+    dial.rotation.z = Math.PI * 0.5;
+    dial.position.set(shX0 + 0.055, dy, shCZ);
+    bathG.add(dial);
+  });
+  // Vertical handheld slide bar + wand
+  const slideBar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.68, 8), bChromeMat);
+  slideBar.position.set(shX0 + 0.065, 1.48, shCZ + 0.26);
+  bathG.add(slideBar);
+  const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.010, 0.17, 10), bChromeMat);
+  wand.rotation.z = -0.35;
+  wand.position.set(shX0 + 0.095, 1.54, shCZ + 0.26);
+  bathG.add(wand);
+  // Recessed shower niche with shampoo & body-wash bottles + soap bar (North shower wall)
+  addBox(0.42, 0.28, 0.035, bBlackMetalMat, shCX, 1.24, shZ1 - 0.028, bathG, false, false);
+  addBox(0.38, 0.24, 0.020, bShowerMat, shCX, 1.24, shZ1 - 0.034, bathG, false, false);
+  [
+    { x: shCX - 0.11, h: 0.145, r: 0.026, col: '#0d9488' },
+    { x: shCX - 0.02, h: 0.130, r: 0.024, col: '#d97706' }
+  ].forEach(bt => {
+    const bMesh = new THREE.Mesh(new THREE.CylinderGeometry(bt.r, bt.r, bt.h, 12), new THREE.MeshStandardMaterial({ color: bt.col, roughness: 0.35 }));
+    bMesh.position.set(bt.x, 1.125 + bt.h * 0.5, shZ1 - 0.048);
+    bathG.add(bMesh);
+    const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.026, 8), bBlackMetalMat);
+    pump.position.set(bt.x, 1.125 + bt.h + 0.013, shZ1 - 0.048);
+    bathG.add(pump);
+  });
+  addBox(0.078, 0.024, 0.048, bPorcelainMat, shCX + 0.10, 1.138, shZ1 - 0.048, bathG, false, false);
+
+  // 7) Floating Walnut Vanity, Ceramic Sink, Faucet & Backlit LED Mirror (West wall: z = 3.24..4.16)
+  const vanZ = 3.70, vanW = 0.50, vanD = 0.92;
+  const vanX = BATH_MIN_X + vanW * 0.5 + 0.015;
+  // Floating cabinet body (elevated 0.30m off floor)
+  addBox(vanW, 0.50, vanD, bWalnutMat, vanX, 0.55, vanZ, bathG, true, true);
+  // 2 horizontal drawer fronts + matte black bar pulls
+  [0.67, 0.43].forEach(dy => {
+    addBox(0.022, 0.215, vanD - 0.04, bWalnutMat, vanX + vanW * 0.5 + 0.010, dy, vanZ, bathG, false, true);
+    addBox(0.020, 0.016, 0.24, bBlackMetalMat, vanX + vanW * 0.5 + 0.028, dy + 0.02, vanZ, bathG, false, false);
+  });
+  // White quartz countertop + backsplash
+  addBox(vanW + 0.03, 0.040, vanD + 0.03, bQuartzMat, vanX + 0.005, 0.82, vanZ, bathG, true, true);
+  addBox(0.022, 0.095, vanD + 0.03, bQuartzMat, BATH_MIN_X + 0.026, 0.885, vanZ, bathG, false, true);
+  // Sculpted ceramic vessel sink bowl
+  const sinkPts = [
+    new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.14, 0.00),
+    new THREE.Vector2(0.18, 0.04), new THREE.Vector2(0.195, 0.105),
+    new THREE.Vector2(0.182, 0.112), new THREE.Vector2(0.165, 0.055),
+    new THREE.Vector2(0.03, 0.022), new THREE.Vector2(0.00, 0.022)
+  ];
+  const sinkGeo = new THREE.LatheGeometry(sinkPts, 24);
+  const sinkMesh = new THREE.Mesh(sinkGeo, bPorcelainMat);
+  sinkMesh.scale.set(0.88, 1.0, 1.18);
+  sinkMesh.position.set(vanX + 0.04, 0.84, vanZ);
+  bathG.add(sinkMesh);
+  const drainPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.008, 12), bChromeMat);
+  drainPlug.position.set(vanX + 0.04, 0.865, vanZ);
+  bathG.add(drainPlug);
+  // Curved gooseneck chrome faucet + single lever handle
+  const faucetBase = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.05, 12), bChromeMat);
+  faucetBase.position.set(vanX - 0.14, 0.865, vanZ);
+  bathG.add(faucetBase);
+  const faucetCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(vanX - 0.14, 0.88, vanZ),
+    new THREE.Vector3(vanX - 0.14, 1.04, vanZ),
+    new THREE.Vector3(vanX - 0.04, 1.08, vanZ),
+    new THREE.Vector3(vanX + 0.03, 1.02, vanZ)
+  ]);
+  bathG.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.011, 8, false), bChromeMat));
+  addBox(0.016, 0.014, 0.068, bChromeMat, vanX - 0.14, 0.90, vanZ + 0.035, bathG, false, false);
+  // Countertop accessories: ceramic soap dispenser + toothbrush cup + folded hand towel
+  const soapBody = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.11, 12), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.4 }));
+  soapBody.position.set(vanX - 0.06, 0.895, vanZ - 0.30);
+  bathG.add(soapBody);
+  const soapNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.034, 8), bBlackMetalMat);
+  soapNoz.position.set(vanX - 0.06, 0.965, vanZ - 0.30);
+  bathG.add(soapNoz);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.085, 12), new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.3 }));
+  cup.position.set(vanX - 0.07, 0.883, vanZ + 0.28);
+  bathG.add(cup);
+  [{ col: '#06b6d4', rz: 0.16, dz: -0.01 }, { col: '#f43f5e', rz: -0.14, dz: 0.01 }].forEach(tb => {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 6), new THREE.MeshStandardMaterial({ color: tb.col, roughness: 0.3 }));
+    stick.rotation.z = tb.rz;
+    stick.position.set(vanX - 0.07, 0.92, vanZ + 0.28 + tb.dz);
+    bathG.add(stick);
+  });
+  addBox(0.14, 0.032, 0.18, new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.92 }), vanX + 0.06, 0.856, vanZ + 0.33, bathG, false, false);
+
+  // Backlit LED Vanity Mirror + Wall Sconce Bar
+  bathMirrorHaloMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fef3c7', emissiveIntensity: 0.95, roughness: 0.3 });
+  addBox(0.018, 0.88, 0.74, bathMirrorHaloMat, BATH_MIN_X + 0.024, 1.58, vanZ, bathG, false, false);
+  addBox(0.022, 0.84, 0.70, bBlackMetalMat, BATH_MIN_X + 0.036, 1.58, vanZ, bathG, false, false);
+  addBox(0.010, 0.80, 0.66, bMirrorGlassMat, BATH_MIN_X + 0.048, 1.58, vanZ, bathG, false, false);
+  // Matte black overhead vanity light bar
+  addBox(0.07, 0.042, 0.56, bBlackMetalMat, BATH_MIN_X + 0.055, 2.12, vanZ, bathG, false, false);
+  addBox(0.04, 0.020, 0.52, bathMirrorHaloMat, BATH_MIN_X + 0.075, 2.11, vanZ, bathG, false, false);
+
+  // 8) Sculpted Ceramic Toilet (Back-East wall: x = 3.18, z = 5.06, facing -Z)
+  const toiletG = new THREE.Group();
+  toiletG.position.set(3.18, 0, 5.06);
+  // Pedestal & bowl via LatheGeometry
+  const bowlPts = [
+    new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.13, 0.00),
+    new THREE.Vector2(0.11, 0.12), new THREE.Vector2(0.16, 0.24),
+    new THREE.Vector2(0.19, 0.39), new THREE.Vector2(0.175, 0.405),
+    new THREE.Vector2(0.145, 0.39), new THREE.Vector2(0.11, 0.24),
+    new THREE.Vector2(0.00, 0.21)
+  ];
+  const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 20), bPorcelainMat);
+  bowlMesh.scale.set(0.95, 1.0, 1.24);
+  bowlMesh.position.set(0, 0, -0.06);
+  bowlMesh.castShadow = true; bowlMesh.receiveShadow = true;
+  toiletG.add(bowlMesh);
+  // Toilet seat ring & contoured lid
+  const seatRing = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.022, 10, 22), bPorcelainMat);
+  seatRing.rotation.x = Math.PI * 0.5;
+  seatRing.scale.set(0.95, 1.20, 1.0);
+  seatRing.position.set(0, 0.415, -0.06);
+  toiletG.add(seatRing);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.022, 20), bPorcelainMat);
+  lid.scale.set(0.96, 1.0, 1.22);
+  lid.position.set(0, 0.435, -0.06);
+  toiletG.add(lid);
+  // Rear porcelain cistern/tank + lid + dual chrome flush buttons
+  addBox(0.39, 0.42, 0.18, bPorcelainMat, 0, 0.58, 0.24, toiletG, true, true);
+  addBox(0.41, 0.032, 0.20, bPorcelainMat, 0, 0.805, 0.24, toiletG, false, true);
+  addBox(0.24, 0.36, 0.16, bPorcelainMat, 0, 0.18, 0.20, toiletG, false, true);
+  const flushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12), bChromeMat);
+  flushBtn.position.set(0, 0.824, 0.24);
+  toiletG.add(flushBtn);
+  tagObj(toiletG, 'toilet', () => storeManager.energyDrinkCount >= 4 ? 'E / Click: Use Toilet' : 'E / Click: Flush Toilet');
+  bathG.add(toiletG);
+
+  // Toilet Paper Holder + Roll on East Wall (x = 4.05, y = 0.68, z = 4.90)
+  addBox(0.024, 0.055, 0.055, bBlackMetalMat, BATH_MAX_X - 0.024, 0.68, 4.96, bathG, false, false);
+  addBox(0.085, 0.014, 0.014, bBlackMetalMat, BATH_MAX_X - 0.062, 0.68, 4.96, bathG, false, false);
+  addBox(0.014, 0.014, 0.135, bBlackMetalMat, BATH_MAX_X - 0.098, 0.68, 4.90, bathG, false, false);
+  const tpRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.11, 14), bPorcelainMat);
+  tpRoll.rotation.x = Math.PI * 0.5;
+  tpRoll.position.set(BATH_MAX_X - 0.098, 0.68, 4.895);
+  bathG.add(tpRoll);
+  addBox(0.004, 0.10, 0.105, bPorcelainMat, BATH_MAX_X - 0.150, 0.62, 4.895, bathG, false, false);
+
+  // 9) Towel Bar + Folded Bath Towel (East Wall, z = 4.10), Bath Mat, Pedal Trash Bin
+  addBox(0.065, 0.016, 0.62, bBlackMetalMat, BATH_MAX_X - 0.052, 1.24, 4.10, bathG, false, false);
+  const towelMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.94 });
+  const towelStripeMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.94 });
+  addBox(0.044, 0.46, 0.42, towelMat, BATH_MAX_X - 0.072, 1.03, 4.10, bathG, false, true);
+  addBox(0.048, 0.042, 0.422, towelStripeMat, BATH_MAX_X - 0.072, 0.86, 4.10, bathG, false, false);
+  // Soft ribbed bath mat outside shower
+  addBox(0.52, 0.018, 0.78, new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.96 }), 2.74, 0.009, 4.78, bathG, false, true);
+  // Brushed steel pedal trash bin in back-east corner
+  const binX = 3.80, binZ = 5.18;
+  const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.30, 14), bChromeMat);
+  binBody.position.set(binX, 0.15, binZ);
+  bathG.add(binBody);
+  const binLid = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.114, 0.022, 14), bBlackMetalMat);
+  binLid.position.set(binX, 0.31, binZ);
+  bathG.add(binLid);
+  addBox(0.055, 0.014, 0.036, bBlackMetalMat, binX, 0.024, binZ - 0.11, bathG, false, false);
+
+  scene.add(bathG);
+  // Bathroom fixture colliders (glass shower panel, vanity cabinet, toilet, trash bin)
+  addCollider(shX0 + glW * 0.5, shZ0 + 0.025, glW + 0.04, 0.10);
+  addCollider(vanX, vanZ, vanW + 0.04, vanD + 0.04);
+  addCollider(3.18, 5.06, 0.44, 0.68);
+  addCollider(binX, binZ, 0.24, 0.24);
+})();
 
 // Openable Waist-High Top Drawer on Back-Wall Dresser (kept outside backWallDecorG so it animates smoothly)
 const closetDrawer = { open: false, prog: 0, maxSlide: 0.40 };
@@ -40000,6 +40413,9 @@ function isHitInInteractRange(hit) {
   }
   if (kind === 'sister') return !!(window.sister && isNearRoomPoint(game.sis.x, game.sis.z, 2.55));
   if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
+  if (kind === 'bathDoor') return !game.seated && isNearRoomPoint(BATH_DOOR_CX, ROOM_MAX_Z + 0.12, 2.4);
+  if (kind === 'bathLight') return !game.seated && isNearRoomPoint(BATH_MAX_X - 0.20, BATH_MIN_Z + 0.34, 2.4);
+  if (kind === 'toilet') return !game.seated && isNearRoomPoint(3.18, 4.90, 2.4);
   if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
@@ -40187,6 +40603,33 @@ function triggerInteract(kind, ref) {
     if (game.seated || !isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4)) { toast('Walk up to the bathroom door!', 'warn'); return; }
     if (storeManager.peeTimer > 0) toast('Bathroom break in progress.', 'neutral');
     else if (storeManager.energyDrinkCount >= 4) storeManager.triggerPeeBreak();
+  } else if (kind === 'bathDoor') {
+    if (game.seated || !isNearRoomPoint(BATH_DOOR_CX, ROOM_MAX_Z + 0.12, 2.4)) { toast('Walk closer to the bathroom door!', 'warn'); return; }
+    bathDoor.open = !bathDoor.open;
+    if (!bathDoor.open && player.z > ROOM_MAX_Z - player.radius - 0.08 && player.z < BATH_MIN_Z + player.radius + 0.08) {
+      player.z = (player.z < ROOM_MAX_Z + 0.12) ? (ROOM_MAX_Z - player.radius - 0.10) : (BATH_MIN_Z + player.radius + 0.10);
+    }
+    sfx.playBeep(bathDoor.open ? 190 : 135, 'triangle', 0.08, 0.14);
+    setTimeout(() => sfx.playBeep(bathDoor.open ? 240 : 105, 'sine', 0.06, 0.10), 60);
+  } else if (kind === 'bathLight') {
+    bathState.lightOn = !bathState.lightOn;
+    if (bathLight) bathLight.intensity = bathState.lightOn ? 1.15 : 0.0;
+    if (bathCeilPanelMat) bathCeilPanelMat.emissiveIntensity = bathState.lightOn ? 1.15 : 0.04;
+    if (bathMirrorHaloMat) bathMirrorHaloMat.emissiveIntensity = bathState.lightOn ? 0.95 : 0.03;
+    if (bathSwTog) {
+      bathSwTog.material.color.set(bathState.lightOn ? '#38bdf8' : '#64748b');
+      bathSwTog.material.emissive.set(bathState.lightOn ? '#38bdf8' : '#000000');
+    }
+    sfx.playBeep(bathState.lightOn ? 520 : 340, 'square', 0.04, 0.10);
+  } else if (kind === 'toilet') {
+    if (game.seated || !isNearRoomPoint(3.18, 4.90, 2.4)) { toast('Walk closer to the toilet!', 'warn'); return; }
+    if (storeManager.peeTimer > 0) toast('Bathroom break in progress.', 'neutral');
+    else if (storeManager.energyDrinkCount >= 4) storeManager.triggerPeeBreak();
+    else {
+      sfx.playBeep(260, 'sine', 0.18, 0.12);
+      setTimeout(() => sfx.playBeep(175, 'triangle', 0.24, 0.10), 140);
+      toast('Flushed the toilet.', 'neutral');
+    }
   }
 }
 
@@ -40454,6 +40897,13 @@ function startRun(mode) {
   closetDrawer.open = false;
   closetDrawer.prog = 0;
   closetBottomDrawerG.position.z = DRESSER_Z;
+  bathDoor.open = false;
+  bathDoor.prog = 0;
+  bathDoorPivotG.rotation.y = 0;
+  bathState.lightOn = true;
+  if (bathLight) bathLight.intensity = 1.15;
+  if (bathCeilPanelMat) bathCeilPanelMat.emissiveIntensity = 1.15;
+  if (bathMirrorHaloMat) bathMirrorHaloMat.emissiveIntensity = 0.95;
   powerState.acOn = true;
   powerState.acMode = 25;
   powerState.pcOn = true;
@@ -40540,8 +40990,25 @@ function fmtTime(sec) {
 
 function resolveCol() {
   const r = player.radius;
-  player.x = Math.max(ROOM_MIN_X+r+0.06, Math.min(ROOM_MAX_X-r-0.06, player.x));
-  player.z = Math.max(ROOM_MIN_Z+r+0.06, Math.min(ROOM_MAX_Z-r-0.06, player.z));
+  const doorPassable = bathDoor.prog > 0.55;
+  const doorMinX = BATH_DOOR_X0 + r + 0.03;
+  const doorMaxX = BATH_DOOR_X1 - r - 0.03;
+  const inDoorX = player.x >= doorMinX && player.x <= doorMaxX;
+  if (player.z > BATH_MIN_Z + r + 0.02) {
+    // Inside bathroom
+    player.x = Math.max(BATH_MIN_X + r + 0.06, Math.min(BATH_MAX_X - r - 0.06, player.x));
+    player.z = Math.min(BATH_MAX_Z - r - 0.06, player.z);
+    if (!(doorPassable && inDoorX)) player.z = Math.max(BATH_MIN_Z + r + 0.04, player.z);
+  } else if (doorPassable && player.z > ROOM_MAX_Z - r - 0.06) {
+    // Passing through open bathroom doorway throat
+    player.x = Math.max(doorMinX, Math.min(doorMaxX, player.x));
+    player.z = Math.max(ROOM_MIN_Z + r + 0.06, Math.min(BATH_MAX_Z - r - 0.06, player.z));
+  } else {
+    // Inside main bedroom
+    player.x = Math.max(ROOM_MIN_X + r + 0.06, Math.min(ROOM_MAX_X - r - 0.06, player.x));
+    player.z = Math.max(ROOM_MIN_Z + r + 0.06, player.z);
+    if (!(doorPassable && inDoorX)) player.z = Math.min(ROOM_MAX_Z - r - 0.06, player.z);
+  }
   for (const b of colliders) {
     const nx = Math.max(b.minX, Math.min(b.maxX, player.x)), nz = Math.max(b.minZ, Math.min(b.maxZ, player.z));
     const dx = player.x - nx, dz = player.z - nz, d2 = dx*dx+dz*dz;
@@ -41715,7 +42182,7 @@ function updatePeripheralVisuals(time) {
 
 // Freeze completely static environment & furniture matrices once
 [
-  bayDecorG, bedG, nsG, backWallDecorG, hoopG, throwSpotGroup,
+  bayDecorG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
   tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh
 ].forEach(freezeStatic);
@@ -42134,6 +42601,12 @@ function animate() {
     closetDrawer.prog += (targetDrawerProg - closetDrawer.prog) * Math.min(1, dt * 7.5);
     if (Math.abs(targetDrawerProg - closetDrawer.prog) <= 0.0005) closetDrawer.prog = targetDrawerProg;
     closetBottomDrawerG.position.z = DRESSER_Z - closetDrawer.prog * closetDrawer.maxSlide;
+  }
+  const targetBathDoorProg = bathDoor.open ? 1 : 0;
+  if (Math.abs(targetBathDoorProg - bathDoor.prog) > 0.0005) {
+    bathDoor.prog += (targetBathDoorProg - bathDoor.prog) * Math.min(1, dt * 7.0);
+    if (Math.abs(targetBathDoorProg - bathDoor.prog) <= 0.0005) bathDoor.prog = targetBathDoorProg;
+    bathDoorPivotG.rotation.y = bathDoor.prog * bathDoor.maxAngle;
   }
   curtainState.leftProg += ((curtainState.leftClosed ? 1 : 0) - curtainState.leftProg) * Math.min(1, dt * 5.2);
   curtainState.rightProg += ((curtainState.rightClosed ? 1 : 0) - curtainState.rightProg) * Math.min(1, dt * 5.2);

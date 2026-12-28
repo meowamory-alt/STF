@@ -86,8 +86,8 @@ All agents and contributors modifying this codebase MUST follow these rules. Foc
 
 Whenever the user uploads an edited `3d_mobile.html` (or external/Neon dev HTML build) into this repo, **automatically** run the following without waiting to be reminded:
 
-1. **Read `PART 1–3` in the top HTML comment of `3d_mobile.html`** and compare `PART 3`'s `Edit Time` / `Previous Edit Time` against the latest commit on `origin/main` to catch stale copies.
+1. **Read `PART 1–3` in the top HTML comment of `3d_mobile.html`** and inspect the **rolling log of the last 10+ updates** in `PART 3`—compare the newest `Edit Time` / `Previous Edit Time` against the latest commit on `origin/main` to catch stale copies or overwritten timestamps.
 2. **Diff script-by-script** against current repo `3d_mobile.html`—flag any unexpected edits, deleted mechanics/IDs/dev buttons, or accidental reverts (`music/` silent fallback, `fanBayMap` `bayKey` in `quickKey`, `anisotropy = 1`, `_mergeStaticMeshesByMaterial` guards, PC details).
 3. **Syntax-check all 19 inline `<script>` blocks** in both builds via Node and run a targeted mechanics audit on anything near the diff.
-4. **Report findings first if anything looks broken.** If clean (or after fixing verified issues), update repo `3d_mobile.html` (`DEV_MODE = true`), regenerate `3d_standalone.html` (`<title>Toxic Speedrunner 3D</title>`, `window.DEV_MODE = false`, without the dev-only top HTML comment), confirm exact code parity between both builds, commit, and push to `origin/main`.
+4. **Report findings first if anything looks broken.** If clean (or after fixing verified issues), ensure `PART 3` preserves at least the **last 10 rolling updates** (newest first, never overwriting previous entries), update repo `3d_mobile.html` (`DEV_MODE = true`), regenerate `3d_standalone.html` (`<title>Toxic Speedrunner 3D</title>`, `window.DEV_MODE = false`, without the dev-only top HTML comment), confirm exact code parity between both builds, commit, and push to `origin/main`.
 
