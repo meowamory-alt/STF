@@ -30229,10 +30229,10 @@ freezeStatic(addBox(2.60, WALL_H-2.70, 0.24, wallMat, -1.65, 2.70+(WALL_H-2.70)/
 freezeStatic(addBox(ROOM_W + 0.48, WALL_H, 0.24, wallMat, ROOM_CX, WALL_H/2, ROOM_MAX_Z + 0.12));
 freezeStatic(addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MIN_X - 0.12, WALL_H/2, ROOM_CZ));
 freezeStatic(addBox(0.24, WALL_H, ROOM_D + 0.48, wallMat, ROOM_MAX_X + 0.12, WALL_H/2, ROOM_CZ));
-freezeStatic(addBox(ROOM_W, 0.16, 0.08, trimMat, ROOM_CX, 0.08, ROOM_MIN_Z + 0.04, scene, false, true));
-freezeStatic(addBox(ROOM_W, 0.16, 0.08, trimMat, ROOM_CX, 0.08, ROOM_MAX_Z - 0.04, scene, false, true));
-freezeStatic(addBox(0.08, 0.16, ROOM_D, trimMat, ROOM_MIN_X + 0.04, 0.08, ROOM_CZ, scene, false, true));
-freezeStatic(addBox(0.08, 0.16, ROOM_D, trimMat, ROOM_MAX_X - 0.04, 0.08, ROOM_CZ, scene, false, true));
+freezeStatic(addBox(ROOM_W, 0.075, 0.016, trimMat, ROOM_CX, 0.0375, ROOM_MIN_Z + 0.008, scene, false, true));
+freezeStatic(addBox(ROOM_W, 0.075, 0.016, trimMat, ROOM_CX, 0.0375, ROOM_MAX_Z - 0.008, scene, false, true));
+freezeStatic(addBox(0.016, 0.075, ROOM_D, trimMat, ROOM_MIN_X + 0.008, 0.0375, ROOM_CZ, scene, false, true));
+freezeStatic(addBox(0.016, 0.075, ROOM_D, trimMat, ROOM_MAX_X - 0.008, 0.0375, ROOM_CZ, scene, false, true));
 
 // Door and light switch (acoustic foam wall tiles removed from monitor & bedside walls across all themes)
 freezeStatic(addBox(0.08, 2.40, 1.38, trimMat, ROOM_MAX_X - 0.02, 1.20, 1.35));
@@ -32381,11 +32381,9 @@ addBox(0.56,0.44,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#090d16'
 addBox(0.52,0.72,0.04,trimMat,-3.90,1.74,-3.98);
 addBox(0.42,0.62,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#160e24','#f472b6','GG','TOXIC RUN') }),-3.90,1.74,-3.972);
 
-// Accurately Modeled Closet with Openable Bottom Drawer (front-right corner, right of door)
-const CLOSET_X = ROOM_MAX_X - 0.56;
-const CLOSET_Z = ROOM_MAX_Z - 0.36;
-const smallWard = new THREE.Group();
-smallWard.position.set(CLOSET_X, 0, CLOSET_Z);
+// ============================================================================
+// BACK WALL FURNITURE & DECOR (almira removed; ensemble shifted left of back wall (+X) with upgraded detail)
+// ============================================================================
 const swBodyMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#2b2019'), roughness: 0.76, metalness: 0.04 });
 const swDoorMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#352820'), roughness: 0.70, metalness: 0.05 });
 const swPanelMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#241b15'), roughness: 0.80, metalness: 0.03 });
@@ -32395,82 +32393,646 @@ const swDrawerWoodMat = new THREE.MeshStandardMaterial({ color: '#b8956a', rough
 const swHandleMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.80, roughness: 0.26 });
 const swRailMat = new THREE.MeshStandardMaterial({ color: '#7a828c', metalness: 0.72, roughness: 0.35 });
 
-// Recessed toe-kick plinth & bottom floor deck
-addBox(0.98, 0.07, 0.54, swTrimMat, 0, 0.035, 0.025, smallWard);
-addBox(1.02, 0.024, 0.59, swBodyMat, 0, 0.082, 0.0, smallWard);
-// Left, right, and back carcass panels (hollow lower bay so open drawer reveals true interior)
-addBox(0.028, 1.78, 0.60, swBodyMat, -0.506, 0.96, 0.0, smallWard);
-addBox(0.028, 1.78, 0.60, swBodyMat,  0.506, 0.96, 0.0, smallWard);
-addBox(0.988, 1.78, 0.022, swInteriorMat, 0, 0.96, 0.289, smallWard);
-// Upper carcass solid fill behind closed upper doors & upper drawer (y=0.35..1.85)
-addBox(0.984, 1.49, 0.556, swBodyMat, 0, 1.10, 0.008, smallWard, false, true);
-// Divider shelf above bottom openable drawer bay & side-mount metal drawer glides
-addBox(0.984, 0.022, 0.57, swInteriorMat, 0, 0.352, -0.004, smallWard, false, true);
-addBox(0.984, 0.020, 0.026, swTrimMat, 0, 0.352, -0.288, smallWard, false, true);
-addBox(0.984, 0.024, 0.028, swTrimMat, 0, 0.622, -0.288, smallWard, false, true);
-[-0.484, 0.484].forEach(rx => {
-  addBox(0.012, 0.026, 0.50, swRailMat, rx, 0.210, -0.015, smallWard, false, false);
+const DRESSER_X = 0.95;
+const DRESSER_Z = ROOM_MAX_Z - 0.30;
+const backWallDecorG = new THREE.Group();
+
+// 1) Waist-High 3-Drawer Dresser (shifted left of back wall, openable top drawer at waist height)
+const dresserG = new THREE.Group();
+dresserG.position.set(DRESSER_X, 0, DRESSER_Z);
+// 4 tapered wooden legs with brass foot ferrules lifting carcass off floor (y = 0..0.11)
+const drLegGeo = new THREE.CylinderGeometry(0.024, 0.016, 0.11, 8);
+const drFerruleGeo = new THREE.CylinderGeometry(0.0175, 0.016, 0.024, 8);
+[[-0.52, -0.21], [0.52, -0.21], [-0.52, 0.21], [0.52, 0.21]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(drLegGeo, swTrimMat);
+  leg.position.set(lx, 0.055, lz);
+  leg.castShadow = true; leg.receiveShadow = true;
+  dresserG.add(leg);
+  const ferr = new THREE.Mesh(drFerruleGeo, swHandleMat);
+  ferr.position.set(lx, 0.012, lz);
+  dresserG.add(ferr);
 });
-// Top deck & stepped crown molding
-addBox(1.04, 0.026, 0.60, swBodyMat, 0, 1.863, 0.0, smallWard);
-addBox(1.08, 0.028, 0.63, swTrimMat, 0, 1.890, -0.012, smallWard);
-addBox(1.10, 0.016, 0.646, swTrimMat, 0, 1.912, -0.018, smallWard);
-
-// Upper double Shaker doors facing -Z into the room (recessed panels, stiles/rails, hinges, brass pulls)
-addBox(0.020, 1.20, 0.022, swTrimMat, 0, 1.24, -0.282, smallWard, false, true);
-[-0.244, 0.244].forEach((dx, idx) => {
-  // Recessed inner door panel
-  addBox(0.365, 1.07, 0.014, swPanelMat, dx, 1.24, -0.289, smallWard, false, true);
-  // Shaker perimeter stiles & rails
-  addBox(0.478, 0.058, 0.024, swDoorMat, dx, 1.805, -0.296, smallWard, false, true);
-  addBox(0.478, 0.058, 0.024, swDoorMat, dx, 0.675, -0.296, smallWard, false, true);
-  addBox(0.058, 1.074, 0.024, swDoorMat, dx - 0.210, 1.24, -0.296, smallWard, false, true);
-  addBox(0.058, 1.074, 0.024, swDoorMat, dx + 0.210, 1.24, -0.296, smallWard, false, true);
-  // Outer brass butt hinges
-  const hingeX = idx === 0 ? dx - 0.241 : dx + 0.241;
-  addBox(0.012, 0.052, 0.014, swHandleMat, hingeX, 0.84, -0.304, smallWard, false, false);
-  addBox(0.012, 0.052, 0.014, swHandleMat, hingeX, 1.64, -0.304, smallWard, false, false);
-  // Vertical brushed brass bar pull with standoffs
-  const hx = idx === 0 ? dx + 0.192 : dx - 0.192;
-  addBox(0.014, 0.18, 0.014, swHandleMat, hx, 1.12, -0.330, smallWard, false, false);
-  addBox(0.010, 0.012, 0.022, swHandleMat, hx, 1.19, -0.316, smallWard, false, false);
-  addBox(0.010, 0.012, 0.022, swHandleMat, hx, 1.05, -0.316, smallWard, false, false);
+// Outer dresser carcass + beveled overhanging top
+addBox(1.16, 0.024, 0.54, swBodyMat, 0, 0.122, 0, dresserG);
+addBox(0.028, 0.72, 0.54, swBodyMat, -0.566, 0.482, 0, dresserG);
+addBox(0.028, 0.72, 0.54, swBodyMat,  0.566, 0.482, 0, dresserG);
+addBox(1.12, 0.72, 0.020, swInteriorMat, 0, 0.482, 0.260, dresserG);
+addBox(1.20, 0.024, 0.58, swDoorMat, 0, 0.854, -0.010, dresserG);
+addBox(1.18, 0.010, 0.56, swTrimMat, 0, 0.838, -0.008, dresserG, false, true);
+// Lower carcass fill behind bottom two closed drawers (y = 0.13..0.59)
+addBox(1.104, 0.45, 0.50, swBodyMat, 0, 0.362, 0.005, dresserG, false, true);
+// Hollow top drawer bay floor & side-mount metal slides (y = 0.59..0.84)
+addBox(1.104, 0.020, 0.52, swInteriorMat, 0, 0.595, -0.002, dresserG, false, true);
+addBox(1.104, 0.018, 0.024, swTrimMat, 0, 0.595, -0.260, dresserG, false, true);
+addBox(1.104, 0.018, 0.024, swTrimMat, 0, 0.365, -0.260, dresserG, false, true);
+[-0.544, 0.544].forEach(rx => {
+  addBox(0.012, 0.024, 0.46, swRailMat, rx, 0.715, -0.010, dresserG, false, false);
+});
+// Bottom two closed Shaker drawers (y = 0.25 and y = 0.48) with dual brass bar pulls
+[0.250, 0.480].forEach(dy => {
+  addBox(0.98, 0.136, 0.014, swPanelMat, 0, dy, -0.262, dresserG, false, true);
+  addBox(1.096, 0.036, 0.024, swDoorMat, 0, dy + 0.086, -0.269, dresserG, false, true);
+  addBox(1.096, 0.036, 0.024, swDoorMat, 0, dy - 0.086, -0.269, dresserG, false, true);
+  addBox(0.058, 0.136, 0.024, swDoorMat, -0.519, dy, -0.269, dresserG, false, true);
+  addBox(0.058, 0.136, 0.024, swDoorMat,  0.519, dy, -0.269, dresserG, false, true);
+  [-0.24, 0.24].forEach(hx => {
+    addBox(0.16, 0.013, 0.013, swHandleMat, hx, dy, -0.300, dresserG, false, false);
+    addBox(0.011, 0.011, 0.020, swHandleMat, hx - 0.062, dy, -0.288, dresserG, false, false);
+    addBox(0.011, 0.011, 0.020, swHandleMat, hx + 0.062, dy, -0.288, dresserG, false, false);
+  });
 });
 
-// Upper closed chest drawer (y=0.366..0.606) with Shaker frame & horizontal brass pull
-addBox(0.860, 0.156, 0.014, swPanelMat, 0, 0.486, -0.289, smallWard, false, true);
-addBox(0.972, 0.040, 0.024, swDoorMat, 0, 0.584, -0.296, smallWard, false, true);
-addBox(0.972, 0.040, 0.024, swDoorMat, 0, 0.388, -0.296, smallWard, false, true);
-addBox(0.056, 0.156, 0.024, swDoorMat, -0.458, 0.486, -0.296, smallWard, false, true);
-addBox(0.056, 0.156, 0.024, swDoorMat,  0.458, 0.486, -0.296, smallWard, false, true);
-addBox(0.22, 0.014, 0.014, swHandleMat, 0, 0.486, -0.330, smallWard, false, false);
-addBox(0.012, 0.012, 0.022, swHandleMat, -0.09, 0.486, -0.316, smallWard, false, false);
-addBox(0.012, 0.012, 0.022, swHandleMat,  0.09, 0.486, -0.316, smallWard, false, false);
+// Detailed Dresser Top Props (y = 0.866): glazed ceramic vase + branching mini ficus tree, insulated bottle, folded hoodie
+(function addDresserTopProps() {
+  // Sculpted glazed ceramic vase with decorative rim & ribbed neck
+  const vc = document.createElement('canvas'); vc.width = 64; vc.height = 64;
+  const vg = vc.getContext('2d');
+  const vgr = vg.createLinearGradient(0, 0, 0, 64);
+  vgr.addColorStop(0.0, '#d8c9b8');
+  vgr.addColorStop(0.32, '#c86d4b');
+  vgr.addColorStop(0.36, '#f1e7db');
+  vgr.addColorStop(0.42, '#b85636');
+  vgr.addColorStop(1.0, '#8c3b23');
+  vg.fillStyle = vgr; vg.fillRect(0, 0, 64, 64);
+  const vaseTex = new THREE.CanvasTexture(vc); vaseTex.colorSpace = THREE.SRGBColorSpace;
+  const vaseMat = new THREE.MeshStandardMaterial({ map: vaseTex, roughness: 0.42, metalness: 0.06 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.96, metalness: 0.0 });
+  const pebMat  = new THREE.MeshStandardMaterial({ color: '#a8a29e', roughness: 0.82, metalness: 0.02 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: '#4a3222', roughness: 0.92, metalness: 0.0 });
+  const leafDark = new THREE.MeshStandardMaterial({ color: '#1b4332', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
+  const leafMid  = new THREE.MeshStandardMaterial({ color: '#2d6a4f', roughness: 0.64, metalness: 0.02, side: THREE.DoubleSide });
+  const leafLit  = new THREE.MeshStandardMaterial({ color: '#52b788', roughness: 0.60, metalness: 0.02, side: THREE.DoubleSide });
 
-scene.add(smallWard);
+  const potG = new THREE.Group();
+  potG.position.set(-0.42, 0.866, 0.02);
+  const vasePts = [
+    new THREE.Vector2(0.000, 0.000),
+    new THREE.Vector2(0.052, 0.000),
+    new THREE.Vector2(0.066, 0.032),
+    new THREE.Vector2(0.080, 0.078),
+    new THREE.Vector2(0.072, 0.118),
+    new THREE.Vector2(0.056, 0.140),
+    new THREE.Vector2(0.066, 0.156),
+    new THREE.Vector2(0.062, 0.162),
+    new THREE.Vector2(0.052, 0.152)
+  ];
+  const vaseMesh = new THREE.Mesh(new THREE.LatheGeometry(vasePts, 18), vaseMat);
+  vaseMesh.receiveShadow = true; potG.add(vaseMesh);
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.012, 14), soilMat);
+  soil.position.y = 0.146; potG.add(soil);
+  // Decorative river pebbles on soil
+  const pebGeo = new THREE.SphereGeometry(0.0085, 6, 5);
+  [[-0.026, 0.014], [0.024, -0.018], [0.014, 0.026], [-0.018, -0.024]].forEach(([px, pz]) => {
+    const pb = new THREE.Mesh(pebGeo, pebMat);
+    pb.scale.set(1.2, 0.55, 0.9); pb.position.set(px, 0.153, pz); potG.add(pb);
+  });
+  // Curved woody mini-tree trunk + 4 organic branching stems
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.000, 0.148,  0.000),
+    new THREE.Vector3(-0.010, 0.215, 0.008),
+    new THREE.Vector3(0.006, 0.285, -0.006),
+    new THREE.Vector3(-0.004, 0.345, 0.004)
+  ]);
+  potG.add(new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 10, 0.011, 7, false), barkMat));
+  const branchSpecs = [
+    [[0.002, 0.240, 0.002], [0.058, 0.285, 0.032],  [0.090, 0.315, 0.044]],
+    [[-0.004, 0.258, 0.004], [-0.056, 0.300, -0.028], [-0.088, 0.332, -0.038]],
+    [[0.004, 0.285, -0.006], [0.032, 0.345, -0.058], [0.052, 0.378, -0.072]],
+    [[-0.002, 0.305, 0.002], [-0.038, 0.360, 0.052], [-0.058, 0.390, 0.068]]
+  ];
+  // Sculpted elliptical leaf blade geometry + lush multi-leaf canopy rosettes at each branch tip
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0);
+  leafShape.quadraticCurveTo(0.022, 0.018, 0, 0.058);
+  leafShape.quadraticCurveTo(-0.022, 0.018, 0, 0);
+  const leafBladeGeo = new THREE.ShapeGeometry(leafShape, 5);
+  const canopyCoreGeo = new THREE.IcosahedronGeometry(0.046, 1);
 
-// Openable Bottom-Most Drawer (kept outside smallWard so freezeStatic(smallWard) does not freeze it)
-const closetDrawer = { open: false, prog: 0, maxSlide: 0.42 };
+  const canopyCenters = [
+    { p: [0.090, 0.322, 0.044], r: 1.00 },
+    { p: [-0.088, 0.338, -0.038], r: 0.96 },
+    { p: [0.052, 0.382, -0.072], r: 0.92 },
+    { p: [-0.058, 0.394, 0.068], r: 0.92 },
+    { p: [0.000, 0.395, 0.002], r: 1.15 }
+  ];
+  branchSpecs.forEach(pts => {
+    const bc = new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(v[0], v[1], v[2])));
+    potG.add(new THREE.Mesh(new THREE.TubeGeometry(bc, 6, 0.006, 6, false), barkMat));
+  });
+  const leafMats = [leafDark, leafMid, leafLit];
+  canopyCenters.forEach((cc, ci) => {
+    const core = new THREE.Mesh(canopyCoreGeo, leafDark);
+    core.position.set(cc.p[0], cc.p[1], cc.p[2]);
+    core.scale.set(cc.r * 1.15, cc.r * 0.72, cc.r * 1.05);
+    potG.add(core);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + ci * 0.55;
+      const lf = new THREE.Mesh(leafBladeGeo, leafMats[(i + ci) % 3]);
+      lf.position.set(cc.p[0] + Math.cos(a) * 0.018, cc.p[1] + ((i % 3) - 1) * 0.014, cc.p[2] + Math.sin(a) * 0.018);
+      lf.scale.setScalar(cc.r * (0.95 + (i % 2) * 0.25));
+      lf.rotation.set(0.65 + (i % 3) * 0.25, -a + Math.PI * 0.5, 0.18 * ((i % 2) ? 1 : -1));
+      potG.add(lf);
+    }
+  });
+  dresserG.add(potG);
+
+  // Detailed insulated sports water bottle (matte finish, metallic neck band, stripe, flip-spout cap)
+  const bottleMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.40, metalness: 0.22 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.82 });
+  const capMat    = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.52, metalness: 0.14 });
+  const botG = new THREE.Group();
+  botG.position.set(0.44, 0.866, -0.04);
+  const botBase = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.036, 0.016, 14), capMat);
+  botBase.position.y = 0.008; botG.add(botBase);
+  const botBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.175, 14), bottleMat);
+  botBody.position.y = 0.103; botG.add(botBody);
+  const botStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0368, 0.0368, 0.022, 14), steelMat);
+  botStripe.position.y = 0.135; botG.add(botStripe);
+  const botSh = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.036, 0.026, 14), steelMat);
+  botSh.position.y = 0.203; botG.add(botSh);
+  const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.028, 12), capMat);
+  botCap.position.y = 0.230; botG.add(botCap);
+  addBox(0.012, 0.018, 0.024, capMat, 0, 0.246, -0.010, botG, false, false);
+  const botLoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0035, 6, 12), capMat);
+  botLoop.position.set(0, 0.248, 0.006); botLoop.rotation.x = 0.35; botG.add(botLoop);
+  dresserG.add(botG);
+
+  // Neatly folded hoodie with rounded fold bevel, ribbed hem, hood collar & metal-tipped drawstrings
+  const hoodieMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.94, metalness: 0.0 });
+  const ribHemMat = new THREE.MeshStandardMaterial({ color: '#273344', roughness: 0.95, metalness: 0.0 });
+  const cordMat   = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.85, metalness: 0.0 });
+  const hG = new THREE.Group();
+  hG.position.set(0.02, 0.866, 0.02);
+  hG.rotation.y = 0.12;
+  addBox(0.32, 0.044, 0.26, hoodieMat, 0, 0.022, 0, hG, false, true);
+  addBox(0.324, 0.014, 0.034, ribHemMat, 0, 0.012, -0.118, hG, false, true);
+  addBox(0.24, 0.028, 0.15, hoodieMat, 0, 0.054, 0.042, hG, false, true);
+  addBox(0.18, 0.010, 0.085, ribHemMat, 0, 0.046, -0.045, hG, false, true);
+  [-0.032, 0.032].forEach(cx => {
+    addBox(0.007, 0.007, 0.082, cordMat, cx, 0.052, -0.055, hG, false, false);
+    addBox(0.008, 0.008, 0.014, steelMat, cx, 0.052, -0.098, hG, false, false);
+  });
+  dresserG.add(hG);
+})();
+backWallDecorG.add(dresserG);
+
+// 2) Acoustic Foam Panel Grid (4x2 instanced wedge tiles) + Slim Cyan LED Accent Bar above Dresser
+(function addAcousticBackdrop() {
+  const foamMat = new THREE.MeshStandardMaterial({ color: '#1b1e24', roughness: 0.96, metalness: 0.0 });
+  const tileBaseGeo = new THREE.BoxGeometry(0.285, 0.285, 0.016);
+  const wedgeGeo = new THREE.CylinderGeometry(0.001, 0.017, 0.28, 3);
+  const cols = 4, rows = 2, step = 0.305;
+  const cx0 = DRESSER_X - ((cols - 1) * step) * 0.5;
+  const cy0 = 1.62;
+  const wz = ROOM_MAX_Z - 0.012;
+  const baseInst = new THREE.InstancedMesh(tileBaseGeo, foamMat, cols * rows);
+  const ridgeInst = new THREE.InstancedMesh(wedgeGeo, foamMat, cols * rows * 5);
+  const dummy = new THREE.Object3D();
+  let bi = 0, ri = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tx = cx0 + c * step;
+      const ty = cy0 + r * step;
+      const horiz = (r + c) % 2 === 0;
+      dummy.position.set(tx, ty, wz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      baseInst.setMatrixAt(bi++, dummy.matrix);
+      for (let k = -2; k <= 2; k++) {
+        if (horiz) {
+          dummy.position.set(tx, ty + k * 0.054, wz - 0.016);
+          dummy.rotation.set(0, 0, Math.PI * 0.5);
+        } else {
+          dummy.position.set(tx + k * 0.054, ty, wz - 0.016);
+          dummy.rotation.set(0, 0, 0);
+        }
+        dummy.scale.set(1.2, 1.0, 1.35);
+        dummy.updateMatrix();
+        ridgeInst.setMatrixAt(ri++, dummy.matrix);
+      }
+    }
+  }
+  baseInst.receiveShadow = true;
+  ridgeInst.receiveShadow = true;
+  backWallDecorG.add(baseInst, ridgeInst);
+
+  // Slim aluminum LED accent bar below acoustic panels (with end caps + emissive diffuser)
+  const barMetal = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.45, metalness: 0.72 });
+  const barLed   = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+  addBox(1.18, 0.026, 0.026, barMetal, DRESSER_X, 1.32, ROOM_MAX_Z - 0.015, backWallDecorG, false, false);
+  addBox(1.14, 0.012, 0.008, barLed,   DRESSER_X, 1.32, ROOM_MAX_Z - 0.029, backWallDecorG, false, false);
+})();
+
+// 3) 2x3 Cube Bookshelf Organizer + Floating Wall Shelf + 3 Framed Vinyl Sleeves (shifted left of back wall, x = -1.05)
+const SHELF_X = -1.05;
+const SHELF_Z = ROOM_MAX_Z - 0.20;
+(function addBookshelfAndWallArt() {
+  const shelfG = new THREE.Group();
+  shelfG.position.set(SHELF_X, 0, SHELF_Z);
+  // Outer frame (width 0.84, height 1.16, depth 0.36) + 2x3 cubby dividers + thin back panel
+  addBox(0.84, 0.032, 0.36, swBodyMat, 0, 0.016, 0, shelfG);
+  addBox(0.84, 0.032, 0.36, swBodyMat, 0, 1.144, 0, shelfG);
+  addBox(0.032, 1.10, 0.36, swBodyMat, -0.404, 0.58, 0, shelfG);
+  addBox(0.032, 1.10, 0.36, swBodyMat,  0.404, 0.58, 0, shelfG);
+  addBox(0.022, 1.10, 0.34, swBodyMat,  0, 0.58, 0.005, shelfG, false, true);
+  addBox(0.78, 0.022, 0.34, swBodyMat,  0, 0.39, 0.005, shelfG, false, true);
+  addBox(0.78, 0.022, 0.34, swBodyMat,  0, 0.77, 0.005, shelfG, false, true);
+  addBox(0.80, 1.12, 0.014, swInteriorMat, 0, 0.58, 0.173, shelfG, false, true);
+
+  // Bottom row: 2 woven fabric storage cubby bins with woven texture, stitched rim & metal pull handle
+  function makeBinTex(bg, weave) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = weave;
+    for (let y = 0; y < 64; y += 3) g.fillRect(0, y, 64, 1);
+    for (let x = 0; x < 64; x += 4) g.fillRect(x, 0, 1, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+    return t;
+  }
+  const binDark  = new THREE.MeshStandardMaterial({ map: makeBinTex('#272b34', '#161920'), roughness: 0.94, metalness: 0.0 });
+  const binBeige = new THREE.MeshStandardMaterial({ map: makeBinTex('#b8ac98', '#968a76'), roughness: 0.94, metalness: 0.0 });
+  const gromMat  = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.80 });
+  const holeMat  = new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.95, metalness: 0.0 });
+  [[-0.20, binDark], [0.20, binBeige]].forEach(([bx, mat]) => {
+    addBox(0.34, 0.31, 0.31, mat, bx, 0.188, -0.008, shelfG, false, true);
+    addBox(0.092, 0.032, 0.008, gromMat, bx, 0.258, -0.164, shelfG, false, false);
+    addBox(0.072, 0.018, 0.010, holeMat, bx, 0.258, -0.165, shelfG, false, false);
+  });
+
+  // Detailed hardcover books & game cases (textured spines + cream paper page blocks + hardcover overhangs)
+  const pageMat = new THREE.MeshStandardMaterial({ color: '#ede6d6', roughness: 0.92, metalness: 0.0 });
+  function makeBookSpineTex(coverHex, bandHex, accentHex, isGameCase = false) {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = coverHex; g.fillRect(0, 0, 32, 128);
+    if (isGameCase) {
+      g.fillStyle = bandHex; g.fillRect(0, 0, 32, 20);
+      g.fillStyle = '#f8fafc'; g.fillRect(10, 34, 12, 56);
+      g.fillStyle = accentHex; g.fillRect(4, 106, 24, 10);
+    } else {
+      g.fillStyle = bandHex; g.fillRect(0, 14, 32, 8); g.fillRect(0, 104, 32, 8);
+      g.fillStyle = accentHex; g.fillRect(6, 36, 20, 44);
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, 3, 128); g.fillRect(29, 0, 3, 128);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  function addDetailedBook(coverHex, bandHex, accentHex, w, h, d, x, y, z, rz = 0, ry = 0, isGameCase = false) {
+    const bg = new THREE.Group();
+    bg.position.set(x, y, z);
+    bg.rotation.set(0, ry, rz);
+    const spineMat = new THREE.MeshStandardMaterial({ map: makeBookSpineTex(coverHex, bandHex, accentHex, isGameCase), roughness: isGameCase ? 0.42 : 0.78, metalness: 0.04 });
+    const covMat   = new THREE.MeshStandardMaterial({ color: coverHex, roughness: isGameCase ? 0.42 : 0.80, metalness: 0.04 });
+    // Spine facing -Z into room, cream paper page block recessed slightly inside front/back covers
+    addBox(w, h, 0.008, spineMat, 0, 0, -d * 0.5 + 0.004, bg, false, true);
+    addBox(0.005, h, d - 0.008, covMat, -w * 0.5 + 0.0025, 0, 0.004, bg, false, true);
+    addBox(0.005, h, d - 0.008, covMat,  w * 0.5 - 0.0025, 0, 0.004, bg, false, true);
+    addBox(Math.max(0.008, w - 0.011), h - 0.010, d - 0.014, pageMat, 0, 0, 0.006, bg, false, true);
+    shelfG.add(bg);
+    return bg;
+  }
+
+  // Middle-left cubby: standing row of textured hardcover books + leaning book + metal bookend
+  const standBooks = [
+    ['#991b1b', '#fbbf24', '#fef3c7', 0.034, 0.245, 0.19, false],
+    ['#1e3a8a', '#38bdf8', '#e0f2fe', 0.030, 0.225, 0.18, false],
+    ['#166534', '#86efac', '#dcfce7', 0.028, 0.238, 0.19, false],
+    ['#78350f', '#f59e0b', '#fef3c7', 0.036, 0.215, 0.18, false],
+    ['#4c1d95', '#c084fc', '#f3e8ff', 0.026, 0.232, 0.18, false],
+    ['#0f172a', '#2563eb', '#38bdf8', 0.022, 0.195, 0.17, true],
+    ['#14532d', '#22c55e', '#bbf7d0', 0.022, 0.195, 0.17, true]
+  ];
+  let bxCur = -0.362;
+  standBooks.forEach(([c, b, a, w, h, d, gc]) => {
+    addDetailedBook(c, b, a, w, h, d, bxCur + w * 0.5, 0.401 + h * 0.5, 0.015, 0, 0, gc);
+    bxCur += w + 0.004;
+  });
+  addDetailedBook('#334155', '#f43f5e', '#f8fafc', 0.030, 0.220, 0.18, -0.072, 0.506, 0.015, 0.34, 0, false);
+
+  // Middle-right cubby: detailed retro console (vent grooves, cart slot, controller ports, LED, mini gamepad)
+  const conMat   = new THREE.MeshStandardMaterial({ color: '#1e2028', roughness: 0.50, metalness: 0.22 });
+  const conTrim  = new THREE.MeshStandardMaterial({ color: '#374151', roughness: 0.55, metalness: 0.18 });
+  const ledGrn   = new THREE.MeshBasicMaterial({ color: '#22c55e' });
+  const ledRed   = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+  addBox(0.25, 0.050, 0.19, conMat, 0.20, 0.426, 0.015, shelfG, false, true);
+  addBox(0.254, 0.010, 0.194, conTrim, 0.20, 0.436, 0.015, shelfG, false, true);
+  addBox(0.11, 0.008, 0.042, holeMat, 0.20, 0.453, 0.015, shelfG, false, false); // cartridge slot
+  addBox(0.014, 0.006, 0.006, ledGrn, 0.105, 0.432, -0.081, shelfG, false, false);
+  addBox(0.018, 0.012, 0.006, holeMat, 0.155, 0.420, -0.081, shelfG, false, false); // port 1
+  addBox(0.018, 0.012, 0.006, holeMat, 0.185, 0.420, -0.081, shelfG, false, false); // port 2
+  // Stacked retro cartridges + mini gamepad beside console
+  addBox(0.105, 0.018, 0.085, new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.60 }), 0.22, 0.462, 0.02, shelfG, false, true);
+  addBox(0.070, 0.004, 0.050, new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.50 }), 0.22, 0.472, 0.015, shelfG, false, false);
+  const miniPadG = new THREE.Group();
+  miniPadG.position.set(0.16, 0.410, -0.115); miniPadG.rotation.y = 0.28;
+  addBox(0.095, 0.016, 0.044, conTrim, 0, 0, 0, miniPadG, false, true);
+  addBox(0.018, 0.006, 0.006, holeMat, -0.026, 0.009, 0, miniPadG, false, false);
+  addBox(0.006, 0.006, 0.018, holeMat, -0.026, 0.009, 0, miniPadG, false, false);
+  addBox(0.009, 0.006, 0.009, ledRed,   0.022, 0.009,  0.006, miniPadG, false, false);
+  addBox(0.009, 0.006, 0.009, ledRed,   0.034, 0.009, -0.004, miniPadG, false, false);
+  shelfG.add(miniPadG);
+
+  // Top-left cubby: horizontal stack of detailed hardcover books (rotated flat) + tiny brass orb paperweight
+  const flatStack = [
+    ['#1e293b', '#38bdf8', '#e2e8f0', 0.032, 0.22, 0.16, 0.797,  0.06],
+    ['#7c2d12', '#fbbf24', '#fef3c7', 0.028, 0.20, 0.15, 0.827, -0.10],
+    ['#312e81', '#a78bfa', '#ede9fe', 0.024, 0.18, 0.14, 0.853,  0.14]
+  ];
+  flatStack.forEach(([c, b, a, w, h, d, fy, fry]) => {
+    const fb = addDetailedBook(c, b, a, w, h, d, -0.20, fy, 0.015, Math.PI * 0.5, fry, false);
+    fb.rotation.order = 'YXZ';
+  });
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), swHandleMat);
+  orb.position.set(-0.20, 0.888, 0.015); shelfG.add(orb);
+
+  // Top-right cubby: angled digital LED desk clock with crisp procedural time display
+  const clc = document.createElement('canvas'); clc.width = 128; clc.height = 64;
+  const clg = clc.getContext('2d');
+  clg.fillStyle = '#090d16'; clg.fillRect(0, 0, 128, 64);
+  clg.fillStyle = '#38bdf8'; clg.font = 'bold 38px monospace'; clg.textAlign = 'center'; clg.textBaseline = 'middle';
+  clg.fillText('03:42', 64, 34);
+  const clkTex = new THREE.CanvasTexture(clc); clkTex.colorSpace = THREE.SRGBColorSpace;
+  const clkG = new THREE.Group();
+  clkG.position.set(0.20, 0.825, 0.00); clkG.rotation.y = -0.18;
+  addBox(0.18, 0.088, 0.056, conMat, 0, 0, 0, clkG, false, true);
+  addBox(0.162, 0.068, 0.006, new THREE.MeshBasicMaterial({ map: clkTex }), 0, 0.002, -0.029, clkG, false, false);
+  shelfG.add(clkG);
+  backWallDecorG.add(shelfG);
+
+  // Floating Wall Shelf above bookshelf (y = 1.46) with upgraded headset, twin-handled trophy, labeled cans
+  const fShelfY = 1.46;
+  addBox(1.24, 0.038, 0.22, swDoorMat, SHELF_X, fShelfY, ROOM_MAX_Z - 0.11, backWallDecorG, true, true);
+  addBox(1.20, 0.008, 0.016, swTrimMat, SHELF_X, fShelfY - 0.022, ROOM_MAX_Z - 0.012, backWallDecorG, false, false);
+
+  // Upgraded Headset Stand + Gaming Headset (padded band, metal sliders, earcup cyan rings, boom mic)
+  const standMat = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.40, metalness: 0.58 });
+  const padMat   = new THREE.MeshStandardMaterial({ color: '#2b2f3a', roughness: 0.88, metalness: 0.05 });
+  const cyanMat  = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+  const hsG = new THREE.Group();
+  hsG.position.set(SHELF_X - 0.36, fShelfY + 0.019, ROOM_MAX_Z - 0.11);
+  const hsBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.014, 16), standMat);
+  hsBase.position.y = 0.007; hsG.add(hsBase);
+  addBox(0.016, 0.235, 0.016, standMat, 0, 0.128, 0, hsG, false, false);
+  addBox(0.056, 0.016, 0.040, standMat, 0, 0.246, 0, hsG, false, false);
+  const hsBand = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.011, 8, 18, Math.PI), standMat);
+  hsBand.position.set(0, 0.188, 0); hsG.add(hsBand);
+  const hsCush = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.008, 6, 14, Math.PI * 0.7), padMat);
+  hsCush.position.set(0, 0.192, 0); hsCush.rotation.z = Math.PI * 0.15; hsG.add(hsCush);
+  [-0.074, 0.074].forEach((ex, idx) => {
+    const cupOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.022, 14), standMat);
+    cupOuter.rotation.z = Math.PI * 0.5; cupOuter.position.set(ex + (idx ? 0.006 : -0.006), 0.154, 0); hsG.add(cupOuter);
+    const cupPad = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.014, 14), padMat);
+    cupPad.rotation.z = Math.PI * 0.5; cupPad.position.set(ex + (idx ? -0.008 : 0.008), 0.154, 0); hsG.add(cupPad);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.003, 6, 14), cyanMat);
+    ring.rotation.y = Math.PI * 0.5; ring.position.set(ex + (idx ? 0.018 : -0.018), 0.154, 0); hsG.add(ring);
+  });
+  // Boom mic arm curving forward from left earcup
+  addBox(0.006, 0.006, 0.075, standMat, -0.076, 0.132, -0.038, hsG, false, false);
+  const micTip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), padMat);
+  micTip.position.set(-0.068, 0.132, -0.076); hsG.add(micTip);
+  backWallDecorG.add(hsG);
+
+  // Upgraded Speedrun Gold Trophy (stepped walnut base, gold nameplate, twin handles, flanged cup)
+  const trG = new THREE.Group();
+  trG.position.set(SHELF_X + 0.02, fShelfY + 0.019, ROOM_MAX_Z - 0.11);
+  addBox(0.086, 0.020, 0.086, swTrimMat, 0, 0.010, 0, trG, false, true);
+  addBox(0.070, 0.026, 0.070, swBodyMat, 0, 0.033, 0, trG, false, true);
+  addBox(0.048, 0.014, 0.004, swHandleMat, 0, 0.033, -0.036, trG, false, false); // nameplate
+  const trStem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.024, 0.068, 12), swHandleMat);
+  trStem.position.y = 0.078; trG.add(trStem);
+  const trCup = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.020, 0.090, 14), swHandleMat);
+  trCup.position.y = 0.148; trG.add(trCup);
+  const trRim = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.005, 6, 16), swHandleMat);
+  trRim.rotation.x = Math.PI * 0.5; trRim.position.y = 0.193; trG.add(trRim);
+  [-0.044, 0.044].forEach((hx, i) => {
+    const hdl = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0045, 6, 12, Math.PI), swHandleMat);
+    hdl.position.set(hx, 0.155, 0); hdl.rotation.z = i ? -Math.PI * 0.5 : Math.PI * 0.5; trG.add(hdl);
+  });
+  backWallDecorG.add(trG);
+
+  // Upgraded Energy Drink Cans with procedural graphic labels & aluminum pull-tabs
+  function makeCanLabelTex(bgHex, stripeHex) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = bgHex; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#0f172a'; g.fillRect(0, 14, 64, 34);
+    g.fillStyle = stripeHex;
+    g.beginPath(); g.moveTo(22, 16); g.lineTo(36, 16); g.lineTo(28, 30); g.lineTo(40, 30); g.lineTo(20, 48); g.lineTo(27, 33); g.lineTo(17, 33); g.closePath(); g.fill();
+    g.fillStyle = '#f8fafc'; g.fillRect(6, 52, 52, 4);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const canGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.115, 14);
+  const canTopMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.84 });
+  const canSpecs = [['#16a34a', '#4ade80'], ['#0284c7', '#38bdf8'], ['#e11d48', '#fb7185']];
+  canSpecs.forEach(([bg, st], i) => {
+    const cm = new THREE.MeshStandardMaterial({ map: makeCanLabelTex(bg, st), roughness: 0.34, metalness: 0.48 });
+    const cx = SHELF_X + 0.30 + i * 0.072;
+    const cy = fShelfY + 0.019 + 0.0575;
+    const cz = ROOM_MAX_Z - 0.10 - (i === 1 ? 0.02 : 0);
+    const can = new THREE.Mesh(canGeo, cm);
+    can.position.set(cx, cy, cz); can.rotation.y = Math.PI + (i - 1) * 0.35;
+    backWallDecorG.add(can);
+    const topRim = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0025, 6, 14), canTopMat);
+    topRim.rotation.x = Math.PI * 0.5; topRim.position.set(cx, cy + 0.058, cz); backWallDecorG.add(topRim);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 12), canTopMat);
+    lid.position.set(cx, cy + 0.057, cz); backWallDecorG.add(lid);
+    addBox(0.008, 0.003, 0.016, canTopMat, cx, cy + 0.060, cz - 0.003, backWallDecorG, false, false);
+  });
+
+  // 3 Square Framed Vinyl Record Sleeves above the floating shelf (y = 2.04) with inner white mat border
+  function makeVinylTex(styleIdx) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    if (styleIdx === 0) {
+      const gr = g.createLinearGradient(0, 0, 0, 128);
+      gr.addColorStop(0, '#0f172a'); gr.addColorStop(0.55, '#581c87'); gr.addColorStop(1, '#f43f5e');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(64, 58, 28, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1e1b4b';
+      for (let y = 60; y < 86; y += 6) g.fillRect(30, y, 68, 2.5);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 1.5;
+      for (let y = 88; y < 128; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+    } else if (styleIdx === 1) {
+      g.fillStyle = '#111827'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#10b981'; g.fillRect(16, 22, 96, 16);
+      g.fillStyle = '#38bdf8'; g.fillRect(16, 48, 72, 14);
+      g.fillStyle = '#f59e0b'; g.fillRect(16, 72, 86, 14);
+      g.fillStyle = '#f8fafc'; g.fillRect(16, 98, 52, 8);
+    } else {
+      g.fillStyle = '#18181b'; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = '#f472b6'; g.lineWidth = 4;
+      g.beginPath(); g.arc(64, 64, 42, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 3;
+      g.beginPath(); g.arc(64, 64, 24, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#e2e8f0'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#14151a', roughness: 0.62, metalness: 0.16 });
+  const matBdMat = new THREE.MeshStandardMaterial({ color: '#e5e7eb', roughness: 0.88, metalness: 0.0 });
+  [-0.44, 0, 0.44].forEach((ox, idx) => {
+    addBox(0.39, 0.39, 0.022, frameMat, SHELF_X + ox, 2.04, ROOM_MAX_Z - 0.015, backWallDecorG, false, true);
+    addBox(0.35, 0.35, 0.008, matBdMat, SHELF_X + ox, 2.04, ROOM_MAX_Z - 0.024, backWallDecorG, false, false);
+    addBox(0.31, 0.31, 0.006, new THREE.MeshBasicMaterial({ map: makeVinylTex(idx) }), SHELF_X + ox, 2.04, ROOM_MAX_Z - 0.029, backWallDecorG, false, false);
+  });
+})();
+
+// 4) Woven Fabric Laundry Hamper with Braided Rope Handles & Peeking Clothes (shifted left, x = 2.20)
+const HAMPER_X = 2.20;
+const HAMPER_Z = ROOM_MAX_Z - 0.26;
+(function addLaundryHamper() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c8bfb0'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#9c9282';
+  for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 64, 1.5);
+  for (let x = 0; x < 64; x += 6) g.fillRect(x, 0, 1.5, 64);
+  const hTex = new THREE.CanvasTexture(c);
+  hTex.colorSpace = THREE.SRGBColorSpace; hTex.wrapS = hTex.wrapT = THREE.RepeatWrapping; hTex.repeat.set(4, 3);
+  const hamperMat = new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.94, metalness: 0.0 });
+  const rimMat    = new THREE.MeshStandardMaterial({ color: '#3b322a', roughness: 0.84, metalness: 0.04 });
+  const ropeMat   = new THREE.MeshStandardMaterial({ color: '#d6c7ae', roughness: 0.96, metalness: 0.0 });
+  const hG = new THREE.Group();
+  hG.position.set(HAMPER_X, 0, HAMPER_Z);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.175, 0.54, 18), hamperMat);
+  body.position.y = 0.27; body.castShadow = true; body.receiveShadow = true; hG.add(body);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.208, 0.204, 0.065, 18), rimMat);
+  collar.position.y = 0.505; hG.add(collar);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.206, 0.014, 8, 18), rimMat);
+  rim.rotation.x = Math.PI * 0.5; rim.position.y = 0.54; hG.add(rim);
+  // Braided rope handles on left & right sides
+  [-0.206, 0.206].forEach((hx, idx) => {
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.050, 0.009, 6, 12, Math.PI), ropeMat);
+    rope.position.set(hx, 0.455, 0);
+    rope.rotation.y = Math.PI * 0.5;
+    rope.rotation.x = idx ? 0.25 : -0.25;
+    hG.add(rope);
+  });
+  // Layered crumpled laundry peeking out of hamper
+  const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), new THREE.MeshStandardMaterial({ color: '#2b3d59', roughness: 0.95 }));
+  l1.scale.set(1.25, 0.62, 1.0); l1.position.set(-0.045, 0.542, 0.02); hG.add(l1);
+  const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.098, 10, 8), new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.95 }));
+  l2.scale.set(1.12, 0.58, 0.95); l2.position.set(0.062, 0.535, -0.045); hG.add(l2);
+  const l3 = new THREE.Mesh(new THREE.SphereGeometry(0.076, 10, 8), new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.95 }));
+  l3.scale.set(1.10, 0.55, 0.85); l3.position.set(0.005, 0.562, -0.010); hG.add(l3);
+  backWallDecorG.add(hG);
+})();
+
+// 5) Full-Length Leaning Wall Mirror with Brass Corner Brackets (shifted left into newly freed corner, x = 3.10)
+(function addLeaningMirror() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 128, 256);
+  gr.addColorStop(0.0, '#7c8ea6');
+  gr.addColorStop(0.32, '#c8d6e5');
+  gr.addColorStop(0.50, '#9fb1c7');
+  gr.addColorStop(0.76, '#d8e3ee');
+  gr.addColorStop(1.0, '#6c7c92');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = 'rgba(255,255,255,0.22)';
+  g.beginPath(); g.moveTo(12, 0); g.lineTo(44, 0); g.lineTo(0, 110); g.lineTo(0, 72); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(86, 0); g.lineTo(106, 0); g.lineTo(0, 210); g.lineTo(0, 184); g.closePath(); g.fill();
+  const mirTex = new THREE.CanvasTexture(c);
+  mirTex.colorSpace = THREE.SRGBColorSpace;
+  const mirGlass = new THREE.MeshStandardMaterial({ map: mirTex, metalness: 0.86, roughness: 0.12 });
+  const mirFrame = new THREE.MeshStandardMaterial({ color: '#1b1613', roughness: 0.65, metalness: 0.12 });
+  const mG = new THREE.Group();
+  mG.position.set(3.10, 0.81, ROOM_MAX_Z - 0.11);
+  mG.rotation.x = 0.085;
+  addBox(0.52, 1.60, 0.018, mirFrame, 0, 0, 0.012, mG, true, true);
+  addBox(0.47, 1.54, 0.008, mirGlass, 0, 0, -0.002, mG, false, false);
+  addBox(0.54, 0.036, 0.032, mirFrame, 0,  0.80, 0, mG, false, true);
+  addBox(0.54, 0.036, 0.032, mirFrame, 0, -0.80, 0, mG, false, true);
+  addBox(0.036, 1.57, 0.032, mirFrame, -0.252, 0, 0, mG, false, true);
+  addBox(0.036, 1.57, 0.032, mirFrame,  0.252, 0, 0, mG, false, true);
+  // Subtle brass corner accent brackets
+  [[-0.254, 0.802], [0.254, 0.802], [-0.254, -0.802], [0.254, -0.802]].forEach(([bx, by]) => {
+    addBox(0.044, 0.044, 0.036, swHandleMat, bx, by, 0, mG, false, false);
+  });
+  backWallDecorG.add(mG);
+})();
+
+// 6) Sculpted Corduroy Teardrop Beanbag Chair with Seam Piping & Top Grab Loop (shifted left, x = -2.65)
+const BEANBAG_X = -2.65;
+const BEANBAG_Z = ROOM_MAX_Z - 0.56;
+(function addBeanbagChair() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2b3a50'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#1d293b';
+  for (let x = 0; x < 64; x += 3) g.fillRect(x, 0, 1, 64);
+  g.fillStyle = 'rgba(255,255,255,0.06)';
+  for (let x = 1; x < 64; x += 3) g.fillRect(x, 0, 1, 64);
+  const cordTex = new THREE.CanvasTexture(c);
+  cordTex.colorSpace = THREE.SRGBColorSpace; cordTex.wrapS = cordTex.wrapT = THREE.RepeatWrapping; cordTex.repeat.set(8, 4);
+
+  const pts = [
+    new THREE.Vector2(0.00, 0.00),
+    new THREE.Vector2(0.34, 0.01),
+    new THREE.Vector2(0.41, 0.12),
+    new THREE.Vector2(0.42, 0.25),
+    new THREE.Vector2(0.36, 0.39),
+    new THREE.Vector2(0.24, 0.51),
+    new THREE.Vector2(0.11, 0.60),
+    new THREE.Vector2(0.00, 0.63)
+  ];
+  const bbGeo = new THREE.LatheGeometry(pts, 20);
+  const pos = bbGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const seatIndent = (z < -0.04 && y > 0.22 && y < 0.52) ? -0.065 * Math.sin(((y - 0.22) / 0.30) * Math.PI) * Math.min(1, (-z) / 0.35) : 0;
+    const backLean = y * 0.16;
+    pos.setXYZ(i, x * 1.03, y + seatIndent, z + backLean);
+  }
+  bbGeo.computeVertexNormals();
+  const bbG = new THREE.Group();
+  bbG.position.set(BEANBAG_X, 0, BEANBAG_Z);
+  bbG.rotation.y = 0.32;
+  const bbMat = new THREE.MeshStandardMaterial({ map: cordTex, roughness: 0.94, metalness: 0.0 });
+  const bbMesh = new THREE.Mesh(bbGeo, bbMat);
+  bbMesh.castShadow = true; bbMesh.receiveShadow = true; bbG.add(bbMesh);
+  // Top stitched handle loop
+  const bbLoop = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 6, 12, Math.PI), bbMat);
+  bbLoop.position.set(0, 0.625, 0.10); bbG.add(bbLoop);
+  backWallDecorG.add(bbG);
+})();
+
+scene.add(backWallDecorG);
+addCollider(DRESSER_X, DRESSER_Z, 1.20, 0.58);
+addCollider(SHELF_X, SHELF_Z, 0.88, 0.40);
+addCollider(HAMPER_X, HAMPER_Z, 0.44, 0.44);
+addCollider(BEANBAG_X, BEANBAG_Z, 0.82, 0.82);
+
+// Openable Waist-High Top Drawer on Back-Wall Dresser (kept outside backWallDecorG so it animates smoothly)
+const closetDrawer = { open: false, prog: 0, maxSlide: 0.40 };
 const closetBottomDrawerG = new THREE.Group();
-closetBottomDrawerG.position.set(CLOSET_X, 0, CLOSET_Z);
+closetBottomDrawerG.position.set(DRESSER_X, 0.50, DRESSER_Z);
 
-// Drawer Shaker front face & horizontal brass pull
-addBox(0.860, 0.156, 0.016, swPanelMat, 0, 0.218, -0.289, closetBottomDrawerG, true, true);
-addBox(0.972, 0.040, 0.026, swDoorMat, 0, 0.316, -0.296, closetBottomDrawerG, true, true);
-addBox(0.972, 0.040, 0.026, swDoorMat, 0, 0.120, -0.296, closetBottomDrawerG, true, true);
-addBox(0.056, 0.156, 0.026, swDoorMat, -0.458, 0.218, -0.296, closetBottomDrawerG, true, true);
-addBox(0.056, 0.156, 0.026, swDoorMat,  0.458, 0.218, -0.296, closetBottomDrawerG, true, true);
-addBox(0.22, 0.014, 0.014, swHandleMat, 0, 0.218, -0.330, closetBottomDrawerG, false, false);
-addBox(0.012, 0.012, 0.022, swHandleMat, -0.09, 0.218, -0.316, closetBottomDrawerG, false, false);
-addBox(0.012, 0.012, 0.022, swHandleMat,  0.09, 0.218, -0.316, closetBottomDrawerG, false, false);
+// Drawer Shaker front face & dual horizontal brass pulls (local y=0.218 -> world y=0.718 waist height)
+addBox(0.98, 0.136, 0.016, swPanelMat, 0, 0.218, -0.262, closetBottomDrawerG, true, true);
+addBox(1.096, 0.036, 0.026, swDoorMat, 0, 0.304, -0.269, closetBottomDrawerG, true, true);
+addBox(1.096, 0.036, 0.026, swDoorMat, 0, 0.132, -0.269, closetBottomDrawerG, true, true);
+addBox(0.058, 0.136, 0.026, swDoorMat, -0.519, 0.218, -0.269, closetBottomDrawerG, true, true);
+addBox(0.058, 0.136, 0.026, swDoorMat,  0.519, 0.218, -0.269, closetBottomDrawerG, true, true);
+[-0.24, 0.24].forEach(hx => {
+  addBox(0.16, 0.013, 0.013, swHandleMat, hx, 0.218, -0.300, closetBottomDrawerG, false, false);
+  addBox(0.011, 0.011, 0.020, swHandleMat, hx - 0.062, 0.218, -0.288, closetBottomDrawerG, false, false);
+  addBox(0.011, 0.011, 0.020, swHandleMat, hx + 0.062, 0.218, -0.288, closetBottomDrawerG, false, false);
+});
 
-// Drawer 5-sided interior box (birch wood walls + floor + side slide rails)
-addBox(0.018, 0.188, 0.50, swDrawerWoodMat, -0.464, 0.206, -0.032, closetBottomDrawerG, true, true);
-addBox(0.018, 0.188, 0.50, swDrawerWoodMat,  0.464, 0.206, -0.032, closetBottomDrawerG, true, true);
-addBox(0.910, 0.188, 0.018, swDrawerWoodMat, 0, 0.206, 0.212, closetBottomDrawerG, false, true);
-addBox(0.916, 0.014, 0.50, swDrawerWoodMat, 0, 0.116, -0.032, closetBottomDrawerG, false, true);
-[-0.476, 0.476].forEach(rx => {
-  addBox(0.008, 0.020, 0.48, swRailMat, rx, 0.206, -0.032, closetBottomDrawerG, false, false);
+// Drawer 5-sided birch interior box (width ~1.04 inside, depth 0.46) + side slide rails
+addBox(0.018, 0.172, 0.46, swDrawerWoodMat, -0.522, 0.210, -0.024, closetBottomDrawerG, true, true);
+addBox(0.018, 0.172, 0.46, swDrawerWoodMat,  0.522, 0.210, -0.024, closetBottomDrawerG, true, true);
+addBox(1.026, 0.172, 0.018, swDrawerWoodMat, 0, 0.210, 0.198, closetBottomDrawerG, false, true);
+addBox(1.032, 0.014, 0.46, swDrawerWoodMat, 0, 0.126, -0.024, closetBottomDrawerG, false, true);
+[-0.534, 0.534].forEach(rx => {
+  addBox(0.008, 0.020, 0.44, swRailMat, rx, 0.210, -0.024, closetBottomDrawerG, false, false);
 });
 
 // Messily Folded & Tossed Socks and Underwear Inside Bottom Drawer (sculpted shared geos + procedural cloth textures)
@@ -32820,8 +33382,8 @@ addBox(0.916, 0.014, 0.50, swDrawerWoodMat, 0, 0.116, -0.032, closetBottomDrawer
 })();
 
 scene.add(closetBottomDrawerG);
-tagObj(closetBottomDrawerG, 'closetDrawer', () => closetDrawer.open ? 'E / Click: Close Closet Drawer' : 'E / Click: Open Closet Drawer');
-addCollider(CLOSET_X, CLOSET_Z, 1.06, 0.64);
+tagObj(closetBottomDrawerG, 'closetDrawer', () => closetDrawer.open ? 'E / Click: Close Dresser Drawer' : 'E / Click: Open Dresser Drawer');
+
 
 // GTA V Michael's House Big Blue Exercise / Yoga Ball (moved beside bed, physics, kickable, grabbable)
 const YOGA_R = 0.44;
@@ -35265,8 +35827,10 @@ const RING_SOLID_BOXES = [
   { minX: -5.51, maxX: -3.91, minY: 0, maxY: 0.72, minZ: -3.90, maxZ: -1.10 },
   // Nightstand (matches collider at -2.90, -3.48, w=0.56, d=0.48)
   { minX: -3.18, maxX: -2.62, minY: 0, maxY: 0.62, minZ: -3.72, maxZ: -3.24 },
-  // Small wardrobe (front-right corner)
-  { minX: ROOM_MAX_X - 1.09, maxX: ROOM_MAX_X - 0.03, minY: 0, maxY: 1.92, minZ: ROOM_MAX_Z - 0.68, maxZ: ROOM_MAX_Z - 0.04 },
+  // Back-wall dresser, cube shelf, and hamper
+  { minX: DRESSER_X - 0.60, maxX: DRESSER_X + 0.60, minY: 0, maxY: 0.87, minZ: DRESSER_Z - 0.29, maxZ: DRESSER_Z + 0.29 },
+  { minX: SHELF_X - 0.44, maxX: SHELF_X + 0.44, minY: 0, maxY: 1.16, minZ: SHELF_Z - 0.20, maxZ: SHELF_Z + 0.20 },
+  { minX: HAMPER_X - 0.22, maxX: HAMPER_X + 0.22, minY: 0, maxY: 0.56, minZ: HAMPER_Z - 0.22, maxZ: HAMPER_Z + 0.22 },
   // Desk (matches collider at 1.63, -2.92, w=4.46, d=1.82)
   { minX: -0.60, maxX: 3.86, minY: 0, maxY: 0.79, minZ: -3.83, maxZ: -2.01 },
   // Ring storage tray (flat wooden base)
@@ -39436,7 +40000,7 @@ function isHitInInteractRange(hit) {
   }
   if (kind === 'sister') return !!(window.sister && isNearRoomPoint(game.sis.x, game.sis.z, 2.55));
   if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
-  if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(CLOSET_X, CLOSET_Z - 0.25, 2.5);
+  if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -39506,8 +40070,8 @@ function triggerInteract(kind, ref) {
       toast('Holding yoga ball — press E / Click to throw!', 'neutral');
     }
   } else if (kind === 'closetDrawer') {
-    if (game.seated || !isNearRoomPoint(CLOSET_X, CLOSET_Z - 0.25, 2.5)) {
-      toast('Walk closer to open the closet drawer!', 'warn');
+    if (game.seated || !isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5)) {
+      toast('Walk closer to open the dresser drawer!', 'warn');
       return;
     }
     closetDrawer.open = !closetDrawer.open;
@@ -39889,7 +40453,7 @@ function startRun(mode) {
   windowState.openProgress = 0;
   closetDrawer.open = false;
   closetDrawer.prog = 0;
-  closetBottomDrawerG.position.z = CLOSET_Z;
+  closetBottomDrawerG.position.z = DRESSER_Z;
   powerState.acOn = true;
   powerState.acMode = 25;
   powerState.pcOn = true;
@@ -41151,7 +41715,7 @@ function updatePeripheralVisuals(time) {
 
 // Freeze completely static environment & furniture matrices once
 [
-  bayDecorG, bedG, nsG, smallWard, hoopG, throwSpotGroup,
+  bayDecorG, bedG, nsG, backWallDecorG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
   tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh
 ].forEach(freezeStatic);
@@ -41569,7 +42133,7 @@ function animate() {
   if (Math.abs(targetDrawerProg - closetDrawer.prog) > 0.0005) {
     closetDrawer.prog += (targetDrawerProg - closetDrawer.prog) * Math.min(1, dt * 7.5);
     if (Math.abs(targetDrawerProg - closetDrawer.prog) <= 0.0005) closetDrawer.prog = targetDrawerProg;
-    closetBottomDrawerG.position.z = CLOSET_Z - closetDrawer.prog * closetDrawer.maxSlide;
+    closetBottomDrawerG.position.z = DRESSER_Z - closetDrawer.prog * closetDrawer.maxSlide;
   }
   curtainState.leftProg += ((curtainState.leftClosed ? 1 : 0) - curtainState.leftProg) * Math.min(1, dt * 5.2);
   curtainState.rightProg += ((curtainState.rightClosed ? 1 : 0) - curtainState.rightProg) * Math.min(1, dt * 5.2);
