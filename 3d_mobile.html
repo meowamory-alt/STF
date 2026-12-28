@@ -153,6 +153,49 @@ Rules for ALL agents when editing this file:
 
 [EDIT 1 - LATEST]
 - Edited By: Gemini
+- Previous Edit Time: 2026-12-28 11:12 UTC
+- Edit Time: 2026-12-28 11:23 UTC
+- User Request: Make the aquarium fish swim slower and more naturally, sculpt
+  the treasure chest to look like a real domed chest, and launch its bubble
+  out at an angle clearing the lid once every 2 seconds.
+- What Changed: Rebuilt chestG in miniAquariumG with hollow wooden walls,
+  corner brass braces, front keyhole plate, ruby/emerald gems on gold coins,
+  and a curved half-cylinder domed chestLidPivot with brass arch straps;
+  updated chest animation in animate() to a 2.0s cycle opening to -1.06 rad and
+  launching chestBubbles forward-up along the chest's facing angle with
+  exponential horizontal drag so they never clip the lid; tuned fish baseSpd,
+  steerLerp, sway, pauseTimer, and wagPhase for calmer, more natural roaming.
+
+[EDIT 2]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 11:01 UTC
+- Edit Time: 2026-12-28 11:12 UTC
+- User Request: Add Nemo as a 3rd fish alongside Marlin and Dory, give all fish
+  non-repetitive roaming behavior (sometimes playing together, sometimes hiding
+  in the rock), and make the treasure chest lid open every 1s to release a bubble.
+- What Changed: Added Nemo (smaller clownfish with smaller right lucky fin) in
+  miniAquariumG via makeFish(..., luckyFin), replaced fixed sine paths with a
+  zero-allocation ROAM/PLAY/HIDE fish AI state machine in animate() (buddy
+  chasing + peeking out from under the rock arch), converted the sunken treasure
+  chest lid to an animated hinged chestLidPivot on a 1.0s open/close cycle, and
+  added a 6-sprite chestBubbles pool releasing 1 plump cartoony bubble per second.
+
+[EDIT 3]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 10:08 UTC
+- Edit Time: 2026-12-28 11:01 UTC
+- User Request: Add a mini aquarium at the left window with 2 roaming fish,
+  mini decorations inside, and rising bubbles with a cartoony watery shade.
+- What Changed: Built miniAquariumG at (-2.08, BAY_Y0, -4.52) on the left bay
+  window sill (nudging bayDecorG plants p1G/v1G/p2G cleanly around it) with a
+  frozen miniAquariumStaticG tank, clip-on LED light bar, sand/pebble bed,
+  mini rock arch, sunken treasure chest, aquatic plants, coral tuft, airstone
+  bubbler, cel-shaded cartoon water surface (makeAquariumCartoonWaterTex), 2
+  animated roaming fish with wagging tails, and 16 rising cel-shaded cartoon
+  watery bubble sprites (makeCartoonBubbleTex) animated in animate().
+
+[EDIT 4]
+- Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:02 UTC
 - Edit Time: 2026-12-28 10:08 UTC
 - User Request: Rotate the cat food and water bowls 90 degrees so they sit
@@ -162,7 +205,7 @@ Rules for ALL agents when editing this file:
   CAT_WATER_BOWL_HOME, returnCatWaterBowlToMat(), resetGame(), and Ginger's
   eating spot (-4.82, -0.68) in Cat.goToEatBowls() / syncSourceActorsTo3d().
 
-[EDIT 2]
+[EDIT 5]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:00 UTC
 - Edit Time: 2026-12-28 10:02 UTC
@@ -171,7 +214,7 @@ Rules for ALL agents when editing this file:
 - What Changed: Moved const faucetStreamMesh declaration outside the bathG IIFE
   so animate() no longer throws a ReferenceError before renderer.render().
 
-[EDIT 3]
+[EDIT 6]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:50 UTC
 - Edit Time: 2026-12-28 10:00 UTC
@@ -191,7 +234,7 @@ Rules for ALL agents when editing this file:
   faucetStreamMesh and wired all interactions, viewmodels, Q/RMB drops, and
   resetGame().
 
-[EDIT 4]
+[EDIT 7]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:40 UTC
 - Edit Time: 2026-12-28 09:50 UTC
@@ -204,7 +247,7 @@ Rules for ALL agents when editing this file:
   makeBowlCartoonWaterTex() MeshBasicMaterial matching the rain puddle palette
   (#0c4a6e, #0284c7, #38bdf8, #7dd3fc, glossy white highlight arcs/bubbles).
 
-[EDIT 5]
+[EDIT 8]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:20 UTC
 - Edit Time: 2026-12-28 09:40 UTC
@@ -219,7 +262,7 @@ Rules for ALL agents when editing this file:
   (-2.58, -1.10) and sleeping spot 1 centers on the widened bed pillow
   (-4.41, -3.46).
 
-[EDIT 6]
+[EDIT 9]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:10 UTC
 - Edit Time: 2026-12-28 09:20 UTC
@@ -233,7 +276,7 @@ Rules for ALL agents when editing this file:
   face, red neck ribbon with bow tails, and pleated cloth skirt in the
   upper-left bay window at (-2.26, BAY_Y1, -4.64), gently swaying in animate().
 
-[EDIT 7]
+[EDIT 10]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:00 UTC
 - Edit Time: 2026-12-28 09:10 UTC
@@ -251,7 +294,7 @@ Rules for ALL agents when editing this file:
   electric guitar; resized and relocated the smart thermostat (thScr) to
   (-3.30, 1.88, -3.97) with zero overlap.
 
-[EDIT 8]
+[EDIT 11]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:32 UTC
 - Edit Time: 2026-12-28 09:00 UTC
@@ -261,7 +304,7 @@ Rules for ALL agents when editing this file:
   starry sky band above the skyline, and increased moon/halo sprite scales for
   clear visibility through the bay window.
 
-[EDIT 9]
+[EDIT 12]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:21 UTC
 - Edit Time: 2026-12-28 08:32 UTC
@@ -280,7 +323,7 @@ Rules for ALL agents when editing this file:
   saucers/pebbles, tiered succulent rosettes, trailing pothos vines, and
   multi-tuft feathery pampas plumes.
 
-[EDIT 10]
+[EDIT 13]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:10 UTC
 - Edit Time: 2026-12-28 08:21 UTC
@@ -297,7 +340,7 @@ Rules for ALL agents when editing this file:
   rotation.y = -1.02 and updated its PC uplink cable; wired deskDrawer into
   isHitInInteractRange(), triggerInteract(), startRun(), and animate().
 
-[EDIT 11]
+[EDIT 14]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:58 UTC
 - Edit Time: 2026-12-28 08:10 UTC
@@ -310,7 +353,7 @@ Rules for ALL agents when editing this file:
   (2.34, ..., -2.62) and spareControllerG to (2.26, DESK_Y + 0.075, -2.20) so
   the docked controllers no longer overlap.
 
-[EDIT 12]
+[EDIT 15]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:45 UTC
 - Edit Time: 2026-12-28 07:58 UTC
@@ -326,7 +369,7 @@ Rules for ALL agents when editing this file:
   updated phoneG initial placement, startRun() reset, freezeStatic list, and
   animate() resting/ring-vibration/on-ear orientation logic.
 
-[EDIT 13]
+[EDIT 16]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:45 UTC
@@ -336,7 +379,7 @@ Rules for ALL agents when editing this file:
   10-entry log seeded with the last 10 verified edits; updated AGENTS.md.
   No game code modified beyond the audited upload below.
 
-[EDIT 14]
+[EDIT 17]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:40 UTC (timestamp inferred; entry replaced old log)
@@ -351,7 +394,7 @@ Rules for ALL agents when editing this file:
   (bathLight, castShadow=false); updated resolveCol(), isHitInInteractRange(),
   triggerInteract(), startRun(), freezeStatic, and animate().
 
-[EDIT 15]
+[EDIT 18]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:38 UTC
 - Edit Time: 2026-12-28 06:48 UTC
@@ -363,7 +406,7 @@ Rules for ALL agents when editing this file:
   on vase mini tree, books/game cases/console/clock, headset/trophy/cans,
   bottle/hoodie, hamper handles, leaning mirror, and corduroy beanbag.
 
-[EDIT 16]
+[EDIT 19]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 05:53 UTC
 - Edit Time: 2026-12-28 06:02 UTC
@@ -372,21 +415,21 @@ Rules for ALL agents when editing this file:
 - What Changed: Replaced populateClosetBottomDrawer() to remove t-shirts and
   build sculpted ExtrudeGeometry underwear and socks with shared geometries.
 
-[EDIT 17]
+[EDIT 20]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:53 UTC
 - Edit Time: 2026-12-28 04:57 UTC
 - User Request: Add PART 3 handoff log to 3d_mobile.html header comment.
 - What Changed: Top HTML comment block in 3d_mobile.html only.
 
-[EDIT 18]
+[EDIT 21]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:40 UTC
 - Edit Time: 2026-12-28 04:53 UTC
 - User Request: Embed AGENTS.md rules & repo-only workflow in 3d_mobile.html.
 - What Changed: Added PART 1 & PART 2 top HTML comment in 3d_mobile.html.
 
-[EDIT 19]
+[EDIT 22]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 14:26 UTC
 - Edit Time: 2026-12-28 04:40 UTC
@@ -396,7 +439,7 @@ Rules for ALL agents when editing this file:
   fallback; syncStoreObjectsTo3d bayKey; anisotropy=1 on live CanvasTextures;
   _mergeStaticMeshesByMaterial hidden-node & matKey guards; Neon v1+v2 opts.
 
-[EDIT 20]
+[EDIT 23]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:44 UTC
 - Edit Time: 2026-12-27 14:26 UTC
@@ -405,7 +448,7 @@ Rules for ALL agents when editing this file:
 - What Changed: animateCurtain sweep/billow, curtainState left/right toggles,
   triggerWeather windowState.isRightHalfOpen fix, outsideLightPass dimming.
 
-[EDIT 21]
+[EDIT 24]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:16 UTC
 - Edit Time: 2026-12-27 13:44 UTC
@@ -413,7 +456,7 @@ Rules for ALL agents when editing this file:
   vaporizing splash.
 - What Changed: getWetFromRain resets, catWaterG sprites, drawMonitorCartoonDroplets.
 
-[EDIT 22]
+[EDIT 25]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 12:49 UTC
 - Edit Time: 2026-12-27 13:16 UTC
@@ -32863,7 +32906,7 @@ const baySuccPetalGeo = (() => {
 })();
 
 // 1. Detailed Terracotta Potted Tropical Plant w/ Saucer, Pebbles & Sculpted Arched Leaves (left wing)
-const p1G = new THREE.Group(); p1G.position.set(-2.46, BAY_Y0, -4.52);
+const p1G = new THREE.Group(); p1G.position.set(-2.56, BAY_Y0, -4.54);
 const p1Saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.092, 0.016, 18), potTerracottaDarkMat);
 p1Saucer.position.y = 0.008; p1G.add(p1Saucer);
 const p1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.078, 0.154, 18), potTerracottaMat);
@@ -32915,7 +32958,7 @@ const v1Pts = [
   new THREE.Vector2(0.032, 0.244), new THREE.Vector2(0.029, 0.252), new THREE.Vector2(0.038, 0.274),
   new THREE.Vector2(0.031, 0.274), new THREE.Vector2(0.023, 0.236)
 ];
-const v1G = new THREE.Group(); v1G.position.set(-2.12, BAY_Y0, -4.64);
+const v1G = new THREE.Group(); v1G.position.set(-1.66, BAY_Y0, -4.62);
 v1G.add(new THREE.Mesh(new THREE.LatheGeometry(v1Pts, 20), potCreamMat));
 const v1Band = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.004, 8, 18), potCreamTrimMat);
 v1Band.rotation.x = Math.PI * 0.5; v1Band.position.y = 0.236; v1G.add(v1Band);
@@ -32979,7 +33022,7 @@ s1Soil.rotation.x = -Math.PI / 2; s1Soil.position.y = 0.091; s1G.add(s1Soil);
 bayDecorG.add(s1G);
 
 // 4. Mini Stoneware Trailing Pothos Planter with Multi-Leaf Cascading Vines (inner-left)
-const p2G = new THREE.Group(); p2G.position.set(-2.18, BAY_Y0, -4.24);
+const p2G = new THREE.Group(); p2G.position.set(-2.44, BAY_Y0, -4.16);
 const p2Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.106, 16), potStoneMat);
 p2Pot.position.y = 0.053; p2G.add(p2Pot);
 const p2Band = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.064, 0.022, 16), potCreamMat);
@@ -33136,6 +33179,495 @@ teruTeruG.rotation.y = 0.26;
   teruTeruG.add(skirt);
 }
 scene.add(teruTeruG);
+
+// Mini Aquarium on the left bay window sill (static tank/decor frozen; 2 roaming fish + cartoony rising bubbles animated)
+const miniAquariumG = new THREE.Group();
+miniAquariumG.position.set(-2.08, BAY_Y0, -4.52);
+miniAquariumG.rotation.y = 0.06;
+const miniAquariumStaticG = new THREE.Group();
+miniAquariumG.add(miniAquariumStaticG);
+const miniAquariumState = { fish: [], bubbles: [], chestBubbles: [], chestLidPivot: null, chestTimer: 0, chestBubbleIdx: 0, chestPopped: false, waterSurf: null, playCooldown: 4.5 };
+{
+  const AQ_W = 0.56, AQ_H = 0.34, AQ_D = 0.28;
+  const WATER_Y0 = 0.044, WATER_Y1 = 0.292;
+
+  const aqFrameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.35 });
+  const aqSiliconeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.15, transparent: true, opacity: 0.55 });
+  const aqGlassMat = new THREE.MeshStandardMaterial({
+    color: '#dff6ff', roughness: 0.08, metalness: 0.12,
+    transparent: true, opacity: 0.19, depthWrite: false, side: THREE.DoubleSide
+  });
+  const aqWaterVolMat = new THREE.MeshBasicMaterial({
+    color: '#38bdf8', transparent: true, opacity: 0.14, depthWrite: false, side: THREE.BackSide
+  });
+  const aqMeniscusMat = new THREE.MeshBasicMaterial({
+    color: '#7dd3fc', transparent: true, opacity: 0.85
+  });
+  const aqLedBarMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35, metalness: 0.5 });
+  const aqLedGlowMat = new THREE.MeshStandardMaterial({
+    color: '#e0f7ff', emissive: '#7dd3fc', emissiveIntensity: 1.7, roughness: 0.2
+  });
+  const aqSandMat = new THREE.MeshStandardMaterial({ color: '#d8be92', roughness: 0.94, metalness: 0.0 });
+  const aqRockMatA = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.92, metalness: 0.02 });
+  const aqRockMatB = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.94, metalness: 0.02 });
+  const aqPlantMatA = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.66, metalness: 0.0, side: THREE.DoubleSide });
+  const aqPlantMatB = new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide });
+  const aqCoralMat = new THREE.MeshStandardMaterial({ color: '#fb7185', roughness: 0.72, metalness: 0.0 });
+  const aqChestWoodMat = new THREE.MeshStandardMaterial({ color: '#7c4a24', roughness: 0.82, metalness: 0.04 });
+  const aqGoldMat = new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.65 });
+  const aqAirStoneMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.9, metalness: 0.05 });
+
+  // Cel-shaded cartoon water surface texture matching rain puddle / cat water bowl palette
+  const makeAquariumCartoonWaterTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0c4a6e';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(6, 6, 244, 116);
+    // Layered cel-shaded comic bands
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(14, 14, 228, 100, 18); else ctx.rect(14, 14, 228, 100);
+    ctx.fill();
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.ellipse(98, 56, 66, 30, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(186, 74, 46, 22, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp cartoon white ripple arcs
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.92)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(92, 62, 34, Math.PI * 1.12, Math.PI * 1.62); ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(182, 70, 26, Math.PI * 0.12, Math.PI * 0.56); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(28, 34); ctx.quadraticCurveTo(54, 24, 78, 32); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(136, 98); ctx.quadraticCurveTo(164, 106, 196, 96); ctx.stroke();
+    // Surface foam dots
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    [[44, 78, 5], [56, 68, 3.5], [140, 42, 4.5], [216, 48, 4], [204, 62, 3]].forEach(([bx, by, br]) => {
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 1;
+    return tex;
+  };
+
+  // Cel-shaded cartoon bubble sprite texture (#0284c7 outline, #38bdf8/#7dd3fc watery fill, white crescent highlight)
+  const makeCartoonBubbleTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 64, 64);
+    const grad = ctx.createRadialGradient(24, 22, 4, 32, 32, 26);
+    grad.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
+    grad.addColorStop(0.55, 'rgba(125, 211, 252, 0.72)');
+    grad.addColorStop(1, 'rgba(2, 132, 199, 0.85)');
+    ctx.beginPath();
+    ctx.arc(32, 32, 25, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0284c7';
+    ctx.stroke();
+    // Glossy cartoon crescent highlight
+    ctx.beginPath();
+    ctx.arc(32, 32, 17, Math.PI * 1.12, Math.PI * 1.56);
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.stroke();
+    // Tiny opposite specular dot
+    ctx.beginPath();
+    ctx.arc(43, 43, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 1;
+    return tex;
+  };
+
+  // Base pad & bottom rim
+  addBox(AQ_W + 0.02, 0.012, AQ_D + 0.02, aqFrameMat, 0, 0.006, 0, miniAquariumStaticG, false, true);
+  addBox(AQ_W + 0.008, 0.014, 0.010, aqFrameMat, 0, 0.016,  AQ_D * 0.5, miniAquariumStaticG, false, false);
+  addBox(AQ_W + 0.008, 0.014, 0.010, aqFrameMat, 0, 0.016, -AQ_D * 0.5, miniAquariumStaticG, false, false);
+  addBox(0.010, 0.014, AQ_D, aqFrameMat, -AQ_W * 0.5, 0.016, 0, miniAquariumStaticG, false, false);
+  addBox(0.010, 0.014, AQ_D, aqFrameMat,  AQ_W * 0.5, 0.016, 0, miniAquariumStaticG, false, false);
+
+  // Subtle top rim strips & vertical corner silicone beads
+  addBox(AQ_W + 0.006, 0.008, 0.008, aqFrameMat, 0, AQ_H,  AQ_D * 0.5, miniAquariumStaticG, false, false);
+  addBox(AQ_W + 0.006, 0.008, 0.008, aqFrameMat, 0, AQ_H, -AQ_D * 0.5, miniAquariumStaticG, false, false);
+  addBox(0.008, 0.008, AQ_D, aqFrameMat, -AQ_W * 0.5, AQ_H, 0, miniAquariumStaticG, false, false);
+  addBox(0.008, 0.008, AQ_D, aqFrameMat,  AQ_W * 0.5, AQ_H, 0, miniAquariumStaticG, false, false);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    addBox(0.007, AQ_H - 0.016, 0.007, aqSiliconeMat, sx * AQ_W * 0.5, AQ_H * 0.5 + 0.004, sz * AQ_D * 0.5, miniAquariumStaticG, false, false);
+  });
+
+  // Clip-on overhead mini LED aquarium light bar
+  addBox(0.036, 0.028, 0.022, aqLedBarMat, 0, AQ_H + 0.004, -AQ_D * 0.5 - 0.004, miniAquariumStaticG, false, false);
+  addBox(0.014, 0.068, 0.014, aqLedBarMat, 0, AQ_H + 0.044, -AQ_D * 0.5 + 0.002, miniAquariumStaticG, false, false);
+  addBox(0.014, 0.012, 0.125, aqLedBarMat, 0, AQ_H + 0.078, -AQ_D * 0.5 + 0.062, miniAquariumStaticG, false, false);
+  addBox(0.32, 0.012, 0.034, aqLedBarMat, 0, AQ_H + 0.078, -0.01, miniAquariumStaticG, false, false);
+  addBox(0.28, 0.005, 0.020, aqLedGlowMat, 0, AQ_H + 0.071, -0.01, miniAquariumStaticG, false, false);
+
+  // Sand/gravel bed + colorful mini pebbles
+  addBox(AQ_W - 0.016, 0.030, AQ_D - 0.016, aqSandMat, 0, 0.027, 0, miniAquariumStaticG, false, true);
+  const pebGeo = new THREE.DodecahedronGeometry(0.011, 0);
+  const pebMats = [
+    aqRockMatA,
+    new THREE.MeshStandardMaterial({ color: '#93c5fd', roughness: 0.78 }),
+    new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ color: '#e2a374', roughness: 0.86 })
+  ];
+  const pebCoords = [
+    [-0.21, -0.07, 1.0], [-0.15, 0.06, 0.85], [-0.08, -0.09, 1.15], [-0.03, 0.05, 0.9],
+    [0.05, -0.06, 1.05], [0.11, 0.08, 0.8], [0.19, -0.04, 1.1], [0.22, 0.06, 0.9],
+    [-0.19, 0.03, 0.75], [0.02, -0.02, 0.85], [0.14, -0.08, 0.95], [-0.11, 0.09, 0.8]
+  ];
+  pebCoords.forEach(([px, pz, sc], idx) => {
+    const pm = new THREE.Mesh(pebGeo, pebMats[idx % pebMats.length]);
+    pm.position.set(px, 0.044, pz);
+    pm.scale.set(sc * 1.15, sc * 0.55, sc);
+    pm.rotation.set(idx * 0.7, idx * 1.1, 0);
+    pm.castShadow = false;
+    miniAquariumStaticG.add(pm);
+  });
+
+  // Mini Rock Arch / Cave (left-center)
+  const rockGeo = new THREE.DodecahedronGeometry(0.042, 0);
+  const rLeft = new THREE.Mesh(rockGeo, aqRockMatA);
+  rLeft.position.set(-0.145, 0.072, -0.025); rLeft.scale.set(0.95, 1.25, 0.9);
+  const rRight = new THREE.Mesh(rockGeo, aqRockMatB);
+  rRight.position.set(-0.045, 0.068, -0.015); rRight.scale.set(0.9, 1.15, 0.85);
+  const rTop = new THREE.Mesh(rockGeo, aqRockMatA);
+  rTop.position.set(-0.095, 0.122, -0.022); rTop.scale.set(1.55, 0.55, 0.85); rTop.rotation.z = -0.10;
+  [rLeft, rRight, rTop].forEach(r => { r.castShadow = false; miniAquariumStaticG.add(r); });
+
+  // Sculpted Mini Sunken Treasure Chest with arched barrel lid (opens every 2s to release an angled bubble)
+  const chestG = new THREE.Group();
+  chestG.position.set(0.145, 0.042, 0.025);
+  chestG.rotation.y = -0.45;
+  const aqChestDarkWoodMat = new THREE.MeshStandardMaterial({ color: '#522c14', roughness: 0.88, metalness: 0.04 });
+  const aqRubyMat = new THREE.MeshStandardMaterial({ color: '#f43f5e', emissive: '#e11d48', emissiveIntensity: 0.45, roughness: 0.25 });
+  const aqEmeraldMat = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#059669', emissiveIntensity: 0.4, roughness: 0.25 });
+
+  // Slightly tapered wooden chest walls (hollow-looking interior rim + bottom + corner straps)
+  addBox(0.070, 0.008, 0.046, aqChestDarkWoodMat, 0, 0.004, 0, chestG, false, false);
+  // Front, back, left, right wooden walls
+  addBox(0.068, 0.030, 0.006, aqChestWoodMat, 0, 0.019,  0.020, chestG, false, false);
+  addBox(0.068, 0.030, 0.006, aqChestWoodMat, 0, 0.019, -0.020, chestG, false, false);
+  addBox(0.006, 0.030, 0.044, aqChestWoodMat, -0.032, 0.019, 0, chestG, false, false);
+  addBox(0.006, 0.030, 0.044, aqChestWoodMat,  0.032, 0.019, 0, chestG, false, false);
+  // Dark interior floor & recessed coin bed
+  addBox(0.058, 0.016, 0.034, aqChestDarkWoodMat, 0, 0.014, 0, chestG, false, false);
+  // Horizontal brass trim bands + 4 vertical corner metal braces
+  addBox(0.072, 0.005, 0.048, aqGoldMat, 0, 0.008, 0, chestG, false, false);
+  addBox(0.072, 0.005, 0.048, aqGoldMat, 0, 0.032, 0, chestG, false, false);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    addBox(0.008, 0.034, 0.008, aqGoldMat, sx * 0.033, 0.018, sz * 0.021, chestG, false, false);
+  });
+  // Front ornate lock plate & dark keyhole
+  addBox(0.014, 0.014, 0.004, aqGoldMat, 0, 0.025, 0.024, chestG, false, false);
+  addBox(0.004, 0.006, 0.002, aqChestDarkWoodMat, 0, 0.024, 0.0262, chestG, false, false);
+
+  // Gleaming treasure mound inside (gold coins + tiny ruby & emerald gems)
+  const coinMound = new THREE.Mesh(new THREE.SphereGeometry(0.020, 10, 7), aqGoldMat);
+  coinMound.position.set(0, 0.025, 0.001);
+  coinMound.scale.set(1.38, 0.58, 0.78);
+  chestG.add(coinMound);
+  const gemRuby = new THREE.Mesh(new THREE.OctahedronGeometry(0.0055, 0), aqRubyMat);
+  gemRuby.position.set(-0.011, 0.033, 0.004);
+  chestG.add(gemRuby);
+  const gemEmerald = new THREE.Mesh(new THREE.OctahedronGeometry(0.0050, 0), aqEmeraldMat);
+  gemEmerald.position.set(0.012, 0.032, 0.003);
+  chestG.add(gemEmerald);
+
+  // Hinged arched barrel lid pivoting cleanly at back-top rim (z = -0.022, y = 0.034)
+  const chestLidPivot = new THREE.Group();
+  chestLidPivot.position.set(0, 0.034, -0.022);
+  // Curved wooden half-cylinder barrel dome (radius 0.0225, length 0.068 along X)
+  const lidDomeGeo = new THREE.CylinderGeometry(0.0225, 0.0225, 0.068, 12, 1, false, 0, Math.PI);
+  const lidDome = new THREE.Mesh(lidDomeGeo, aqChestWoodMat);
+  lidDome.rotation.z = Math.PI / 2;
+  lidDome.position.set(0, 0, 0.022);
+  chestLidPivot.add(lidDome);
+  // Curved wooden end-caps (half-circles closing left & right ends of dome)
+  const lidCapGeo = new THREE.CircleGeometry(0.0225, 12, 0, Math.PI);
+  [-0.034, 0.034].forEach(ex => {
+    const cap = new THREE.Mesh(lidCapGeo, aqChestDarkWoodMat);
+    cap.rotation.y = ex > 0 ? Math.PI / 2 : -Math.PI / 2;
+    cap.position.set(ex, 0, 0.022);
+    chestLidPivot.add(cap);
+  });
+  // 3 Curved brass arch straps wrapping over the barrel lid
+  const lidBandGeo = new THREE.CylinderGeometry(0.0238, 0.0238, 0.006, 12, 1, true, 0, Math.PI);
+  [-0.031, 0, 0.031].forEach(bx => {
+    const band = new THREE.Mesh(lidBandGeo, aqGoldMat);
+    band.rotation.z = Math.PI / 2;
+    band.position.set(bx, 0, 0.022);
+    chestLidPivot.add(band);
+  });
+  // Front brass rim & latch hasp on the lid
+  addBox(0.071, 0.005, 0.005, aqGoldMat, 0, 0.002, 0.044, chestLidPivot, false, false);
+  addBox(0.011, 0.011, 0.004, aqGoldMat, 0, -0.003, 0.046, chestLidPivot, false, false);
+  chestG.add(chestLidPivot);
+  miniAquariumState.chestLidPivot = chestLidPivot;
+  miniAquariumG.add(chestG);
+
+  // Lush Mini Aquatic Plants / Seaweed Clusters
+  const bladeGeo = new THREE.PlaneGeometry(0.018, 0.14, 1, 4);
+  {
+    const bp = bladeGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const y = bp.getY(i) + 0.07; // 0..0.14
+      const t = y / 0.14;
+      bp.setY(i, y);
+      bp.setX(i, bp.getX(i) * (1.0 - t * 0.65));
+      bp.setZ(i, Math.sin(t * Math.PI * 1.4) * 0.014);
+    }
+    bladeGeo.computeVertexNormals();
+  }
+  const addPlantCluster = (cx, cz, count, scaleH) => {
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + cx * 5;
+      const b = new THREE.Mesh(bladeGeo, i % 2 === 0 ? aqPlantMatA : aqPlantMatB);
+      b.position.set(cx + Math.cos(ang) * 0.012, 0.042, cz + Math.sin(ang) * 0.012);
+      b.rotation.set(0.10, ang, (i % 2 ? 0.12 : -0.12));
+      b.scale.set(0.9 + (i % 3) * 0.15, scaleH * (0.8 + (i % 3) * 0.14), 1);
+      b.castShadow = false;
+      miniAquariumStaticG.add(b);
+    }
+  };
+  addPlantCluster(-0.215, -0.085, 6, 1.18);
+  addPlantCluster(0.045, -0.095, 5, 1.05);
+  addPlantCluster(0.215, -0.080, 6, 1.24);
+
+  // Mini Pink Coral / Anemone Tuft (front-left)
+  const coralGeo = new THREE.CylinderGeometry(0.005, 0.009, 0.055, 6);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const cm = new THREE.Mesh(coralGeo, aqCoralMat);
+    cm.position.set(-0.205 + Math.cos(a) * 0.014, 0.062, 0.065 + Math.sin(a) * 0.014);
+    cm.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+    cm.scale.y = 0.8 + (i % 3) * 0.25;
+    miniAquariumStaticG.add(cm);
+  }
+
+  // Mini Airstone Bubbler + Clear Airline Tube (back-left)
+  const airStone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.022, 10), aqAirStoneMat);
+  airStone.position.set(-0.195, 0.052, -0.065);
+  miniAquariumStaticG.add(airStone);
+  const airTube = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, AQ_H - 0.04, 6), aqSiliconeMat);
+  airTube.position.set(-0.255, AQ_H * 0.5 + 0.01, -0.115);
+  miniAquariumStaticG.add(airTube);
+
+  // Subtle Cartoony Water Volume Tint + Crisp Meniscus Rim
+  const waterVol = new THREE.Mesh(
+    new THREE.BoxGeometry(AQ_W - 0.014, WATER_Y1 - WATER_Y0, AQ_D - 0.014),
+    aqWaterVolMat
+  );
+  waterVol.position.set(0, (WATER_Y0 + WATER_Y1) * 0.5, 0);
+  miniAquariumStaticG.add(waterVol);
+
+  // Meniscus rim line around top of water
+  addBox(AQ_W - 0.014, 0.005, 0.004, aqMeniscusMat, 0, WATER_Y1,  AQ_D * 0.5 - 0.006, miniAquariumStaticG, false, false);
+  addBox(AQ_W - 0.014, 0.005, 0.004, aqMeniscusMat, 0, WATER_Y1, -AQ_D * 0.5 + 0.006, miniAquariumStaticG, false, false);
+  addBox(0.004, 0.005, AQ_D - 0.014, aqMeniscusMat, -AQ_W * 0.5 + 0.006, WATER_Y1, 0, miniAquariumStaticG, false, false);
+  addBox(0.004, 0.005, AQ_D - 0.014, aqMeniscusMat,  AQ_W * 0.5 - 0.006, WATER_Y1, 0, miniAquariumStaticG, false, false);
+
+  // Animated Cartoony Cel-Shaded Top Water Surface
+  const aqWaterSurfMat = new THREE.MeshBasicMaterial({
+    map: makeAquariumCartoonWaterTex(), transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false
+  });
+  const aqWaterSurf = new THREE.Mesh(new THREE.PlaneGeometry(AQ_W - 0.014, AQ_D - 0.014), aqWaterSurfMat);
+  aqWaterSurf.rotation.x = -Math.PI / 2;
+  aqWaterSurf.position.y = WATER_Y1;
+  aqWaterSurf.renderOrder = 2;
+  miniAquariumG.add(aqWaterSurf);
+  miniAquariumState.waterSurf = aqWaterSurf;
+
+  // 4 Translucent Glass Panels (front, back, left, right)
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(AQ_W, AQ_H - 0.016), aqGlassMat);
+  frontGlass.position.set(0, AQ_H * 0.5 + 0.004, AQ_D * 0.5);
+  frontGlass.renderOrder = 4;
+  const backGlass = new THREE.Mesh(new THREE.PlaneGeometry(AQ_W, AQ_H - 0.016), aqGlassMat);
+  backGlass.position.set(0, AQ_H * 0.5 + 0.004, -AQ_D * 0.5);
+  backGlass.renderOrder = 4;
+  const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(AQ_D, AQ_H - 0.016), aqGlassMat);
+  leftGlass.rotation.y = Math.PI / 2;
+  leftGlass.position.set(-AQ_W * 0.5, AQ_H * 0.5 + 0.004, 0);
+  leftGlass.renderOrder = 4;
+  const rightGlass = new THREE.Mesh(new THREE.PlaneGeometry(AQ_D, AQ_H - 0.016), aqGlassMat);
+  rightGlass.rotation.y = Math.PI / 2;
+  rightGlass.position.set(AQ_W * 0.5, AQ_H * 0.5 + 0.004, 0);
+  rightGlass.renderOrder = 4;
+  miniAquariumStaticG.add(frontGlass, backGlass, leftGlass, rightGlass);
+
+  // Helper to build a cute stylized animated fish (faces +Z locally)
+  const fishBodyGeo = new THREE.SphereGeometry(0.022, 12, 10);
+  const fishEyeWhiteGeo = new THREE.SphereGeometry(0.0052, 8, 6);
+  const fishPupilGeo = new THREE.SphereGeometry(0.0030, 6, 6);
+  const fishTailGeo = new THREE.ConeGeometry(0.016, 0.026, 4);
+  const fishFinGeo = new THREE.ConeGeometry(0.009, 0.018, 4);
+  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const eyePupilMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+
+  const makeFish = (bodyColor, emissiveColor, accentColor, tailColor, scale, luckyFin) => {
+    const fg = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: bodyColor, emissive: emissiveColor, emissiveIntensity: 0.28, roughness: 0.36, metalness: 0.05
+    });
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: accentColor, emissive: accentColor, emissiveIntensity: 0.14, roughness: 0.4
+    });
+    const tailMat = new THREE.MeshStandardMaterial({
+      color: tailColor, emissive: tailColor, emissiveIntensity: 0.22, roughness: 0.38, side: THREE.DoubleSide
+    });
+
+    const body = new THREE.Mesh(fishBodyGeo, bodyMat);
+    body.scale.set(0.62, 0.92, 1.48);
+    fg.add(body);
+
+    // Decorative vertical stripe band
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.009, 10), accentMat);
+    stripe.rotation.x = Math.PI / 2;
+    stripe.scale.set(1.0, 1.0, 1.42);
+    stripe.position.z = 0.002;
+    fg.add(stripe);
+
+    // Dorsal fin
+    const dorsal = new THREE.Mesh(fishFinGeo, tailMat);
+    dorsal.position.set(0, 0.021, -0.004);
+    dorsal.rotation.x = -0.55;
+    dorsal.scale.set(0.35, 1.0, 1.2);
+    fg.add(dorsal);
+
+    // Pectoral side fins (Nemo gets his signature slightly smaller right "lucky fin")
+    [-1, 1].forEach(side => {
+      const pFin = new THREE.Mesh(fishFinGeo, tailMat);
+      const finScale = (luckyFin && side === 1) ? 0.56 : 1.0;
+      pFin.position.set(side * 0.014, -0.004, 0.006);
+      pFin.rotation.set(0.4, side * 0.55, side * 1.1);
+      pFin.scale.set(0.32 * finScale, 0.85 * finScale, 0.9 * finScale);
+      fg.add(pFin);
+
+      const ew = new THREE.Mesh(fishEyeWhiteGeo, eyeWhiteMat);
+      ew.position.set(side * 0.010, 0.005, 0.020);
+      fg.add(ew);
+      const ep = new THREE.Mesh(fishPupilGeo, eyePupilMat);
+      ep.position.set(side * 0.0125, 0.0055, 0.0235);
+      fg.add(ep);
+    });
+
+    // Hinged tail fin pivot
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0, -0.028);
+    const tail = new THREE.Mesh(fishTailGeo, tailMat);
+    tail.rotation.x = Math.PI / 2;
+    tail.scale.set(0.28, 1.0, 1.25);
+    tail.position.z = -0.012;
+    tailPivot.add(tail);
+    fg.add(tailPivot);
+
+    fg.scale.setScalar(scale);
+    miniAquariumG.add(fg);
+    return { group: fg, tailPivot };
+  };
+
+  const initFishAgent = (built, name, sx, sy, sz, baseSpd, wagBase, hideBias, playBias) => {
+    built.group.position.set(sx, sy, sz);
+    return {
+      name, group: built.group, tailPivot: built.tailPivot,
+      x: sx, y: sy, z: sz,
+      vx: 0.04, vy: 0, vz: 0.02,
+      tx: sx + 0.06, ty: sy, tz: sz,
+      yaw: 0, pitch: 0,
+      state: 'ROAM', // 'ROAM' | 'PLAY' | 'HIDE'
+      stateTimer: 2.2 + Math.random() * 3.0,
+      pauseTimer: 0,
+      buddyIdx: -1,
+      isLeader: false,
+      baseSpd, wagBase,
+      wagPhase: Math.random() * 6.28,
+      swayPhase: Math.random() * 6.28,
+      hideBias, playBias,
+      hideX: -0.095, hideY: 0.084, hideZ: -0.022
+    };
+  };
+
+  // Fish 1: Marlin (Orange & White Clownfish dad - calm graceful cruise)
+  const f1 = makeFish('#fb923c', '#f97316', '#f8fafc', '#fdba74', 1.06, false);
+  miniAquariumState.fish.push(initFishAgent(f1, 'marlin', -0.08, 0.19, 0.02, 0.060, 5.8, 0.24, 0.30));
+
+  // Fish 2: Dory (Blue & Yellow Regal Tang - curious smooth glider)
+  const f2 = makeFish('#0ea5e9', '#0284c7', '#facc15', '#fde047', 0.98, false);
+  miniAquariumState.fish.push(initFishAgent(f2, 'dory', 0.11, 0.17, -0.02, 0.070, 6.6, 0.16, 0.38));
+
+  // Fish 3: Nemo (Smaller Orange & White Clownfish with lucky fin)
+  const f3 = makeFish('#fb923c', '#ea580c', '#ffffff', '#fdba74', 0.72, true);
+  miniAquariumState.fish.push(initFishAgent(f3, 'nemo', -0.02, 0.14, 0.04, 0.066, 7.6, 0.34, 0.42));
+
+  // 12 Continuous Rising Cartoony Airstone Bubbles (back-left)
+  const bubbleMat = new THREE.SpriteMaterial({
+    map: makeCartoonBubbleTex(), transparent: true, opacity: 0.92, depthWrite: false
+  });
+  for (let bi = 0; bi < 12; bi++) {
+    const sp = new THREE.Sprite(bubbleMat);
+    const sz = 0.011 + (bi % 4) * 0.0038;
+    sp.scale.set(sz, sz, 1);
+    sp.renderOrder = 3;
+    miniAquariumG.add(sp);
+    miniAquariumState.bubbles.push({
+      sprite: sp,
+      baseX: -0.195 + ((bi % 5) - 2) * 0.009,
+      baseZ: -0.065 + ((bi % 3) - 1) * 0.008,
+      y: WATER_Y0 + 0.012 + ((bi / 12) * (WATER_Y1 - WATER_Y0 - 0.018)),
+      minY: WATER_Y0 + 0.012,
+      maxY: WATER_Y1 - 0.006,
+      speed: 0.066 + (bi % 4) * 0.012,
+      size: sz,
+      phase: bi * 1.37,
+      wobbleAmp: 0.007 + (bi % 3) * 0.003,
+      wobbleFreq: 3.2 + (bi % 4) * 0.65
+    });
+  }
+
+  // 6 Pooled Plump Cartoony Bubbles released once every 2s out the front-open chest mouth at an angle
+  for (let ci = 0; ci < 6; ci++) {
+    const sp = new THREE.Sprite(bubbleMat);
+    sp.visible = false;
+    sp.renderOrder = 3;
+    miniAquariumG.add(sp);
+    miniAquariumState.chestBubbles.push({
+      sprite: sp,
+      active: false,
+      x: 0.132, y: 0.082, z: 0.052,
+      vx: 0, vz: 0,
+      age: 0,
+      minY: 0.080,
+      maxY: WATER_Y1 - 0.006,
+      speed: 0.064,
+      size: 0.021,
+      phase: ci * 1.9,
+      wobbleAmp: 0.009,
+      wobbleFreq: 3.4
+    });
+  }
+}
+scene.add(miniAquariumG);
 
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.91); scene.add(rod);
 // Wall-mount curtain rod brackets reaching back to the wall (-4.00)
@@ -43944,7 +44476,7 @@ function updatePeripheralVisuals(time) {
 
 // Freeze completely static environment & furniture matrices once
 [
-  bayDecorG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
+  bayDecorG, miniAquariumStaticG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
   tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG
 ].forEach(freezeStatic);
@@ -44417,6 +44949,233 @@ function animate() {
     const breeze = (game.winOpen ? 0.065 : 0.014) + ((game.weather && game.weather.windAmt) ? game.weather.windAmt * 0.14 : 0);
     teruTeruG.rotation.z = Math.sin(t * 1.9) * breeze;
     teruTeruG.rotation.x = Math.cos(t * 1.45 + 0.6) * breeze * 0.65;
+  }
+  if (typeof miniAquariumState !== 'undefined' && miniAquariumState) {
+    if (miniAquariumState.waterSurf) {
+      miniAquariumState.waterSurf.position.y = 0.292 + Math.sin(t * 2.4) * 0.0018;
+    }
+
+    // Treasure chest lid opens once every 2.0s; bubble launches forward-up at an angle completely clear of the lid
+    miniAquariumState.chestTimer += dt;
+    if (miniAquariumState.chestTimer >= 2.0) {
+      miniAquariumState.chestTimer -= 2.0;
+      miniAquariumState.chestPopped = false;
+    }
+    const cPhase = miniAquariumState.chestTimer;
+    if (miniAquariumState.chestLidPivot) {
+      let lidAng = 0;
+      if (cPhase < 0.38) {
+        const u = cPhase / 0.38;
+        lidAng = -1.06 * (1 - (1 - u) * (1 - u));
+      } else if (cPhase < 0.78) {
+        lidAng = -1.06 + Math.sin((cPhase - 0.38) * 14) * 0.035;
+      } else if (cPhase < 1.24) {
+        const u = (cPhase - 0.78) / 0.46;
+        lidAng = -1.06 * (1 - u * u);
+      }
+      miniAquariumState.chestLidPivot.rotation.x = lidAng;
+    }
+    if (!miniAquariumState.chestPopped && cPhase >= 0.32) {
+      miniAquariumState.chestPopped = true;
+      const cPool = miniAquariumState.chestBubbles;
+      const cb = cPool[miniAquariumState.chestBubbleIdx % cPool.length];
+      miniAquariumState.chestBubbleIdx++;
+      cb.active = true;
+      cb.age = 0;
+      // Chest center (0.145, 0.042, 0.025), rotY = -0.45 => local +Z forward is (-0.435, 0, +0.900)
+      const jitter = (Math.random() - 0.5) * 0.010;
+      cb.x = 0.145 + (-0.435) * 0.028 + 0.900 * jitter;
+      cb.y = 0.080;
+      cb.z = 0.025 + (0.900) * 0.028 + 0.435 * jitter;
+      // Angled outward velocity clearing the hinged lid before rising naturally
+      const outSpd = 0.088 + Math.random() * 0.020;
+      cb.vx = -0.435 * outSpd;
+      cb.vz =  0.900 * outSpd;
+      cb.speed = 0.056 + Math.random() * 0.014;
+      cb.size = 0.019 + Math.random() * 0.005;
+      cb.phase = Math.random() * 6.28;
+      cb.sprite.visible = true;
+    }
+    const cBubs = miniAquariumState.chestBubbles;
+    for (let ci = 0; ci < cBubs.length; ci++) {
+      const cb = cBubs[ci];
+      if (!cb.active) continue;
+      cb.age += dt;
+      // Exponential drag on outward launch so bubble arcs cleanly clear of lid then floats straight up
+      const drag = Math.exp(-dt * 4.2);
+      cb.vx *= drag;
+      cb.vz *= drag;
+      cb.x = Math.max(-0.23, Math.min(0.23, cb.x + cb.vx * dt));
+      cb.z = Math.max(-0.105, Math.min(0.108, cb.z + cb.vz * dt));
+      cb.y += cb.speed * dt;
+      if (cb.y >= cb.maxY) {
+        cb.active = false;
+        cb.sprite.visible = false;
+        continue;
+      }
+      const prog = (cb.y - cb.minY) / (cb.maxY - cb.minY);
+      const wobX = Math.sin(t * cb.wobbleFreq + cb.phase) * cb.wobbleAmp * prog;
+      const wobZ = Math.cos(t * (cb.wobbleFreq * 0.8) + cb.phase) * cb.wobbleAmp * 0.6 * prog;
+      cb.sprite.position.set(cb.x + wobX, cb.y, cb.z + wobZ);
+      const sc = cb.size * (0.76 + prog * 0.46);
+      cb.sprite.scale.set(sc, sc, 1);
+    }
+
+    // Non-repetitive 3-fish roaming AI (Marlin, Dory, Nemo: ROAM / PLAY together / HIDE in rock arch)
+    const aqFish = miniAquariumState.fish;
+    miniAquariumState.playCooldown = Math.max(0, miniAquariumState.playCooldown - dt);
+    const aqDt = Math.min(dt, 0.06);
+    for (let fi = 0; fi < aqFish.length; fi++) {
+      const f = aqFish[fi];
+      f.stateTimer -= aqDt;
+      if (f.pauseTimer > 0) f.pauseTimer -= aqDt;
+
+      if (f.state === 'PLAY') {
+        const buddy = (f.buddyIdx >= 0 && f.buddyIdx < aqFish.length) ? aqFish[f.buddyIdx] : null;
+        if (!buddy || f.stateTimer <= 0) {
+          f.state = 'ROAM';
+          f.buddyIdx = -1;
+          f.isLeader = false;
+          f.stateTimer = 3.0 + Math.random() * 4.0;
+          f.tx = (Math.random() * 2 - 1) * 0.19;
+          f.ty = 0.11 + Math.random() * 0.14;
+          f.tz = (Math.random() * 2 - 1) * 0.075;
+        } else if (f.isLeader) {
+          // Leader swoops playfully across tank
+          const dLead = Math.hypot(f.tx - f.x, f.ty - f.y, f.tz - f.z);
+          if (dLead < 0.045) {
+            f.tx = (f.x > 0 ? -1 : 1) * (0.10 + Math.random() * 0.10);
+            f.ty = 0.12 + Math.random() * 0.135;
+            f.tz = (Math.random() * 2 - 1) * 0.075;
+          }
+        } else {
+          // Follower playfully chases slightly behind/beside leader
+          const offA = t * 2.4 + fi;
+          f.tx = Math.max(-0.205, Math.min(0.205, buddy.x - Math.sin(buddy.yaw) * 0.055 + Math.cos(offA) * 0.025));
+          f.ty = Math.max(0.095, Math.min(0.258, buddy.y + Math.sin(offA * 1.3) * 0.024));
+          f.tz = Math.max(-0.085, Math.min(0.085, buddy.z - Math.cos(buddy.yaw) * 0.055 + Math.sin(offA) * 0.022));
+        }
+      } else if (f.state === 'HIDE') {
+        // Tuck inside/behind the mini rock arch and peek out gently
+        f.tx = f.hideX + Math.sin(t * 0.9 + fi) * 0.012;
+        f.ty = f.hideY + Math.cos(t * 1.1 + fi) * 0.008;
+        f.tz = f.hideZ + Math.sin(t * 0.7 + fi) * 0.008;
+        if (f.stateTimer <= 0) {
+          f.state = 'ROAM';
+          f.stateTimer = 3.5 + Math.random() * 4.5;
+          // Dart playfully out into open water
+          f.tx = 0.02 + Math.random() * 0.17;
+          f.ty = 0.15 + Math.random() * 0.10;
+          f.tz = (Math.random() * 2 - 1) * 0.075;
+        }
+      } else {
+        // ROAM: organic wandering with occasional hover, rock hiding, or buddy play
+        const dist = Math.hypot(f.tx - f.x, f.ty - f.y, f.tz - f.z);
+        if (dist < 0.032 || f.stateTimer <= 0) {
+          const r = Math.random();
+          if (r < f.hideBias && f.stateTimer <= 0.4) {
+            f.state = 'HIDE';
+            f.stateTimer = 4.2 + Math.random() * 4.5;
+            f.hideX = -0.095 + (Math.random() - 0.5) * 0.024;
+            f.hideY = 0.080 + Math.random() * 0.018;
+            f.hideZ = -0.026 + (Math.random() - 0.5) * 0.020;
+          } else if (r < f.hideBias + f.playBias && miniAquariumState.playCooldown <= 0) {
+            // Find another roaming fish to play/chase with
+            let partner = -1;
+            for (let pi = 0; pi < aqFish.length; pi++) {
+              if (pi !== fi && aqFish[pi].state === 'ROAM') { partner = pi; break; }
+            }
+            if (partner >= 0) {
+              const dur = 4.8 + Math.random() * 3.8;
+              f.state = 'PLAY'; f.buddyIdx = partner; f.isLeader = true; f.stateTimer = dur;
+              aqFish[partner].state = 'PLAY'; aqFish[partner].buddyIdx = fi; aqFish[partner].isLeader = false; aqFish[partner].stateTimer = dur;
+              miniAquariumState.playCooldown = 8.5 + Math.random() * 6.0;
+              f.tx = (f.x > 0 ? -1 : 1) * (0.12 + Math.random() * 0.08);
+              f.ty = 0.13 + Math.random() * 0.12;
+              f.tz = (Math.random() * 2 - 1) * 0.072;
+            } else {
+              f.tx = (Math.random() * 2 - 1) * 0.195;
+              f.ty = 0.105 + Math.random() * 0.148;
+              f.tz = (Math.random() * 2 - 1) * 0.078;
+              f.stateTimer = 2.4 + Math.random() * 3.6;
+            }
+          } else {
+            // Pick a fresh random waypoint (avoiding chest corner if low)
+            let nx = (Math.random() * 2 - 1) * 0.195;
+            let ny = 0.105 + Math.random() * 0.148;
+            let nz = (Math.random() * 2 - 1) * 0.078;
+            if (nx > 0.08 && ny < 0.13 && nz > -0.02) ny = 0.16 + Math.random() * 0.09;
+            f.tx = nx; f.ty = ny; f.tz = nz;
+            f.stateTimer = 4.2 + Math.random() * 5.2;
+            if (Math.random() < 0.36) f.pauseTimer = 0.85 + Math.random() * 1.35;
+          }
+        }
+      }
+
+      // Smooth, relaxed steering & gentle natural swimming sway
+      const dx = f.tx - f.x, dy = f.ty - f.y, dz = f.tz - f.z;
+      const dist = Math.hypot(dx, dy, dz) + 0.0001;
+      let desiredSpd = f.baseSpd;
+      if (f.state === 'PLAY') desiredSpd = f.baseSpd * 1.32;
+      else if (f.state === 'HIDE') desiredSpd = dist < 0.03 ? 0.009 : f.baseSpd * 0.78;
+      else if (f.pauseTimer > 0) desiredSpd = 0.009;
+      else if (dist < 0.065) desiredSpd = f.baseSpd * (0.28 + (dist / 0.065) * 0.72);
+
+      const sway = (f.state === 'HIDE' && dist < 0.03) ? 0.002 : 0.009;
+      const tvx = (dx / dist) * desiredSpd + Math.sin(t * 1.25 + f.swayPhase) * sway;
+      const tvy = (dy / dist) * desiredSpd + Math.cos(t * 1.05 + f.swayPhase) * (sway * 0.45);
+      const tvz = (dz / dist) * desiredSpd + Math.cos(t * 1.15 + f.swayPhase) * sway;
+
+      const steerLerp = Math.min(1, aqDt * (f.state === 'PLAY' ? 2.8 : 1.7));
+      f.vx += (tvx - f.vx) * steerLerp;
+      f.vy += (tvy - f.vy) * steerLerp;
+      f.vz += (tvz - f.vz) * steerLerp;
+
+      f.x = Math.max(-0.215, Math.min(0.215, f.x + f.vx * aqDt));
+      f.y = Math.max(0.072, Math.min(0.262, f.y + f.vy * aqDt));
+      f.z = Math.max(-0.092, Math.min(0.092, f.z + f.vz * aqDt));
+
+      f.group.position.set(f.x, f.y, f.z);
+
+      const horizSpd = Math.hypot(f.vx, f.vz);
+      if (f.state === 'HIDE' && dist < 0.028) {
+        // Gently peek toward the front glass while hiding under the rock arch
+        let peekYaw = 0.15 + Math.sin(t * 0.85 + fi) * 0.22;
+        let dYaw = peekYaw - f.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        f.yaw += dYaw * Math.min(1, aqDt * 1.8);
+        f.pitch += (0 - f.pitch) * Math.min(1, aqDt * 2.2);
+      } else if (horizSpd > 0.003) {
+        const targetYaw = Math.atan2(f.vx, f.vz);
+        let dYaw = targetYaw - f.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        f.yaw += dYaw * Math.min(1, aqDt * (f.state === 'PLAY' ? 4.2 : 2.8));
+        const targetPitch = Math.max(-0.30, Math.min(0.30, -Math.atan2(f.vy, horizSpd + 0.01)));
+        f.pitch += (targetPitch - f.pitch) * Math.min(1, aqDt * 3.0);
+      }
+      f.group.rotation.y = f.yaw;
+      f.group.rotation.x = f.pitch;
+
+      const spdTotal = Math.hypot(f.vx, f.vy, f.vz);
+      f.wagPhase += aqDt * (f.wagBase + spdTotal * 44.0);
+      f.tailPivot.rotation.y = Math.sin(f.wagPhase) * (0.20 + Math.min(0.30, spdTotal * 2.8));
+    }
+
+    // Continuous airstone bubble stream (back-left)
+    const aqBubs = miniAquariumState.bubbles;
+    for (let bi = 0; bi < aqBubs.length; bi++) {
+      const b = aqBubs[bi];
+      b.y += b.speed * dt;
+      if (b.y > b.maxY) b.y = b.minY;
+      const prog = (b.y - b.minY) / (b.maxY - b.minY);
+      const wobX = Math.sin(t * b.wobbleFreq + b.phase) * b.wobbleAmp * (0.4 + prog);
+      const wobZ = Math.cos(t * (b.wobbleFreq * 0.85) + b.phase) * b.wobbleAmp * 0.6;
+      b.sprite.position.set(b.baseX + wobX, b.y, b.baseZ + wobZ);
+      const sc = b.size * (0.72 + prog * 0.45);
+      b.sprite.scale.set(sc, sc, 1);
+    }
   }
   const targetBathDoorProg = bathDoor.open ? 1 : 0;
   if (Math.abs(targetBathDoorProg - bathDoor.prog) > 0.0005) {
