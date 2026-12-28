@@ -9647,6 +9647,22 @@ class SoundFX {
     this.playBeep(580, 'sine', 0.12, 0.14);
     setTimeout(() => this.playBeep(780, 'sine', 0.22, 0.16), 110);
   }
+  catLoudMeow() {
+    this.playBeep(640, 'triangle', 0.16, 0.26);
+    setTimeout(() => this.playBeep(910, 'sine', 0.26, 0.28), 115);
+    setTimeout(() => this.playBeep(700, 'triangle', 0.24, 0.24), 340);
+    setTimeout(() => this.playBeep(880, 'sine', 0.28, 0.26), 620);
+  }
+  kibblePour() {
+    [420, 510, 380, 560, 450, 490].forEach((freq, idx) => {
+      setTimeout(() => this.playBeep(freq, 'triangle', 0.045, 0.12), idx * 55);
+    });
+  }
+  waterTapFill() {
+    [320, 390, 460, 540, 620, 700].forEach((freq, idx) => {
+      setTimeout(() => this.playBeep(freq, 'sine', 0.09, 0.11), idx * 90);
+    });
+  }
   catPurr() {
     this.playBeep(62, 'triangle', 0.14, 0.08);
     setTimeout(() => this.playBeep(56, 'sine', 0.16, 0.06), 130);
@@ -20011,8 +20027,95 @@ class OrangeCat {
     });
   }
 
+  // Walk to the food & water bowls at the foot of the bed to eat/drink (or meow loudly if empty!)
+  goToEatBowls() {
+    const care = window.catCareState;
+    if (!care) return;
+    this.petDuration = 0;
+    this.petActiveTimer = 0;
+    this.petSanityAcc = 0;
+    this.petSoundTimer = 0;
+    if (typeof pcHeatState !== 'undefined' && pcHeatState) pcHeatState.catOnTop = false;
+
+    const lane = NAV.laneY;
+    const tol = Math.max(4, Math.round(8 * LAYOUT.s));
+    const upOnFurniture = this.y < lane - tol;
+    const deskEdgeX = POS.catStareDesk ? POS.catStareDesk.x : POS.desk.x + 55;
+    const winApproach = (typeof NAV !== 'undefined' && NAV.windowFront) ? NAV.windowFront : null;
+    const winRightX = POS.window ? POS.window.x + POS.window.w : deskEdgeX - 10;
+    const bedRightX = POS.bed ? POS.bed.x + POS.bed.w : NAV.bedSide.x - 10;
+    const onDeskZone = upOnFurniture && this.x >= (POS.desk ? POS.desk.x - tol : deskEdgeX - tol);
+    const onWindowZone = upOnFurniture && !onDeskZone && this.x > bedRightX && this.x <= winRightX + tol &&
+      (this.spotIndex === 2 || (POS.window && this.y <= POS.window.y + POS.window.h + tol));
+    const onBedZone = upOnFurniture && !onDeskZone && !onWindowZone && this.x <= bedRightX + tol;
+
+    const waypoints = [];
+    if (onWindowZone) {
+      const floorWinX = winApproach ? winApproach.x : (POS.catWindow ? POS.catWindow.x : POS.window.x + POS.window.w - 32);
+      const floorWinY = winApproach ? winApproach.y : lane;
+      waypoints.push({ x: floorWinX, y: floorWinY, isJump: true, speed: 195 });
+      if (winApproach) this.pushWalk(waypoints, floorWinX, lane, 130);
+    } else if (onBedZone) {
+      waypoints.push({ x: NAV.bedSide.x, y: NAV.bedSide.y, isJump: true, speed: 190 });
+    } else if (onDeskZone) {
+      waypoints.push({ x: deskEdgeX, y: lane, isJump: true, speed: 195 });
+    } else if (this.y > lane + tol) {
+      this.pushWalk(waypoints, NAV.bedClear.x, NAV.bedClear.y, 130);
+    }
+
+    const bowlPt = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+      ? window.bridge3d.worldToRoom(-4.82, -0.68)
+      : { x: (POS.catCouch ? POS.catCouch.x - 36 : 310), y: (POS.catCouch ? POS.catCouch.y + 10 : 430) };
+
+    this.pushWalk(waypoints, bowlPt.x, lane, 128);
+    this.pushWalk(waypoints, bowlPt.x, bowlPt.y, 118);
+
+    this.talkBubble = 'Food time! 🐾';
+    this.talkTimer = 2.0;
+    this.startPath(waypoints, 'EATING', {
+      onComplete: () => {
+        const c = window.catCareState;
+        const needFood = !c || c.foodServings <= 0;
+        const needWater = !c || c.waterServings <= 0 || c.waterBowlLoc !== 'MAT';
+        if (needFood || needWater) {
+          this.state = 'MEOWING_EMPTY_BOWL';
+          if (c) c.loudMeowTimer = 6.5;
+          if (typeof sfx !== 'undefined' && sfx.catLoudMeow) sfx.catLoudMeow();
+          if (needFood && needWater) {
+            this.talkBubble = 'MEOW!! 🍽️💧';
+            if (typeof donationManager !== 'undefined' && donationManager && donationManager.showToast) {
+              donationManager.showToast('<span style="color:#f59e0b;font-weight:bold;">🐱 MEOW!! Ginger\'s food & water bowls are empty! Grab cat food from the leftmost desk drawer & fill her water bowl at the bathroom tap!</span>', 'warn');
+            }
+          } else if (needFood) {
+            this.talkBubble = 'MEOW!! 🍽️';
+            if (typeof donationManager !== 'undefined' && donationManager && donationManager.showToast) {
+              donationManager.showToast('<span style="color:#f59e0b;font-weight:bold;">🐱 MEOW!! Ginger\'s food bowl is empty! Grab the cat food pack from the leftmost desk drawer to fill it!</span>', 'warn');
+            }
+          } else {
+            this.talkBubble = 'MEOW!! 💧';
+            if (typeof donationManager !== 'undefined' && donationManager && donationManager.showToast) {
+              donationManager.showToast('<span style="color:#38bdf8;font-weight:bold;">🐱 MEOW!! Ginger\'s water bowl is empty! Bring her water bowl to the bathroom tap to refill it!</span>', 'warn');
+            }
+          }
+          this.talkTimer = 4.5;
+        } else {
+          this.state = 'EATING';
+          this.eatAnimTimer = 5.0;
+          this.eatMunchDone = false;
+          this.talkBubble = 'Nom nom... 🐟';
+          this.talkTimer = 5.0;
+          if (typeof sfx !== 'undefined' && sfx.catPurr) sfx.catPurr();
+        }
+      }
+    });
+  }
+
   // Return to one of the 3 sleeping spots via floor navigation
   returnToSleep(spotIdx = null, speedMult = 1.0, sleepDuration = null) {
+    if (!this._skipEatIntercept && !this.isPanic && window.catCareState && window.catCareState.wantsToEat) {
+      this.goToEatBowls();
+      return;
+    }
     this.petDuration = 0;
     this.petActiveTimer = 0;
     this.petSanityAcc = 0;
@@ -20684,7 +20787,79 @@ class OrangeCat {
       this.wobbleTimer = Math.max(0, this.wobbleTimer - dt);
     }
 
+    // Cat feeding schedule: every 3 min (180s), with a 33% chance to eat at 1.5 min (90s)
+    if (window.catCareState) {
+      const care = window.catCareState;
+      if (!care.wantsToEat && this.state !== 'EATING' && this.state !== 'MEOWING_EMPTY_BOWL') {
+        care.eatTimer += dt;
+        if (!care.checkedHalfway && care.eatTimer >= 90) {
+          care.checkedHalfway = true;
+          if (Math.random() < 0.33) {
+            care.wantsToEat = true;
+            care.eatTimer = 0;
+            care.checkedHalfway = false;
+          }
+        } else if (care.eatTimer >= 180) {
+          care.wantsToEat = true;
+          care.eatTimer = 0;
+          care.checkedHalfway = false;
+        }
+      }
+      if (care.wantsToEat && this.state === 'SLEEPING' && !this.isPanic) {
+        this.goToEatBowls();
+      }
+    }
+
     switch (this.state) {
+      case 'EATING': {
+        this.eatAnimTimer = (this.eatAnimTimer || 0) - dt;
+        if (!this.eatMunchDone && this.eatAnimTimer <= 2.6) {
+          this.eatMunchDone = true;
+          if (typeof sfx !== 'undefined' && sfx.catPurr) sfx.catPurr();
+        }
+        if (this.eatAnimTimer <= 0) {
+          if (window.catCareState) {
+            window.catCareState.foodServings = Math.max(0, window.catCareState.foodServings - 1);
+            window.catCareState.waterServings = Math.max(0, window.catCareState.waterServings - 1);
+            window.catCareState.wantsToEat = false;
+            window.catCareState.eatTimer = 0;
+            window.catCareState.checkedHalfway = false;
+          }
+          if (typeof window.updateCatBowlVisuals === 'function') window.updateCatBowlVisuals();
+          this.talkBubble = 'Yum! 😸';
+          this.talkTimer = 2.0;
+          this._skipEatIntercept = true;
+          this.returnToSleep();
+          this._skipEatIntercept = false;
+        }
+        break;
+      }
+
+      case 'MEOWING_EMPTY_BOWL': {
+        const care = window.catCareState;
+        const foodReady = !care || care.foodServings > 0;
+        const waterReady = !care || (care.waterServings > 0 && care.waterBowlLoc === 'MAT');
+        if (foodReady && waterReady) {
+          this.state = 'EATING';
+          this.eatAnimTimer = 5.0;
+          this.eatMunchDone = false;
+          this.talkBubble = 'Nom nom... 🐟';
+          this.talkTimer = 5.0;
+          if (typeof sfx !== 'undefined' && sfx.catPurr) sfx.catPurr();
+          break;
+        }
+        if (care) {
+          care.loudMeowTimer = (care.loudMeowTimer || 0) - dt;
+          if (care.loudMeowTimer <= 0) {
+            care.loudMeowTimer = 7.0;
+            if (typeof sfx !== 'undefined' && sfx.catLoudMeow) sfx.catLoudMeow();
+            this.talkBubble = (!foodReady && !waterReady) ? 'MEOW!! 🍽️💧' : (!foodReady ? 'MEOW!! 🍽️' : 'MEOW!! 💧');
+            this.talkTimer = 3.5;
+          }
+        }
+        break;
+      }
+
       case 'SLEEPING': {
         this.napTimer -= dt;
         // Spawn gentle Zzz particles
@@ -32465,6 +32640,80 @@ bayDecorG.add(v2G);
 
 scene.add(bayDecorG);
 
+// Japanese Anti-Rain Doll (Teru Teru Bozu) hanging in the upper-left bay window
+const teruTeruG = new THREE.Group();
+teruTeruG.position.set(-2.26, BAY_Y1, -4.64);
+teruTeruG.rotation.y = 0.26;
+{
+  const teruClothMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide });
+  const teruStringMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.92, metalness: 0.0 });
+  const teruRibbonMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.62, metalness: 0.04 });
+
+  // Hanging twine from bay window ceiling soffit
+  const twine = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.18, 6), teruStringMat);
+  twine.position.y = -0.09;
+  teruTeruG.add(twine);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0025, 6, 12), teruStringMat);
+  hook.position.y = -0.004;
+  teruTeruG.add(hook);
+
+  // Cute hand-drawn minimalist Japanese ink face texture on white cloth head
+  const faceC = document.createElement('canvas'); faceC.width = 256; faceC.height = 128;
+  const fctx = faceC.getContext('2d');
+  fctx.fillStyle = '#f8fafc'; fctx.fillRect(0, 0, 256, 128);
+  // Face centered on +Z side (u = 0.25 on Three.js SphereGeometry -> x = 64, wait: let's center at u=0.5 x=128 and rotate head -PI/2!)
+  fctx.fillStyle = '#1e293b';
+  fctx.beginPath(); fctx.arc(114, 62, 4.5, 0, Math.PI * 2); fctx.fill();
+  fctx.beginPath(); fctx.arc(142, 62, 4.5, 0, Math.PI * 2); fctx.fill();
+  // Soft pink blush dots
+  fctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+  fctx.beginPath(); fctx.arc(104, 70, 5.5, 0, Math.PI * 2); fctx.fill();
+  fctx.beginPath(); fctx.arc(152, 70, 5.5, 0, Math.PI * 2); fctx.fill();
+  // Gentle happy smile
+  fctx.strokeStyle = '#1e293b'; fctx.lineWidth = 3; fctx.lineCap = 'round';
+  fctx.beginPath(); fctx.arc(128, 68, 8.5, 0.22 * Math.PI, 0.78 * Math.PI); fctx.stroke();
+  const faceTex = new THREE.CanvasTexture(faceC); faceTex.colorSpace = THREE.SRGBColorSpace;
+  const headMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.90, metalness: 0.0 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), headMat);
+  head.position.y = -0.232;
+  head.rotation.y = -Math.PI * 0.5; // aligns u=0.5 (x=128) cleanly to +Z facing into room
+  head.castShadow = true;
+  teruTeruG.add(head);
+
+  // Classic red neck ribbon tie + small bow knot + two trailing tails
+  const neckRibbon = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0065, 8, 18), teruRibbonMat);
+  neckRibbon.rotation.x = Math.PI * 0.5;
+  neckRibbon.position.y = -0.288;
+  teruTeruG.add(neckRibbon);
+  const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), teruRibbonMat);
+  bowKnot.position.set(0, -0.290, 0.038);
+  teruTeruG.add(bowKnot);
+  [-1, 1].forEach(side => {
+    const tail = addBox(0.010, 0.058, 0.004, teruRibbonMat, side * 0.014, -0.322, 0.042, teruTeruG, false, false);
+    tail.rotation.z = side * 0.28;
+    tail.rotation.x = -0.18;
+  });
+
+  // Flowing pleated bell-shaped white cloth skirt (real sinusoidal cloth folds around hem)
+  const skirtGeo = new THREE.CylinderGeometry(0.033, 0.095, 0.165, 24, 6, true);
+  const sPos = skirtGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const x = sPos.getX(i), y = sPos.getY(i), z = sPos.getZ(i);
+    const v = (0.0825 - y) / 0.165; // 0 at neck -> 1 at bottom hem
+    const ang = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    const pleat = 1.0 + 0.16 * v * Math.sin(ang * 7.0) + 0.06 * v * Math.cos(ang * 4.0);
+    const hemWave = Math.sin(ang * 7.0) * 0.010 * v;
+    sPos.setXYZ(i, Math.cos(ang) * r * pleat, y + hemWave, Math.sin(ang) * r * pleat);
+  }
+  skirtGeo.computeVertexNormals();
+  const skirt = new THREE.Mesh(skirtGeo, teruClothMat);
+  skirt.position.y = -0.370;
+  skirt.castShadow = true;
+  teruTeruG.add(skirt);
+}
+scene.add(teruTeruG);
+
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,3.25,12), rodMat); rod.rotation.z = Math.PI/2; rod.position.set(-1.65,2.86,-3.91); scene.add(rod);
 // Wall-mount curtain rod brackets reaching back to the wall (-4.00)
 [-3.18, -0.12].forEach(bx => {
@@ -32573,44 +32822,28 @@ throwRunner.position.set(0, 0.486, 0.94);
 bedG.add(throwRunner);
 [0.74, 1.14].forEach(sz => addBox(BED_W - 0.06, 0.008, 0.022, boyThrowStripeMat, 0, 0.531, sz, bedG, false, false));
 
-// Dual sculpted boyish pillows (charcoal-slate & cool heather-gray) + small dark-navy bolster
-const pillowDarkMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#334155', 2, 2), roughness: 0.96, metalness: 0.0 });
-const pillowLightMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#94a3b8', 2, 2), roughness: 0.96, metalness: 0.0 });
-const pillowPipeMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95, metalness: 0.0 });
-const pilGeo = new THREE.SphereGeometry(1, 22, 16);
+// Single clean sculpted boyish pillow (smooth matte cotton, planar UVs, no piping rail)
+const pillowMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.94, metalness: 0.0 });
+const pilGeo = new THREE.SphereGeometry(1, 24, 18);
 const pPos = pilGeo.attributes.position;
+const pUv = pilGeo.attributes.uv;
 for (let i = 0; i < pPos.count; i++) {
   const x = pPos.getX(i), y = pPos.getY(i), z = pPos.getZ(i);
-  const edgeSq = 1.0 + 0.22 * (1.0 - Math.min(1, Math.abs(y)));
-  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.45;
-  const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.28;
-  const r2 = Math.min(1, (nx / 0.45) * (nx / 0.45) * 0.55 + (nz / 0.28) * (nz / 0.28) * 0.55);
+  const edgeSq = 1.0 + 0.20 * (1.0 - Math.min(1, Math.abs(y)));
+  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.52;
+  const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.29;
+  const r2 = Math.min(1, (nx / 0.52) * (nx / 0.52) * 0.55 + (nz / 0.29) * (nz / 0.29) * 0.55);
   const loft = Math.pow(Math.max(0.02, 1.0 - r2 * 0.68), 0.72);
-  const ny = y * 0.078 * (0.45 + loft * 0.95);
+  const ny = y * 0.080 * (0.44 + loft * 0.95);
   pPos.setXYZ(i, nx, ny, nz);
+  if (pUv) pUv.setXY(i, nx / 1.04 + 0.5, nz / 0.58 + 0.5);
 }
 pilGeo.computeVertexNormals();
-const pipPts = [
-  new THREE.Vector3(-0.43, 0, -0.26), new THREE.Vector3(0.43, 0, -0.26),
-  new THREE.Vector3(0.43, 0,  0.26), new THREE.Vector3(-0.43, 0,  0.26)
-];
-const pipGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pipPts, true, 'catmullrom', 0.22), 28, 0.006, 6, true);
-[[-0.48, pillowDarkMat], [0.48, pillowLightMat]].forEach(([px, pMat]) => {
-  const pg = new THREE.Group();
-  pg.position.set(px, 0.502, -0.96);
-  pg.rotation.x = 0.11;
-  const pm = new THREE.Mesh(pilGeo, pMat);
-  pm.castShadow = true; pm.receiveShadow = true;
-  pg.add(pm, new THREE.Mesh(pipGeo, pillowPipeMat));
-  bedG.add(pg);
-});
-// Compact dark-navy cylindrical lumbar bolster tucked in front of right pillow
-const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.54, 14), boyThrowMat);
-bolster.rotation.z = Math.PI / 2;
-bolster.rotation.y = -0.14;
-bolster.position.set(0.32, 0.535, -0.68);
-bolster.castShadow = true; bolster.receiveShadow = true;
-bedG.add(bolster);
+const pillowMesh = new THREE.Mesh(pilGeo, pillowMat);
+pillowMesh.position.set(0, 0.502, -0.96);
+pillowMesh.rotation.x = 0.10;
+pillowMesh.castShadow = true; pillowMesh.receiveShadow = true;
+bedG.add(pillowMesh);
 
 scene.add(bedG);
 addCollider(-4.41, -2.50, 2.30, 2.80);
@@ -32743,6 +32976,204 @@ const cbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46,0.11,12,28), cbRingMa
 cbRing.rotation.x = Math.PI/2; cbRing.position.set(-2.58,0.11,-1.10); cbRing.castShadow = true; cbRing.receiveShadow = true; scene.add(cbRing);
 const cbPad = new THREE.Mesh(new THREE.CylinderGeometry(0.40,0.42,0.09,24), cbPadMat);
 cbPad.position.set(-2.58,0.045,-1.10); cbPad.castShadow = true; cbPad.receiveShadow = true; scene.add(cbPad);
+
+// Cat Care State (eating schedule: 3m guaranteed / 33% at 1.5m; food empties in 2 turns, water in 4)
+const catCareState = window.catCareState = {
+  foodServings: 2,
+  waterServings: 4,
+  foodPackUses: 2,
+  foodPackLoc: 'DRAWER',   // 'DRAWER' | 'HELD'
+  waterBowlLoc: 'MAT',     // 'MAT' | 'HELD'
+  eatTimer: 0,
+  checkedHalfway: false,
+  wantsToEat: false,
+  loudMeowTimer: 0,
+  faucetStreamTimer: 0
+};
+
+// Cat Food Bowl & Water Bowl on non-slip feeding mat aligned parallel along left wall at foot of bed (90°, scaled 1.42x, interactive)
+const CAT_BOWLS_POS = { x: -5.35, y: 0, z: -0.68 };
+const CAT_BOWLS_SCALE = 1.42;
+const catBowlsG = new THREE.Group();
+catBowlsG.position.set(CAT_BOWLS_POS.x, CAT_BOWLS_POS.y, CAT_BOWLS_POS.z);
+catBowlsG.rotation.y = Math.PI * 0.5;
+catBowlsG.scale.setScalar(CAT_BOWLS_SCALE);
+const catFoodBowlG = new THREE.Group();
+catFoodBowlG.position.set(-0.13, 0, 0);
+const catWaterBowlG = new THREE.Group();
+catWaterBowlG.scale.setScalar(CAT_BOWLS_SCALE);
+let catKibbleMound = null;
+const catKibbleNuggets = [];
+let catWaterDisc = null;
+let catWaterMatSlot = null;
+{
+  const bowlMatSilicone = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.90, metalness: 0.04 });
+  const bowlRimSilicone = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.86, metalness: 0.06 });
+  const foodBowlExtMat = new THREE.MeshStandardMaterial({ color: '#c26a44', roughness: 0.42, metalness: 0.06 });
+  const waterBowlExtMat = new THREE.MeshStandardMaterial({ color: '#3b6998', roughness: 0.42, metalness: 0.06 });
+  const bowlInnerMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.35, metalness: 0.04, side: THREE.DoubleSide });
+  const kibbleBaseMat = new THREE.MeshStandardMaterial({ color: '#6b4423', roughness: 0.92, metalness: 0.0 });
+  const kibbleDarkMat = new THREE.MeshStandardMaterial({ color: '#4f3016', roughness: 0.94, metalness: 0.0 });
+  const kibbleLightMat = new THREE.MeshStandardMaterial({ color: '#84562e', roughness: 0.90, metalness: 0.0 });
+
+  // Cel-shaded cartoon water texture matching the rain puddle palette (#0c4a6e, #0284c7, #38bdf8, #7dd3fc)
+  const makeBowlCartoonWaterTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2);
+    ctx.fillStyle = '#0c4a6e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2);
+    ctx.fillStyle = '#0284c7'; ctx.fill();
+    ctx.beginPath(); ctx.arc(122, 122, 90, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8'; ctx.fill();
+    ctx.beginPath(); ctx.arc(114, 114, 54, 0, Math.PI * 2);
+    ctx.fillStyle = '#7dd3fc'; ctx.fill();
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.94)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.arc(128, 128, 76, Math.PI * 1.12, Math.PI * 1.56); ctx.stroke();
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(128, 128, 56, Math.PI * 0.08, Math.PI * 0.44); ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    [[74, 108, 8], [88, 84, 5], [174, 134, 6], [146, 178, 5]].forEach(([bx, by, br]) => {
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const waterSurfMat = new THREE.MeshBasicMaterial({
+    map: makeBowlCartoonWaterTex(), transparent: true, opacity: 0.95
+  });
+
+  // Rounded-edge matte silicone feeding mat
+  addBox(0.54, 0.006, 0.30, bowlMatSilicone, 0, 0.003, 0, catBowlsG, false, true);
+  addBox(0.54, 0.009, 0.012, bowlRimSilicone, 0, 0.005, -0.144, catBowlsG, false, true);
+  addBox(0.54, 0.009, 0.012, bowlRimSilicone, 0, 0.005,  0.144, catBowlsG, false, true);
+  addBox(0.012, 0.009, 0.28, bowlRimSilicone, -0.264, 0.005, 0, catBowlsG, false, true);
+  addBox(0.012, 0.009, 0.28, bowlRimSilicone,  0.264, 0.005, 0, catBowlsG, false, true);
+
+  // Shared Lathe profiles for tapered ceramic pet bowl exterior & glazed interior
+  const bowlExtPts = [
+    new THREE.Vector2(0.0, 0.006), new THREE.Vector2(0.104, 0.006),
+    new THREE.Vector2(0.096, 0.042), new THREE.Vector2(0.092, 0.072),
+    new THREE.Vector2(0.096, 0.078), new THREE.Vector2(0.086, 0.078)
+  ];
+  const bowlIntPts = [
+    new THREE.Vector2(0.0, 0.018), new THREE.Vector2(0.078, 0.018),
+    new THREE.Vector2(0.084, 0.056), new THREE.Vector2(0.086, 0.078)
+  ];
+  const bowlExtGeo = new THREE.LatheGeometry(bowlExtPts, 20);
+  const bowlIntGeo = new THREE.LatheGeometry(bowlIntPts, 20);
+
+  // 1) Food Bowl (local x = -0.13 inside rotated catBowlsG -> world right side of mat)
+  const foodExt = new THREE.Mesh(bowlExtGeo, foodBowlExtMat);
+  foodExt.castShadow = true; foodExt.receiveShadow = true;
+  const foodInt = new THREE.Mesh(bowlIntGeo, bowlInnerMat);
+  foodInt.receiveShadow = true;
+  catFoodBowlG.add(foodExt, foodInt);
+
+  catKibbleMound = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), kibbleBaseMat);
+  catKibbleMound.scale.set(1.0, 0.42, 1.0);
+  catKibbleMound.position.set(0, 0.042, 0);
+  catFoodBowlG.add(catKibbleMound);
+
+  const kibbleNugGeo = new THREE.DodecahedronGeometry(0.010, 0);
+  const kibbleMats = [kibbleBaseMat, kibbleDarkMat, kibbleLightMat];
+  for (let ki = 0; ki < 14; ki++) {
+    const ka = ki * 2.399, kr = Math.sqrt((ki + 0.5) / 14) * 0.064;
+    const nug = new THREE.Mesh(kibbleNugGeo, kibbleMats[ki % 3]);
+    nug.scale.set(1.15, 0.72, 0.95);
+    nug.position.set(Math.cos(ka) * kr, 0.068 - (kr * kr) * 3.8, Math.sin(ka) * kr);
+    nug.rotation.set(ki * 0.7, ki * 1.1, ki * 0.4);
+    nug.userData.baseY = nug.position.y;
+    catFoodBowlG.add(nug);
+    catKibbleNuggets.push(nug);
+  }
+  catBowlsG.add(catFoodBowlG);
+
+  // 2 stray kibble nuggets on the silicone mat
+  [[-0.02, 0.075], [-0.21, 0.095]].forEach(([kx, kz], idx) => {
+    const stray = new THREE.Mesh(kibbleNugGeo, kibbleMats[idx]);
+    stray.scale.set(1.05, 0.65, 0.90);
+    stray.position.set(kx, 0.011, kz);
+    catBowlsG.add(stray);
+  });
+
+  // Invisible mat slot hitbox for placing the water bowl back after refilling at bathroom tap
+  catWaterMatSlot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.11, 0.06, 14),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  catWaterMatSlot.position.set(0.13, 0.03, 0);
+  catBowlsG.add(catWaterMatSlot);
+
+  // 2) Movable Water Bowl (starts seated on mat at world (-5.14 - 0.13*1.42, 0, -0.80))
+  const waterExt = new THREE.Mesh(bowlExtGeo, waterBowlExtMat);
+  waterExt.castShadow = true; waterExt.receiveShadow = true;
+  const waterInt = new THREE.Mesh(bowlIntGeo, bowlInnerMat);
+  waterInt.receiveShadow = true;
+  catWaterDisc = new THREE.Mesh(new THREE.CircleGeometry(0.084, 24), waterSurfMat);
+  catWaterDisc.rotation.x = -Math.PI * 0.5;
+  catWaterDisc.position.set(0, 0.062, 0);
+  catWaterBowlG.add(waterExt, waterInt, catWaterDisc);
+}
+const CAT_WATER_BOWL_HOME = { x: CAT_BOWLS_POS.x, y: 0, z: CAT_BOWLS_POS.z - 0.13 * CAT_BOWLS_SCALE };
+catWaterBowlG.position.set(CAT_WATER_BOWL_HOME.x, CAT_WATER_BOWL_HOME.y, CAT_WATER_BOWL_HOME.z);
+catWaterBowlG.rotation.y = Math.PI * 0.5;
+scene.add(catBowlsG, catWaterBowlG);
+
+function updateCatBowlVisuals() {
+  const fs = catCareState.foodServings;
+  if (catKibbleMound) {
+    catKibbleMound.visible = fs > 0;
+    if (fs === 2) {
+      catKibbleMound.scale.set(1.0, 0.42, 1.0);
+      catKibbleMound.position.y = 0.042;
+    } else if (fs === 1) {
+      catKibbleMound.scale.set(0.88, 0.22, 0.88);
+      catKibbleMound.position.y = 0.028;
+    }
+  }
+  catKibbleNuggets.forEach((nug, idx) => {
+    nug.visible = fs === 2 || (fs === 1 && idx < 6);
+    nug.position.y = fs === 2 ? nug.userData.baseY : (nug.userData.baseY - 0.022);
+  });
+  const ws = catCareState.waterServings;
+  if (catWaterDisc) {
+    catWaterDisc.visible = ws > 0;
+    const heights = [0.020, 0.030, 0.041, 0.052, 0.062];
+    const scales  = [0.86,  0.91,  0.95,  0.98,  1.00];
+    const idx = Math.max(0, Math.min(4, ws));
+    catWaterDisc.position.y = heights[idx];
+    catWaterDisc.scale.setScalar(scales[idx]);
+  }
+}
+window.updateCatBowlVisuals = updateCatBowlVisuals;
+updateCatBowlVisuals();
+
+tagObj(catFoodBowlG, 'catFoodBowl', () => {
+  if (catCareState.waterBowlLoc === 'HELD') return 'E / Click: Place Water Bowl on Mat';
+  if (catCareState.foodPackLoc === 'HELD') {
+    return catCareState.foodServings >= 2
+      ? 'Cat Food Bowl is Full (2/2)'
+      : `E / Click: Fill Cat Food Bowl (${catCareState.foodPackUses} refill${catCareState.foodPackUses === 1 ? '' : 's'} left)`;
+  }
+  return catCareState.foodServings <= 0
+    ? 'Empty Food Bowl — Grab Cat Food from Left Desk Drawer'
+    : `Cat Food Bowl (${catCareState.foodServings}/2 servings)`;
+});
+tagObj(catWaterBowlG, 'catWaterBowl', () => {
+  if (catCareState.waterBowlLoc === 'HELD') return '';
+  return catCareState.waterServings >= 4
+    ? 'Cat Water Bowl is Full (4/4)'
+    : `E / Click: Pick Up Water Bowl (${catCareState.waterServings}/4) — Fill at Bathroom Tap`;
+});
+tagObj(catWaterMatSlot, 'catWaterSlot', () => catCareState.waterBowlLoc === 'HELD'
+  ? 'E / Click: Place Water Bowl on Mat'
+  : '');
 
 // Unique Boyish Front-Left Wall Decor Above Bed (acoustic walnut slats, topographic art, skateboard deck, electric guitar)
 const bedWallDecorG = new THREE.Group();
@@ -33832,8 +34263,28 @@ let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwT
     new THREE.Vector3(vanX - 0.04, 1.08, vanZ),
     new THREE.Vector3(vanX + 0.03, 1.02, vanZ)
   ]);
-  bathG.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.011, 8, false), bChromeMat));
+  const faucetTubeMesh = new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 14, 0.011, 8, false), bChromeMat);
+  bathG.add(faucetTubeMesh);
   addBox(0.016, 0.014, 0.068, bChromeMat, vanX - 0.14, 0.90, vanZ + 0.035, bathG, false, false);
+  // Invisible interactive hitbox for bathroom tap (refilling cat water bowl)
+  const faucetHitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.44, 0.56),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  faucetHitbox.position.set(vanX + 0.02, 0.96, vanZ);
+  bathG.add(faucetHitbox);
+  const faucetLabelFn = () => {
+    if (catCareState.waterBowlLoc === 'HELD') {
+      return catCareState.waterServings >= 4
+        ? 'Water Bowl Full — Return to Cat Mat'
+        : 'E / Click: Fill Cat Water Bowl from Tap';
+    }
+    return 'E / Click: Run Bathroom Tap';
+  };
+  tagObj(faucetHitbox, 'bathFaucet', faucetLabelFn);
+  tagObj(sinkMesh, 'bathFaucet', faucetLabelFn);
+  tagObj(faucetTubeMesh, 'bathFaucet', faucetLabelFn);
+  window._bathFaucetPos = { x: vanX + 0.03, y: 1.02, z: vanZ };
   // Countertop accessories: ceramic soap dispenser + toothbrush cup + folded hand towel
   const soapBody = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.11, 12), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.4 }));
   soapBody.position.set(vanX - 0.06, 0.895, vanZ - 0.30);
@@ -33932,6 +34383,15 @@ let bathLight = null, bathCeilPanelMat = null, bathMirrorHaloMat = null, bathSwT
   addCollider(3.18, 5.06, 0.44, 0.68);
   addCollider(binX, binZ, 0.24, 0.24);
 })();
+const faucetStreamMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.008, 0.012, 0.18, 10),
+  new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.88 })
+);
+if (window._bathFaucetPos) {
+  faucetStreamMesh.position.set(window._bathFaucetPos.x, window._bathFaucetPos.y - 0.09, window._bathFaucetPos.z);
+}
+faucetStreamMesh.visible = false;
+scene.add(faucetStreamMesh);
 
 // Openable Waist-High Top Drawer on Back-Wall Dresser (kept outside backWallDecorG so it animates smoothly)
 const closetDrawer = { open: false, prog: 0, maxSlide: 0.40 };
@@ -37768,67 +38228,123 @@ const deskUnderLedMat = new THREE.MeshStandardMaterial({
   color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.0,
   roughness: 0.22, metalness: 0.04, toneMapped: false
 });
-// Broadened symmetrical full-width under-desk drawer apron (y = DESK_Y - 0.27 .. DESK_Y - 0.09)
+// Broadened symmetrical full-width under-desk drawer apron (y = DESK_Y - 0.27 .. DESK_Y - 0.09) — ALL 3 drawers openable!
 const DESK_DRAWER_BASE_Z = -2.025;
-const deskSpareDrawer = { open: false, prog: 0, maxSlide: 0.44 };
+const deskLeftDrawer   = { open: false, prog: 0, maxSlide: 0.44 };
+const deskCenterDrawer = { open: false, prog: 0, maxSlide: 0.44 };
+const deskSpareDrawer  = { open: false, prog: 0, maxSlide: 0.44 };
 const deskApronG = new THREE.Group();
-const deskSpareDrawerG = new THREE.Group();
+const deskLeftDrawerG   = new THREE.Group();
+const deskCenterDrawerG = new THREE.Group();
+const deskSpareDrawerG  = new THREE.Group();
+deskLeftDrawerG.position.set(0.19, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
+deskCenterDrawerG.position.set(1.63, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
 deskSpareDrawerG.position.set(3.07, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
 {
   const deskDrawerPullMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.30, metalness: 0.80 });
-  const deskDrawerGapMat = new THREE.MeshStandardMaterial({ color: '#090d16', roughness: 0.88, metalness: 0.08 });
   const deskDrawerBoxMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.15 });
   const deskDrawerLinerMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.94, metalness: 0.04 });
   const deskDrawerRailMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.32, metalness: 0.82 });
 
   const apronY = DESK_Y - 0.18; // center of 0.18m-tall broadened underside (0.65..0.83)
-  // Left & center solid broadened apron carcass (x = -0.56 .. 2.35, z = -3.78 .. -2.03)
-  addBox(2.91, 0.18, 1.75, deskMat, 0.895, apronY, -2.905, deskApronG, true, true);
-  // Right hollow drawer bay carcass (rear block, right side wall, bottom floor, recessed slide rails)
-  addBox(1.47, 0.18, 1.10, deskMat, 3.085, apronY, -3.23, deskApronG, true, true);
-  addBox(0.05, 0.18, 0.65, deskMat, 3.795, apronY, -2.355, deskApronG, true, true);
-  addBox(1.47, 0.016, 0.65, deskMat, 3.085, DESK_Y - 0.262, -2.355, deskApronG, false, true);
-  [2.385, 3.755].forEach(rx => addBox(0.010, 0.022, 0.60, deskDrawerRailMat, rx, apronY, -2.35, deskApronG, false, false));
+  // Full-width rear solid carcass behind all 3 drawer bays (x = -0.56 .. 3.82, z = -3.78 .. -2.68)
+  addBox(4.38, 0.18, 1.10, deskMat, 1.63, apronY, -3.23, deskApronG, true, true);
+  // Full-width bottom floor panel under all 3 drawer bays
+  addBox(4.38, 0.016, 0.65, deskMat, 1.63, DESK_Y - 0.262, -2.355, deskApronG, false, true);
+  // Outer left/right walls + 2 interior bay dividers separating the 3 sliding drawers
+  [-0.535, 0.91, 2.35, 3.795].forEach(wx => {
+    addBox(0.05, 0.18, 0.65, deskMat, wx, apronY, -2.355, deskApronG, true, true);
+  });
+  // Recessed slide rails inside all 3 drawer bays
+  [-0.495, 0.875, 0.945, 2.315, 2.385, 3.755].forEach(rx => {
+    addBox(0.010, 0.022, 0.60, deskDrawerRailMat, rx, apronY, -2.35, deskApronG, false, false);
+  });
 
-  // Symmetrical recessed shadow-gap strip across the full front of the broadened apron
-  addBox(4.36, 0.168, 0.008, deskDrawerGapMat, 1.63, apronY, -2.029, deskApronG, false, false);
-
-  // Left (x=0.19) & Center (x=1.63) symmetrical closed drawer fronts + brushed metal bar pulls
+  // Shared helper to build each symmetrical 5-sided sliding drawer + front panel + brushed metal bar pull
   const pullBarGeo = new THREE.BoxGeometry(0.24, 0.014, 0.014);
   const pullPostGeo = new THREE.BoxGeometry(0.012, 0.012, 0.020);
-  [0.19, 1.63].forEach(dx => {
-    addBox(1.38, 0.156, 0.024, deskMat, dx, apronY, DESK_DRAWER_BASE_Z, deskApronG, true, true);
+  const buildDeskDrawerUnit = (grp) => {
+    addBox(1.38, 0.156, 0.024, deskMat, 0, 0, 0, grp, true, true);
     const bar = new THREE.Mesh(pullBarGeo, deskDrawerPullMat);
-    bar.position.set(dx, apronY + 0.005, DESK_DRAWER_BASE_Z + 0.026);
-    deskApronG.add(bar);
+    bar.position.set(0, 0.005, 0.026);
+    grp.add(bar);
     [-0.095, 0.095].forEach(px => {
       const post = new THREE.Mesh(pullPostGeo, deskDrawerPullMat);
-      post.position.set(dx + px, apronY + 0.005, DESK_DRAWER_BASE_Z + 0.015);
-      deskApronG.add(post);
+      post.position.set(px, 0.005, 0.015);
+      grp.add(post);
     });
-  });
-
-  // Right interactive sliding drawer (x=3.07, exact mirror of Left drawer at x=0.19)
-  addBox(1.38, 0.156, 0.024, deskMat, 0, 0, 0, deskSpareDrawerG, true, true);
-  const rBar = new THREE.Mesh(pullBarGeo, deskDrawerPullMat);
-  rBar.position.set(0, 0.005, 0.026);
-  deskSpareDrawerG.add(rBar);
-  [-0.095, 0.095].forEach(px => {
-    const post = new THREE.Mesh(pullPostGeo, deskDrawerPullMat);
-    post.position.set(px, 0.005, 0.015);
-    deskSpareDrawerG.add(post);
-  });
-  // 5-sided interior tray + dark felt liner (top surface at world y = DESK_Y - 0.239 = 0.681)
-  addBox(1.32, 0.014, 0.58, deskDrawerBoxMat, 0, -0.068, -0.30, deskSpareDrawerG, false, true);
-  addBox(1.28, 0.003, 0.54, deskDrawerLinerMat, 0, -0.0595, -0.30, deskSpareDrawerG, false, true);
-  addBox(0.018, 0.132, 0.58, deskDrawerBoxMat, -0.651, -0.006, -0.30, deskSpareDrawerG, true, true);
-  addBox(0.018, 0.132, 0.58, deskDrawerBoxMat,  0.651, -0.006, -0.30, deskSpareDrawerG, true, true);
-  addBox(1.284, 0.132, 0.018, deskDrawerBoxMat, 0, -0.006, -0.581, deskSpareDrawerG, false, true);
+    // 5-sided interior tray + dark felt liner (top surface at world y = DESK_Y - 0.239 = 0.681)
+    addBox(1.32, 0.014, 0.58, deskDrawerBoxMat, 0, -0.068, -0.30, grp, false, true);
+    addBox(1.28, 0.003, 0.54, deskDrawerLinerMat, 0, -0.0595, -0.30, grp, false, true);
+    addBox(0.018, 0.132, 0.58, deskDrawerBoxMat, -0.651, -0.006, -0.30, grp, true, true);
+    addBox(0.018, 0.132, 0.58, deskDrawerBoxMat,  0.651, -0.006, -0.30, grp, true, true);
+    addBox(1.284, 0.132, 0.018, deskDrawerBoxMat, 0, -0.006, -0.581, grp, false, true);
+  };
+  buildDeskDrawerUnit(deskLeftDrawerG);
+  buildDeskDrawerUnit(deskCenterDrawerG);
+  buildDeskDrawerUnit(deskSpareDrawerG);
 }
-scene.add(deskApronG, deskSpareDrawerG);
+scene.add(deskApronG, deskLeftDrawerG, deskCenterDrawerG, deskSpareDrawerG);
+tagObj(deskLeftDrawerG, 'deskDrawerLeft', () => deskLeftDrawer.open
+  ? 'E / Click: Close Left Desk Drawer'
+  : 'E / Click: Open Left Desk Drawer (Cat Food)');
+tagObj(deskCenterDrawerG, 'deskDrawerCenter', () => deskCenterDrawer.open
+  ? 'E / Click: Close Center Desk Drawer'
+  : 'E / Click: Open Center Desk Drawer');
 tagObj(deskSpareDrawerG, 'deskDrawer', () => deskSpareDrawer.open
-  ? 'E / Click: Close Desk Drawer'
-  : 'E / Click: Open Desk Drawer (Spare Controller)');
+  ? 'E / Click: Close Right Desk Drawer'
+  : 'E / Click: Open Right Desk Drawer (Spare Controller)');
+
+// Grabbable Cat Food Pack stored inside the leftmost desk drawer (refills food bowl 2 times per pack)
+const catFoodPackG = new THREE.Group();
+{
+  const makeCatFoodLabelTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 320;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ea580c'; ctx.fillRect(0, 0, 256, 320);
+    ctx.fillStyle = '#c2410c'; ctx.fillRect(0, 0, 256, 36); ctx.fillRect(0, 286, 256, 34);
+    ctx.fillStyle = '#fff7ed'; ctx.fillRect(16, 48, 224, 224);
+    // Cute cartoon orange cat head emblem
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(128, 138, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(92, 114); ctx.lineTo(100, 76); ctx.lineTo(122, 102); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(164, 114); ctx.lineTo(156, 76); ctx.lineTo(134, 102); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(112, 134, 5, 0, Math.PI * 2); ctx.arc(144, 134, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.moveTo(128, 148); ctx.lineTo(122, 141); ctx.lineTo(134, 141); ctx.fill();
+    // Brand text
+    ctx.fillStyle = '#9a3412'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('CAT FOOD', 128, 218);
+    ctx.fillStyle = '#ea580c'; ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('CRUNCHY SALMON', 128, 246);
+    ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('2x REFILL PACK', 128, 308);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const packFrontMat = new THREE.MeshStandardMaterial({ map: makeCatFoodLabelTex(), roughness: 0.46, metalness: 0.14 });
+  const packSideMat  = new THREE.MeshStandardMaterial({ color: '#c2410c', roughness: 0.48, metalness: 0.16 });
+  const packZipMat   = new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.40, metalness: 0.25 });
+  // Lying flat foil pouch inside drawer (0.19w x 0.068h x 0.25d)
+  const pouch = new THREE.Mesh(
+    new THREE.BoxGeometry(0.19, 0.068, 0.25),
+    [packSideMat, packSideMat, packFrontMat, packFrontMat, packSideMat, packSideMat]
+  );
+  pouch.castShadow = true; pouch.receiveShadow = true;
+  catFoodPackG.add(pouch);
+  // Top & bottom foil crimp seals
+  addBox(0.194, 0.012, 0.022, packSideMat, 0, 0, -0.132, catFoodPackG, false, false);
+  addBox(0.194, 0.010, 0.018, packZipMat,  0, 0.008, -0.112, catFoodPackG, false, false);
+  addBox(0.194, 0.014, 0.020, packSideMat, 0, 0,  0.132, catFoodPackG, false, false);
+}
+catFoodPackG.position.set(0.16, DESK_Y - 0.205, -2.30);
+scene.add(catFoodPackG);
+tagObj(catFoodPackG, 'catFoodPack', () => catCareState.foodPackLoc === 'HELD'
+  ? ''
+  : `E / Click: Grab Cat Food Pack (${catCareState.foodPackUses}/2 refills)`);
 
 // Recessed aluminum LED bar tucked cleanly underneath the broadened front & rear desk apron
 addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.276, -2.18, deskUnderglowG, false, false);
@@ -40995,12 +41511,37 @@ function requireEmptyHandsForPickup(itemName = 'that') {
   return true;
 }
 
+function returnCatFoodPackToDrawer(silent = false) {
+  if (catCareState.foodPackLoc !== 'HELD') return;
+  catCareState.foodPackLoc = 'DRAWER';
+  catFoodPackG.rotation.set(0, 0, 0);
+  if (!silent) {
+    sfx.playBeep(175, 'sine', 0.06, 0.10);
+    toast('Put the cat food pack back in the left desk drawer.', 'neutral');
+  }
+}
+
+function returnCatWaterBowlToMat(silent = false) {
+  if (catCareState.waterBowlLoc !== 'HELD') return;
+  catCareState.waterBowlLoc = 'MAT';
+  catWaterBowlG.position.set(CAT_WATER_BOWL_HOME.x, CAT_WATER_BOWL_HOME.y, CAT_WATER_BOWL_HOME.z);
+  catWaterBowlG.rotation.set(0, Math.PI * 0.5, 0);
+  if (!silent) {
+    sfx.playBeep(210, 'sine', 0.07, 0.11);
+    toast(catCareState.waterServings >= 4
+      ? '💧 Placed the full water bowl back on Ginger\'s mat!'
+      : 'Placed the water bowl back on the mat.', 'neutral');
+  }
+}
+
 function dockHeldItemIfAny() {
   if (typeof heldRing !== 'undefined' && heldRing) { placeRingOnTray(heldRing); heldRing = null; ringCharge.active = false; syncChargeMeterUI(); }
   if (typeof heldDarts !== 'undefined' && heldDarts.length) { returnAllHeldDartsToRack(); syncChargeMeterUI(); }
   if (typeof bball !== 'undefined' && bball.grabbed) { dropBasketball(); }
   if (typeof yogaBall !== 'undefined' && yogaBall.grabbed) { yogaBall.grabbed = false; }
   if (typeof heldTennisBalls !== 'undefined' && heldTennisBalls.length > 0) { returnAllTennisBalls(true); }
+  if (typeof catCareState !== 'undefined' && catCareState.foodPackLoc === 'HELD') { returnCatFoodPackToDrawer(true); }
+  if (typeof catCareState !== 'undefined' && catCareState.waterBowlLoc === 'HELD') { returnCatWaterBowlToMat(true); }
 }
 
 function toggleControllerPlacement() {
@@ -41083,6 +41624,11 @@ function isHitInInteractRange(hit) {
   if (kind === 'toilet') return !game.seated && isNearRoomPoint(3.18, 4.90, 2.4);
   if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5);
   if (kind === 'deskDrawer') return game.seated || isNearRoomPoint(3.07, -2.01, 2.6);
+  if (kind === 'deskDrawerCenter') return game.seated || isNearRoomPoint(1.63, -2.01, 2.6);
+  if (kind === 'deskDrawerLeft') return game.seated || isNearRoomPoint(0.19, -2.01, 2.6);
+  if (kind === 'catFoodPack') return catCareState.foodPackLoc === 'DRAWER' && deskLeftDrawer.prog > 0.25 && (game.seated || isNearRoomPoint(0.19, -2.05, 2.6));
+  if (kind === 'catFoodBowl' || kind === 'catWaterBowl' || kind === 'catWaterSlot') return !game.seated && isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45);
+  if (kind === 'bathFaucet') return !game.seated && window._bathFaucetPos && isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -41167,6 +41713,101 @@ function triggerInteract(kind, ref) {
     deskSpareDrawer.open = !deskSpareDrawer.open;
     sfx.playBeep(deskSpareDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
     setTimeout(() => sfx.playBeep(deskSpareDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
+  } else if (kind === 'deskDrawerCenter') {
+    if (!game.seated && !isNearRoomPoint(1.63, -2.01, 2.6)) {
+      toast('Walk closer to open the center desk drawer!', 'warn');
+      return;
+    }
+    deskCenterDrawer.open = !deskCenterDrawer.open;
+    sfx.playBeep(deskCenterDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
+    setTimeout(() => sfx.playBeep(deskCenterDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
+  } else if (kind === 'deskDrawerLeft') {
+    if (!game.seated && !isNearRoomPoint(0.19, -2.01, 2.6)) {
+      toast('Walk closer to open the left desk drawer!', 'warn');
+      return;
+    }
+    if (deskLeftDrawer.open && catCareState.foodPackLoc === 'HELD') {
+      returnCatFoodPackToDrawer(false);
+      return;
+    }
+    deskLeftDrawer.open = !deskLeftDrawer.open;
+    sfx.playBeep(deskLeftDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
+    setTimeout(() => sfx.playBeep(deskLeftDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
+  } else if (kind === 'catFoodPack') {
+    if (catCareState.foodPackLoc !== 'DRAWER') return;
+    if (!requireEmptyHandsForPickup('the cat food pack')) return;
+    dockHeldItemIfAny();
+    catCareState.foodPackLoc = 'HELD';
+    sfx.playBeep(260, 'sine', 0.07, 0.12);
+    toast(`🐟 Grabbed Cat Food Pack (${catCareState.foodPackUses}/2 refills left) — Bring to Ginger's bowl! (Q / RMB to put back)`, 'neutral');
+  } else if (kind === 'catFoodBowl') {
+    if (game.seated || !isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45)) {
+      toast('Walk closer to Ginger\'s bowls!', 'warn');
+      return;
+    }
+    if (catCareState.waterBowlLoc === 'HELD') {
+      returnCatWaterBowlToMat(false);
+      return;
+    }
+    if (catCareState.foodPackLoc === 'HELD') {
+      if (catCareState.foodServings >= 2) {
+        toast('Ginger\'s food bowl is already full! (2/2)', 'neutral');
+        return;
+      }
+      catCareState.foodServings = 2;
+      catCareState.foodPackUses = Math.max(0, catCareState.foodPackUses - 1);
+      updateCatBowlVisuals();
+      sfx.kibblePour();
+      if (catCareState.foodPackUses <= 0) {
+        catCareState.foodPackUses = 2;
+        catCareState.foodPackLoc = 'DRAWER';
+        catFoodPackG.rotation.set(0, 0, 0);
+        toast('🥣 Filled Ginger\'s food bowl! Pack finished — fresh pack ready in the left desk drawer.', 'bonus');
+      } else {
+        toast(`🥣 Filled Ginger's food bowl! (${catCareState.foodPackUses} refill left in pack)`, 'bonus');
+      }
+    } else if (catCareState.foodServings <= 0) {
+      toast('Food bowl is empty! Open the leftmost desk drawer to grab the cat food pack.', 'warn');
+    } else {
+      toast(`Food bowl has ${catCareState.foodServings}/2 servings left.`, 'neutral');
+    }
+  } else if (kind === 'catWaterBowl') {
+    if (game.seated || !isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45)) {
+      toast('Walk closer to pick up the water bowl!', 'warn');
+      return;
+    }
+    if (catCareState.waterBowlLoc !== 'MAT') return;
+    if (catCareState.waterServings >= 4) {
+      toast('💧 Water bowl is already full (4/4)!', 'neutral');
+      return;
+    }
+    if (!requireEmptyHandsForPickup('the water bowl')) return;
+    dockHeldItemIfAny();
+    catCareState.waterBowlLoc = 'HELD';
+    sfx.playBeep(240, 'sine', 0.07, 0.12);
+    toast('💧 Carrying water bowl — bring it to the bathroom tap to refill! (Q / RMB to return)', 'neutral');
+  } else if (kind === 'catWaterSlot') {
+    if (catCareState.waterBowlLoc === 'HELD') {
+      returnCatWaterBowlToMat(false);
+    }
+  } else if (kind === 'bathFaucet') {
+    if (game.seated || !window._bathFaucetPos || !isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35)) {
+      toast('Walk closer to the bathroom tap!', 'warn');
+      return;
+    }
+    catCareState.faucetStreamTimer = 1.25;
+    sfx.waterTapFill();
+    if (catCareState.waterBowlLoc === 'HELD') {
+      if (catCareState.waterServings >= 4) {
+        toast('💧 Water bowl is already full! Bring it back to Ginger\'s mat.', 'neutral');
+      } else {
+        catCareState.waterServings = 4;
+        updateCatBowlVisuals();
+        toast('💧 Filled Ginger\'s water bowl from the tap! Carry it back to her feeding mat.', 'bonus');
+      }
+    } else {
+      toast('🚿 Running bathroom tap...', 'neutral');
+    }
   } else if (kind === 'light') {
     const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
@@ -41571,9 +42212,25 @@ function startRun(mode) {
   closetDrawer.open = false;
   closetDrawer.prog = 0;
   closetBottomDrawerG.position.z = DRESSER_Z;
+  deskLeftDrawer.open = false;
+  deskLeftDrawer.prog = 0;
+  deskLeftDrawerG.position.z = DESK_DRAWER_BASE_Z;
+  deskCenterDrawer.open = false;
+  deskCenterDrawer.prog = 0;
+  deskCenterDrawerG.position.z = DESK_DRAWER_BASE_Z;
   deskSpareDrawer.open = false;
   deskSpareDrawer.prog = 0;
   deskSpareDrawerG.position.z = DESK_DRAWER_BASE_Z;
+  Object.assign(catCareState, {
+    foodServings: 2, waterServings: 4, foodPackUses: 2,
+    foodPackLoc: 'DRAWER', waterBowlLoc: 'MAT',
+    eatTimer: 0, checkedHalfway: false, wantsToEat: false,
+    loudMeowTimer: 0, faucetStreamTimer: 0
+  });
+  catFoodPackG.rotation.set(0, 0, 0);
+  catWaterBowlG.position.set(CAT_WATER_BOWL_HOME.x, CAT_WATER_BOWL_HOME.y, CAT_WATER_BOWL_HOME.z);
+  catWaterBowlG.rotation.set(0, Math.PI * 0.5, 0);
+  updateCatBowlVisuals();
   bathDoor.open = false;
   bathDoor.prog = 0;
   bathDoorPivotG.rotation.y = 0;
@@ -41843,6 +42500,8 @@ window.addEventListener('pointerup', e => {
     else if (bball.grabbed && game.started && !game.paused && !game.over) dropBasketball();
     else if (yogaBall.grabbed && game.started && !game.paused && !game.over) { yogaBall.grabbed = false; yogaBall.vx = yogaBall.vz = 0; yogaBall.vy = -0.3; }
     else if (hula.mode !== 'FLOOR' && game.started && !game.paused && !game.over) dropHulaHoop('TAKEN OFF');
+    else if (catCareState.foodPackLoc === 'HELD' && game.started && !game.paused && !game.over) returnCatFoodPackToDrawer(false);
+    else if (catCareState.waterBowlLoc === 'HELD' && game.started && !game.paused && !game.over) returnCatWaterBowlToMat(false);
     return;
   }
   if (e.button !== 0) return;
@@ -42272,6 +42931,8 @@ window.addEventListener('keydown', e => {
     if (heldRing) { dropRing(); return; }
     if (heldDart) { dropDart(); return; }
     if (bball.grabbed) { dropBasketball(); return; }
+    if (catCareState.foodPackLoc === 'HELD') { returnCatFoodPackToDrawer(false); return; }
+    if (catCareState.waterBowlLoc === 'HELD') { returnCatWaterBowlToMat(false); return; }
   }
   if (e.code==='KeyE' && game.started && !game.paused) {
     if (juggleState.active) { stopJuggling(); return; }
@@ -43280,11 +43941,59 @@ function animate() {
     if (Math.abs(targetDrawerProg - closetDrawer.prog) <= 0.0005) closetDrawer.prog = targetDrawerProg;
     closetBottomDrawerG.position.z = DRESSER_Z - closetDrawer.prog * closetDrawer.maxSlide;
   }
-  const targetDeskDrawerProg = deskSpareDrawer.open ? 1 : 0;
-  if (Math.abs(targetDeskDrawerProg - deskSpareDrawer.prog) > 0.0005) {
-    deskSpareDrawer.prog += (targetDeskDrawerProg - deskSpareDrawer.prog) * Math.min(1, dt * 8.0);
-    if (Math.abs(targetDeskDrawerProg - deskSpareDrawer.prog) <= 0.0005) deskSpareDrawer.prog = targetDeskDrawerProg;
-    deskSpareDrawerG.position.z = DESK_DRAWER_BASE_Z + deskSpareDrawer.prog * deskSpareDrawer.maxSlide;
+  [
+    [deskLeftDrawer, deskLeftDrawerG],
+    [deskCenterDrawer, deskCenterDrawerG],
+    [deskSpareDrawer, deskSpareDrawerG]
+  ].forEach(([st, grp]) => {
+    const tgt = st.open ? 1 : 0;
+    if (Math.abs(tgt - st.prog) > 0.0005) {
+      st.prog += (tgt - st.prog) * Math.min(1, dt * 8.0);
+      if (Math.abs(tgt - st.prog) <= 0.0005) st.prog = tgt;
+      grp.position.z = DESK_DRAWER_BASE_Z + st.prog * st.maxSlide;
+    }
+  });
+  // Sync grabbable cat food pack & carried water bowl viewmodels + bathroom faucet stream
+  if (catCareState.foodPackLoc === 'DRAWER') {
+    catFoodPackG.position.set(0.16, DESK_Y - 0.205, -2.30 + deskLeftDrawer.prog * deskLeftDrawer.maxSlide);
+  } else if (catCareState.foodPackLoc === 'HELD') {
+    camera.getWorldDirection(_ybDir);
+    const rx = -_ybDir.z, rz = _ybDir.x;
+    const rLen = Math.hypot(rx, rz) || 1;
+    const nx = rx / rLen, nz = rz / rLen;
+    catFoodPackG.position.set(
+      camera.position.x + _ybDir.x * 0.56 + nx * 0.23,
+      camera.position.y + _ybDir.y * 0.56 - 0.22 + Math.sin(t * 3.4) * 0.008,
+      camera.position.z + _ybDir.z * 0.56 + nz * 0.23
+    );
+    catFoodPackG.rotation.set(0.95, player.yaw + 0.18, -0.15);
+  }
+  if (catCareState.waterBowlLoc === 'HELD') {
+    camera.getWorldDirection(_ybDir);
+    const rx = -_ybDir.z, rz = _ybDir.x;
+    const rLen = Math.hypot(rx, rz) || 1;
+    const nx = rx / rLen, nz = rz / rLen;
+    catWaterBowlG.position.set(
+      camera.position.x + _ybDir.x * 0.58 + nx * 0.22,
+      camera.position.y + _ybDir.y * 0.58 - 0.24 + Math.sin(t * 3.0) * 0.006,
+      camera.position.z + _ybDir.z * 0.58 + nz * 0.22
+    );
+    catWaterBowlG.rotation.set(0.08, player.yaw, 0);
+  }
+  if (catCareState.faucetStreamTimer > 0) {
+    catCareState.faucetStreamTimer = Math.max(0, catCareState.faucetStreamTimer - dt);
+    faucetStreamMesh.visible = catCareState.faucetStreamTimer > 0;
+    if (faucetStreamMesh.visible) {
+      const pulse = 0.88 + Math.sin(t * 36) * 0.14;
+      faucetStreamMesh.scale.set(pulse, 1, pulse);
+    }
+  } else if (faucetStreamMesh.visible) {
+    faucetStreamMesh.visible = false;
+  }
+  if (typeof teruTeruG !== 'undefined' && teruTeruG) {
+    const breeze = (game.winOpen ? 0.065 : 0.014) + ((game.weather && game.weather.windAmt) ? game.weather.windAmt * 0.14 : 0);
+    teruTeruG.rotation.z = Math.sin(t * 1.9) * breeze;
+    teruTeruG.rotation.x = Math.cos(t * 1.45 + 0.6) * breeze * 0.65;
   }
   const targetBathDoorProg = bathDoor.open ? 1 : 0;
   if (Math.abs(targetBathDoorProg - bathDoor.prog) > 0.0005) {
@@ -43697,8 +44406,8 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (wx >= -0.62 && wx <= 3.88 && wz >= -3.86 && wz <= -1.98) return DESK_Y + 0.025;
   if (Math.abs(wx + 1.24) <= 0.46 && Math.abs(wz + 4.46) <= 0.32) return 1.09;
   if (wx >= -3.05 && wx <= -0.25 && wz <= -3.95) return 1.09;
-  if (wx >= -5.52 && wx <= -3.90 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
-  if (Math.hypot(wx + 3.28, wz + 1.10) <= 0.65) return 0.09;
+  if (wx >= -5.54 && wx <= -3.26 && wz >= -3.90 && wz <= -1.10) return wz <= -3.14 ? 0.57 : 0.48;
+  if (Math.hypot(wx + 2.58, wz + 1.10) <= 0.65) return 0.09;
   return 0.0;
 }
 
@@ -43784,6 +44493,13 @@ function updateActorVisuals3d(t, dt) {
     let wantYaw = actorAnimState.catYaw;
     if (cat.state === 'CHAD_PREP' || cat.state === 'CHAD_SMUG' || isChadKick) {
       wantYaw = Math.atan2(player.x - game.cat.x, player.z - game.cat.z);
+    } else if (cat.state === 'EATING') {
+      wantYaw = Math.atan2(CAT_BOWLS_POS.x - game.cat.x, CAT_BOWLS_POS.z - game.cat.z);
+    } else if (cat.state === 'MEOWING_EMPTY_BOWL') {
+      const distPlayer = Math.hypot(player.x - game.cat.x, player.z - game.cat.z);
+      wantYaw = distPlayer < 3.2
+        ? Math.atan2(player.x - game.cat.x, player.z - game.cat.z)
+        : Math.atan2(CAT_BOWLS_POS.x - game.cat.x, CAT_BOWLS_POS.z - game.cat.z);
     } else if (cat.state === 'PLAYING_MULTIPLUG') {
       wantYaw = Math.atan2(-0.88 - game.cat.x, -3.28 - game.cat.z);
     } else if (cat.state === 'STARING') {
@@ -43807,7 +44523,13 @@ function updateActorVisuals3d(t, dt) {
       const swing = Math.min(1, cat.shakeTimer / 0.35);
       rollZ = Math.sin(((cat.shakeDuration || 1.2) - cat.shakeTimer) * 34) * 0.34 * swing;
     }
-    const pitchX = cat.isJumping ? -0.22 : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0);
+    const pitchX = cat.isJumping
+      ? -0.22
+      : (cat.state === 'EATING'
+          ? (0.24 + Math.sin(t * 9.5) * 0.11)
+          : (cat.state === 'MEOWING_EMPTY_BOWL'
+              ? (-0.10 + Math.sin(t * 5.2) * 0.06)
+              : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0)));
     catG.rotation.z = rollZ;
     catG.rotation.x = pitchX;
 
@@ -44132,8 +44854,19 @@ function syncSourceActorsTo3d() {
       cat.state === 'CHAD_SMUG'
     );
     const minCatZ = allowBayZ ? -4.72 : -3.82;
-    game.cat.x = Math.max(-5.1, Math.min(5.1, point.x));
-    game.cat.z = Math.max(minCatZ, Math.min(3.45, point.z));
+    if (cat.state === 'SLEEPING' && cat.spotIndex === 0) {
+      game.cat.x = -2.58;
+      game.cat.z = -1.10;
+    } else if (cat.state === 'SLEEPING' && cat.spotIndex === 1) {
+      game.cat.x = -4.41;
+      game.cat.z = -3.46;
+    } else if (cat.state === 'EATING' || cat.state === 'MEOWING_EMPTY_BOWL') {
+      game.cat.x = -4.82;
+      game.cat.z = -0.68;
+    } else {
+      game.cat.x = Math.max(-5.1, Math.min(5.1, point.x));
+      game.cat.z = Math.max(minCatZ, Math.min(3.45, point.z));
+    }
     game.cat.state = cat.state;
     game.cat.boops = cat.casingBoops;
     catG.visible = cat.state !== 'OFFSCREEN' && cat.state !== 'LEAVING';
