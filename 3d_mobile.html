@@ -114,7 +114,9 @@ create or modify 3d_standalone.html, and DO NOT remove music/ references.
 
 When an edited 3d_mobile.html is returned for upload to GitHub (main):
 1. Exact script-by-script diff against the current repo 3d_mobile.html:
-   - Verify only the requested sections changed.
+   - Read PART 3 (Latest Edit Handoff Log) below and compare its timestamps
+     against the repo's latest commit to ensure this is not a stale copy.
+   - Verify only the requested sections changed and match PART 3's summary.
    - Flag unexpected edits, deleted mechanics/IDs/dev buttons, or accidental
      reverts (such as music/ silent fallback, fanBayMap bayKey in quickKey,
      texture anisotropy=1, _mergeStaticMeshesByMaterial guards, or PC details).
@@ -129,6 +131,30 @@ When an edited 3d_mobile.html is returned for upload to GitHub (main):
      window.DEV_MODE = false) without this dev-only comment block, and confirm
      exact code parity between both builds.
    - Commit and push cleanly to origin/main.
+
+================================================================================
+PART 3: LATEST EDIT HANDOFF LOG (REPLACE ON EVERY NEW EDIT)
+================================================================================
+Rules for ALL agents when editing this file:
+- Before editing, compare "Edit Time" below against the current time so you
+  know this entry is from an earlier session and is NOT your edit.
+- DELETE/REPLACE the old entry below when you finish (keep only ONE latest
+  entry — do NOT append a growing history log).
+- Record:
+  * Edited By: Agent name (e.g., Neon, Antigravity)
+  * Previous Edit Time: Copy the old "Edit Time" here (or "None")
+  * Edit Time: Current date & time with timezone (e.g., YYYY-MM-DD HH:MM UTC)
+  * User Request: Short summary of what the user asked you to do
+  * What Changed: Exact functions/sections modified
+
+[LATEST EDIT]
+- Edited By: Antigravity
+- Previous Edit Time: 2026-12-28 04:53 UTC
+- Edit Time: 2026-12-28 04:57 UTC
+- User Request: Add a Latest Edit Handoff Log to the top comment so agents log
+  what was asked, what changed, and edit timestamps (replacing the previous log).
+- What Changed: Top HTML comment block in 3d_mobile.html (PART 2 step 1 note +
+  added PART 3 Latest Edit Handoff Log). No game code or scripts modified.
 ================================================================================
 -->
 <html lang="en">
