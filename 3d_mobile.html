@@ -152,6 +152,99 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 09:00 UTC
+- Edit Time: 2026-12-28 09:10 UTC
+- User Request: Redesign the bed to be more boyish and widen it to fill the gap
+  up to the nightstand; fix the overlapping thermostat and upgrade the front-left
+  wall above the bed with unique non-repetitive decor.
+- What Changed: Rebuilt bedG as a modern boyish wide platform bed (BED_W=2.24m,
+  x=-4.41) with charcoal-walnut frame, recessed steel feet, 5-panel upholstered
+  slate headboard, midnight-navy quilted comforter, heather-gray cuff, folded
+  steel-blue throw, and dual sculpted pillows; updated bed collider,
+  RING_SOLID_BOXES, and shifted cat bed (cbRing/cbPad) + cat initial coords to
+  x=-2.58; replaced rainbow book shelf & WR/GG posters with frozen bedWallDecorG
+  featuring vertical walnut acoustic slat panel, framed dark topographic map art,
+  horizontal wall-mounted graphic skateboard deck, and sculpted wall-hung
+  electric guitar; resized and relocated the smart thermostat (thScr) to
+  (-3.30, 1.88, -3.97) with zero overlap.
+
+[EDIT 2]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 08:32 UTC
+- Edit Time: 2026-12-28 09:00 UTC
+- User Request: Make the moon clearly visible in the sky from the bay window.
+- What Changed: Raised moonG from (22, 52, -240) — where it was occluded behind
+  the distant city skyline towers — to (36, 106, -252) in the open upper-right
+  starry sky band above the skyline, and increased moon/halo sprite scales for
+  clear visibility through the bay window.
+
+[EDIT 3]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 08:21 UTC
+- Edit Time: 2026-12-28 08:32 UTC
+- User Request: Darken outside houses with more realistic nocturnal colors and
+  cartoon/anime-style partial streetlamp illumination; add a visible moon to the
+  night sky; give stars natural colors and gentle glittering; add richer detail
+  to the bay window plants.
+- What Changed: Upgraded buildStarPoints() to a GPU ShaderMaterial with natural
+  multi-color stellar spectra and per-star twinkling/glitter updated in
+  updateExteriorVisibility(); repositioned and upgraded moonG (cratered gibbous
+  moon + layered halo) into the upper bay window sky view at (22, 52, -240);
+  darkened all 11 outside houses in addTwoStoreyHouse() to realistic night tones
+  and added soft warm-amber cartoon-style streetlamp facade light pools plus
+  subtle downward streetlamp beam cones in buildLampSector(); rebuilt all 5 bay
+  window plants in bayDecorG (p1G, v1G, s1G, p2G, v2G) with sculpted leaves,
+  saucers/pebbles, tiered succulent rosettes, trailing pothos vines, and
+  multi-tuft feathery pampas plumes.
+
+[EDIT 4]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 08:10 UTC
+- Edit Time: 2026-12-28 08:21 UTC
+- User Request: Add symmetrical drawers below the desk with a broadened full-width
+  under-table apron; store the spare controller in the desk drawer; move the
+  default controller into the spare controller's previous spot; move the USB hub
+  closer to the PC casing and angle it so it is unobstructed.
+- What Changed: Built full-width symmetrical broadened under-desk drawer apron
+  (deskApronG, frozen) with 3 matching drawer fronts and an interactive sliding
+  right drawer (deskSpareDrawerG, deskSpareDrawer); shifted deskUnderglowG below
+  the broadened apron and updated desk physics box minY; placed spareControllerG
+  inside the sliding desk drawer; moved activeControllerG and wirelessDockG to
+  (2.26, ..., -2.22); moved and angled usbHubG to (2.50, DESK_Y, -2.86) with
+  rotation.y = -1.02 and updated its PC uplink cable; wired deskDrawer into
+  isHitInInteractRange(), triggerInteract(), startRun(), and animate().
+
+[EDIT 5]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 07:58 UTC
+- Edit Time: 2026-12-28 08:10 UTC
+- User Request: Fix docked default and spare controller overlap; move AC remote
+  to the blank space between the PC casing and spare controller; move the phone
+  stand and phone to the AC remote's previous spot.
+- What Changed: Moved PHONE_STAND_X/Z to (1.94, -2.46) with yaw -0.22; moved
+  remoteG to (2.68, DESK_Y + 0.014, -2.24) with yaw -0.35 and updated its two
+  isNearRoomPoint() checks; separated activeControllerG/wirelessDockG to
+  (2.34, ..., -2.62) and spareControllerG to (2.26, DESK_Y + 0.075, -2.20) so
+  the docked controllers no longer overlap.
+
+[EDIT 6]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-28 07:45 UTC
+- Edit Time: 2026-12-28 07:58 UTC
+- User Request: Place the desk mobile phone on a realistic desktop mobile stand
+  without changing the phone's location on the desk, adjusting only its
+  placement and angle according to the stand.
+- What Changed: Added a frozen static anodized-aluminum desk phone stand
+  (phoneStandG, cradleG) at the phone's existing desk coordinates
+  (x=1.66, z=-2.46) with weighted base, dual rear support arms with cable
+  pass-through, hinge barrels, angled backrest, silicone anti-slip pads, and
+  split bottom cradle prongs with front retaining lips; added shared resting
+  pose constants (PHONE_STAND_X/Y/Z/YAW, PHONE_TILT_X, PHONE_REST_X/Y/Z) and
+  updated phoneG initial placement, startRun() reset, freezeStatic list, and
+  animate() resting/ring-vibration/on-ear orientation logic.
+
+[EDIT 7]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:45 UTC
@@ -161,7 +254,7 @@ Rules for ALL agents when editing this file:
   10-entry log seeded with the last 10 verified edits; updated AGENTS.md.
   No game code modified beyond the audited upload below.
 
-[EDIT 2]
+[EDIT 8]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:40 UTC (timestamp inferred; entry replaced old log)
@@ -176,7 +269,7 @@ Rules for ALL agents when editing this file:
   (bathLight, castShadow=false); updated resolveCol(), isHitInInteractRange(),
   triggerInteract(), startRun(), freezeStatic, and animate().
 
-[EDIT 3]
+[EDIT 9]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:38 UTC
 - Edit Time: 2026-12-28 06:48 UTC
@@ -188,7 +281,7 @@ Rules for ALL agents when editing this file:
   on vase mini tree, books/game cases/console/clock, headset/trophy/cans,
   bottle/hoodie, hamper handles, leaning mirror, and corduroy beanbag.
 
-[EDIT 4]
+[EDIT 10]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 05:53 UTC
 - Edit Time: 2026-12-28 06:02 UTC
@@ -197,21 +290,21 @@ Rules for ALL agents when editing this file:
 - What Changed: Replaced populateClosetBottomDrawer() to remove t-shirts and
   build sculpted ExtrudeGeometry underwear and socks with shared geometries.
 
-[EDIT 5]
+[EDIT 11]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:53 UTC
 - Edit Time: 2026-12-28 04:57 UTC
 - User Request: Add PART 3 handoff log to 3d_mobile.html header comment.
 - What Changed: Top HTML comment block in 3d_mobile.html only.
 
-[EDIT 6]
+[EDIT 12]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:40 UTC
 - Edit Time: 2026-12-28 04:53 UTC
 - User Request: Embed AGENTS.md rules & repo-only workflow in 3d_mobile.html.
 - What Changed: Added PART 1 & PART 2 top HTML comment in 3d_mobile.html.
 
-[EDIT 7]
+[EDIT 13]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 14:26 UTC
 - Edit Time: 2026-12-28 04:40 UTC
@@ -221,7 +314,7 @@ Rules for ALL agents when editing this file:
   fallback; syncStoreObjectsTo3d bayKey; anisotropy=1 on live CanvasTextures;
   _mergeStaticMeshesByMaterial hidden-node & matKey guards; Neon v1+v2 opts.
 
-[EDIT 8]
+[EDIT 14]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:44 UTC
 - Edit Time: 2026-12-27 14:26 UTC
@@ -230,7 +323,7 @@ Rules for ALL agents when editing this file:
 - What Changed: animateCurtain sweep/billow, curtainState left/right toggles,
   triggerWeather windowState.isRightHalfOpen fix, outsideLightPass dimming.
 
-[EDIT 9]
+[EDIT 15]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:16 UTC
 - Edit Time: 2026-12-27 13:44 UTC
@@ -238,7 +331,7 @@ Rules for ALL agents when editing this file:
   vaporizing splash.
 - What Changed: getWetFromRain resets, catWaterG sprites, drawMonitorCartoonDroplets.
 
-[EDIT 10]
+[EDIT 16]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 12:49 UTC
 - Edit Time: 2026-12-27 13:16 UTC
@@ -30741,90 +30834,193 @@ for (let i = 0; i < 16; i++) {
 stormCloudsGroup.visible = false;
 skyGroup.add(stormCloudsGroup);
 
-// Crisp circular pinpoint star texture so GPU Points stars look razor-sharp (never blurry blobs or harsh squares)
-function makeStarDotTex() {
-  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(8, 8, 1.0, 8, 8, 7.5);
-  gr.addColorStop(0.0, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.32, 'rgba(255,255,255,0.92)');
-  gr.addColorStop(0.68, 'rgba(220,234,255,0.22)');
-  gr.addColorStop(1.0, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
-  const t = new THREE.CanvasTexture(c);
-  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
-  return t;
-}
-const starDotTex = makeStarDotTex();
-function buildStarPoints(count, radius, pxSize, baseOpacity) {
+// Natural multi-color GPU glittering starfield (1 draw call per layer, zero CPU per-frame loop)
+const STAR_SPECTRA = [
+  [0.64, 0.80, 1.00], // O/B blue-white (Rigel / Sirius)
+  [0.78, 0.89, 1.00], // B/A pale ice-blue
+  [0.96, 0.98, 1.00], // A/F crisp pure white (Vega)
+  [1.00, 0.96, 0.82], // G warm cream-yellow (Capella)
+  [1.00, 0.84, 0.58], // K soft golden-amber (Arcturus)
+  [1.00, 0.72, 0.66]  // M subtle pale coral-rose (Betelgeuse)
+];
+function buildStarPoints(count, radius, pxSize, baseOpacity, allowSparkle = false) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
-  const colTmp = new THREE.Color();
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const speeds = new Float32Array(count);
+  const sparkles = new Float32Array(count);
+  const dprScale = Math.min(renderer.getPixelRatio ? renderer.getPixelRatio() : 1, 1.75);
+
   for (let i = 0; i < count; i++) {
     const phi = (Math.PI - 0.22) + extRand() * (Math.PI + 0.44); // ~205° facing -Z
-    const elev = 0.055 + Math.pow(extRand(), 1.35) * 1.18; // denser right above horizon/skyline in window band!
+    const elev = 0.055 + Math.pow(extRand(), 1.32) * 1.18;       // denser above skyline in window band
     const theta = Math.PI * 0.5 - elev;
     const sinT = Math.sin(theta);
     positions[i * 3]     = -1.65 - radius * Math.cos(phi) * sinT;
     positions[i * 3 + 1] =   2.0 + radius * Math.cos(theta);
     positions[i * 3 + 2] =  -4.0 + radius * Math.sin(phi) * sinT;
-    const hFade = Math.min(1, 0.42 + (elev - 0.05) * 2.2);
-    const br = (0.62 + extRand() * 0.38) * hFade;
+
+    const hFade = Math.min(1, 0.44 + (elev - 0.05) * 2.1);
+    const br = (0.58 + extRand() * 0.42) * hFade;
     const roll = extRand();
-    if (roll > 0.84) colTmp.setRGB(0.76 * br, 0.86 * br, 1.00 * br);
-    else if (roll > 0.72) colTmp.setRGB(1.00 * br, 0.93 * br, 0.82 * br);
-    else colTmp.setRGB(0.92 * br, 0.95 * br, 1.00 * br);
-    colors[i * 3] = colTmp.r; colors[i * 3 + 1] = colTmp.g; colors[i * 3 + 2] = colTmp.b;
+    let spec;
+    if (roll < 0.14) spec = STAR_SPECTRA[0];
+    else if (roll < 0.28) spec = STAR_SPECTRA[1];
+    else if (roll < 0.58) spec = STAR_SPECTRA[2];
+    else if (roll < 0.78) spec = STAR_SPECTRA[3];
+    else if (roll < 0.92) spec = STAR_SPECTRA[4];
+    else spec = STAR_SPECTRA[5];
+
+    colors[i * 3]     = spec[0] * br;
+    colors[i * 3 + 1] = spec[1] * br;
+    colors[i * 3 + 2] = spec[2] * br;
+    sizes[i] = pxSize * (0.72 + extRand() * 0.72) * dprScale;
+    phases[i] = extRand() * Math.PI * 2;
+    speeds[i] = 1.4 + extRand() * 3.4;
+    sparkles[i] = (allowSparkle && extRand() > 0.58) ? 1.0 : 0.0;
   }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const dprScale = Math.min(renderer.getPixelRatio ? renderer.getPixelRatio() : 1, 1.75);
-  return new THREE.Points(geo, new THREE.PointsMaterial({
-    size: pxSize * dprScale,
-    sizeAttenuation: false,
-    map: starDotTex,
-    vertexColors: true,
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  geo.setAttribute('aSparkle', new THREE.BufferAttribute(sparkles, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: baseOpacity }
+    },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aSpeed;
+      attribute float aSparkle;
+      uniform float uTime;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSparkle;
+      void main() {
+        vColor = aColor;
+        float w1 = sin(uTime * aSpeed + aPhase);
+        float w2 = sin(uTime * (aSpeed * 1.73) + aPhase * 2.1);
+        float tw = 0.62 + 0.26 * w1 + 0.12 * w2;
+        vTwinkle = clamp(tw, 0.28, 1.15);
+        vSparkle = aSparkle;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * (0.86 + 0.24 * vTwinkle) * (aSparkle > 0.5 ? 1.45 : 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSparkle;
+      void main() {
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float r = length(p);
+        if (r > 0.5) discard;
+        float core = exp(-r * r * 28.0);
+        float halo = exp(-r * r * 7.5) * 0.35;
+        float crossSp = 0.0;
+        if (vSparkle > 0.5) {
+          float sx = exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 6.5);
+          float sy = exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 6.5);
+          crossSp = (sx + sy) * 0.55 * max(0.0, vTwinkle - 0.55);
+        }
+        float alpha = clamp((core + halo + crossSp) * vTwinkle * uOpacity, 0.0, 1.0);
+        vec3 col = mix(vColor, vec3(1.0), core * 0.45);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
     transparent: true,
-    opacity: baseOpacity,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     toneMapped: false
-  }));
+  });
+  return new THREE.Points(geo, mat);
 }
-const starsDim = buildStarPoints(680, 286, 2.0, 0.90);
-const starsBright = buildStarPoints(140, 284, 3.2, 0.94);
+const starsDim = buildStarPoints(720, 286, 2.5, 0.90, false);
+const starsBright = buildStarPoints(170, 284, 4.4, 0.96, true);
 skyGroup.add(starsDim);
 skyGroup.add(starsBright);
 
-// High natural moon with subtle crater texture & soft cool corona halo (well inside far=360)
-function makeMoonTex() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+// Clearly visible luminous night moon framed in upper bay-window sky with cratered disc & soft lunar halo
+function makeMoonDiscTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#f8f6dc'; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 20; i++) {
-    g.fillStyle = `rgba(175,180,190,${(0.10 + extRand() * 0.16).toFixed(2)})`;
-    g.beginPath();
-    g.arc(extRand() * 128, extRand() * 128, 6 + extRand() * 16, 0, Math.PI * 2);
-    g.fill();
+  g.clearRect(0, 0, 256, 256);
+  const cx = 128, cy = 128, R = 104;
+  g.save();
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+
+  // Warm pale ivory-silver lunar base gradient
+  const baseGrad = g.createRadialGradient(cx - 22, cy - 22, 12, cx, cy, R);
+  baseGrad.addColorStop(0.0, '#fffef2');
+  baseGrad.addColorStop(0.62, '#f4f0d8');
+  baseGrad.addColorStop(0.88, '#d8d6c2');
+  baseGrad.addColorStop(1.0, '#b5b8be');
+  g.fillStyle = baseGrad;
+  g.fillRect(0, 0, 256, 256);
+
+  // Subtle lunar maria (dark seas) + soft craters
+  const maria = [
+    [98, 96, 32, 0.16], [148, 86, 26, 0.14], [156, 134, 34, 0.15],
+    [112, 152, 24, 0.12], [82, 132, 20, 0.11], [134, 114, 18, 0.10]
+  ];
+  maria.forEach(([mx, my, mr, ma]) => {
+    const mg = g.createRadialGradient(mx, my, mr * 0.15, mx, my, mr);
+    mg.addColorStop(0, `rgba(110,122,145,${ma})`);
+    mg.addColorStop(1, 'rgba(110,122,145,0)');
+    g.fillStyle = mg;
+    g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+  });
+  for (let i = 0; i < 18; i++) {
+    const crx = 46 + extRand() * 164, cry = 46 + extRand() * 164, crr = 4 + extRand() * 10;
+    g.fillStyle = `rgba(128,136,154,${(0.08 + extRand() * 0.12).toFixed(2)})`;
+    g.beginPath(); g.arc(crx, cry, crr, 0, Math.PI * 2); g.fill();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+
+  // Gentle waning-gibbous night shadow along lower-left limb for realistic 3D lunar depth
+  const limbGrad = g.createRadialGradient(cx + 38, cy - 26, R * 0.55, cx + 12, cy - 8, R * 1.15);
+  limbGrad.addColorStop(0.0, 'rgba(8,14,32,0)');
+  limbGrad.addColorStop(0.76, 'rgba(8,14,32,0.06)');
+  limbGrad.addColorStop(0.92, 'rgba(8,14,32,0.48)');
+  limbGrad.addColorStop(1.0, 'rgba(6,10,24,0.82)');
+  g.fillStyle = limbGrad;
+  g.fillRect(0, 0, 256, 256);
+  g.restore();
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 const moonG = new THREE.Group();
-moonG.position.set(-42, 58, -248);
-const moon = new THREE.Mesh(
-  new THREE.SphereGeometry(5.2, 20, 16),
-  new THREE.MeshBasicMaterial({ map: makeMoonTex(), color: '#fef9c3', toneMapped: false })
-);
+moonG.position.set(36, 106, -252);
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeMoonDiscTex(), color: '#fffde7', transparent: true, opacity: 0.99,
+  depthWrite: false, toneMapped: false
+}));
+moon.scale.set(22, 22, 1);
 moonG.add(moon);
-const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: extGlowTex, color: '#9bb8f5', transparent: true, opacity: 0.34,
+const moonInnerGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#e0ecff', transparent: true, opacity: 0.42,
   blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
 }));
-moonHalo.scale.set(28, 28, 1);
+moonInnerGlow.scale.set(42, 42, 1);
+moonG.add(moonInnerGlow);
+const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: extGlowTex, color: '#93c5fd', transparent: true, opacity: 0.26,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+}));
+moonHalo.scale.set(82, 82, 1);
 moonG.add(moonHalo);
-exteriorG.add(moonG);
-registerExtCull(moonG, -58, -26, 40, 76, -264, -232, { sillCheck: false });
+skyGroup.add(moonG);
 
 // 2. Moody Night Ground, Lawn Grass, Plaster Wall & Asphalt Street Textures
 function makeLawnTex(repX = 7, repY = 3.5) {
@@ -31422,6 +31618,56 @@ const streetLampSpecs = [
   [-22.5, -15.3, -1], [-10.2, -15.3, -1], [0.6, -15.3, -1], [13.8, -15.3, -1], [26.5, -15.3, -1],
   [-16.0, -23.3,  1], [ -5.4, -23.3,  1], [6.8, -23.3,  1], [19.6, -23.3,  1], [32.0, -23.3,  1]
 ];
+// Soft cartoon/anime streetlamp downward beam cone + warm facade light-wash textures
+function makeLampConeTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  const grad = g.createLinearGradient(0, 8, 0, 126);
+  grad.addColorStop(0.0, 'rgba(254, 240, 138, 0.58)');
+  grad.addColorStop(0.28, 'rgba(251, 191, 36, 0.28)');
+  grad.addColorStop(0.68, 'rgba(245, 158, 11, 0.10)');
+  grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(56, 8);
+  g.lineTo(72, 8);
+  g.lineTo(122, 126);
+  g.lineTo(6, 126);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeFacadeLampWashTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  // Animated-film style arched downward warm streetlamp pool on a dark night building
+  const rg = g.createRadialGradient(64, 34, 4, 64, 66, 62);
+  rg.addColorStop(0.0, 'rgba(254, 230, 138, 0.92)');
+  rg.addColorStop(0.32, 'rgba(251, 186, 60, 0.56)');
+  rg.addColorStop(0.68, 'rgba(217, 119, 26, 0.20)');
+  rg.addColorStop(1.0, 'rgba(180, 83, 9, 0.0)');
+  g.fillStyle = rg;
+  g.beginPath();
+  g.moveTo(42, 14);
+  g.quadraticCurveTo(64, 2, 86, 14);
+  g.lineTo(126, 126);
+  g.lineTo(2, 126);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const extLampConeMat = new THREE.SpriteMaterial({
+  map: makeLampConeTex(), color: '#fde68a', transparent: true, opacity: 0.24,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+});
+const extFacadeLampMat = new THREE.MeshBasicMaterial({
+  map: makeFacadeLampWashTex(), color: '#fbbf24', transparent: true, opacity: 0.58,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+});
+
 const buildLampSector = (list) => {
   if (!list.length) return;
   const sg = new THREE.Group();
@@ -31448,8 +31694,11 @@ const buildLampSector = (list) => {
     _instM.compose(_instP, _instQ, _instS);
     poolInst.setMatrixAt(i, _instM);
     const halo = new THREE.Sprite(extLampHaloMat);
-    halo.scale.set(3.2, 3.2, 1);
+    halo.scale.set(3.0, 3.0, 1);
     halo.position.set(x, 0.12 + poleH + 0.24, z + armDirZ * 1.28); sg.add(halo);
+    const cone = new THREE.Sprite(extLampConeMat);
+    cone.scale.set(4.8, 5.1, 1);
+    cone.position.set(x, 0.12 + poleH * 0.52, z + armDirZ * 1.28); sg.add(cone);
   });
   _instQ.identity();
   poolInst.instanceMatrix.needsUpdate = true;
@@ -31463,16 +31712,18 @@ buildLampSector(streetLampSpecs.filter(l => l[0] < -9));
 buildLampSector(streetLampSpecs.filter(l => l[0] >= -9 && l[0] <= 10));
 buildLampSector(streetLampSpecs.filter(l => l[0] > 10));
 
-// 7. 11 Detailed 2-Storey Houses (was ~38 draw calls EACH -> now 2-3 draw calls EACH via vertex-color batching!)
-const houseWinColors = ['#060911', '#fbbf24', '#fdba74', '#38bdf8'];
+// 7. 11 Detailed 2-Storey Houses (dark realistic night tones + partial cartoon-style streetlamp pools!)
+const houseWinColors = ['#04070e', '#fbbf24', '#fdba74', '#38bdf8'];
+const _farStreetLamps = streetLampSpecs.filter(l => l[1] < -20);
 function addTwoStoreyHouse(opts) {
   const { x, z, w, h1 = 3.25, h2 = 3.15, d = 6.2, wallHex, trimHex, roofHex, roofType = 'flat', balconySide = 0, wins = [0, 1, 0, 2] } = opts;
   const hg = new THREE.Group();
   hg.position.set(x, 0, z);
   const hTotal = h1 + h2;
-  const wc = extShadeHex(wallHex, 0.72);
-  const tc = extShadeHex(trimHex, 0.76);
-  const rc = extShadeHex(roofHex, 0.74);
+  // Deep realistic nighttime shadow shading (unlit walls sit in dark cool night shadow)
+  const wc = extShadeHex(wallHex, 0.40);
+  const tc = extShadeHex(trimHex, 0.44);
+  const rc = extShadeHex(roofHex, 0.42);
   const sMB = makeMergeBuilder();
   const lMB = makeMergeBuilder();
 
@@ -31539,6 +31790,29 @@ function addTwoStoreyHouse(opts) {
 
   hg.add(sMB.build(extVColMat));
   if (lMB.count > 0) hg.add(lMB.build(extVColLitMat));
+
+  // Partial cartoon/anime streetlamp light-wash clipped strictly to the building's front facade
+  const lampSpan = 5.4;
+  const lampPoolH = Math.min(hTotal - 0.15, 5.45);
+  for (let li = 0; li < _farStreetLamps.length; li++) {
+    const lx = _farStreetLamps[li][0] - x;
+    const p0 = Math.max(-w * 0.5, lx - lampSpan * 0.5);
+    const p1 = Math.min( w * 0.5, lx + lampSpan * 0.5);
+    if (p1 - p0 > 0.35) {
+      const pw = p1 - p0;
+      const u0 = (p0 - (lx - lampSpan * 0.5)) / lampSpan;
+      const u1 = (p1 - (lx - lampSpan * 0.5)) / lampSpan;
+      const washGeo = new THREE.PlaneGeometry(pw, lampPoolH);
+      const uvAttr = washGeo.attributes.uv;
+      uvAttr.setXY(0, u0, 1); uvAttr.setXY(1, u1, 1);
+      uvAttr.setXY(2, u0, 0); uvAttr.setXY(3, u1, 0);
+      uvAttr.needsUpdate = true;
+      const washMesh = new THREE.Mesh(washGeo, extFacadeLampMat);
+      washMesh.position.set((p0 + p1) * 0.5, lampPoolH * 0.5 + 0.12, d * 0.5 + 0.025);
+      hg.add(washMesh);
+    }
+  }
+
   const sHalo = new THREE.Sprite(extSconceHaloMat);
   sHalo.scale.set(1.1, 1.1, 1);
   sHalo.position.set(bx + bw * 0.28, h1 + 2.38, d * 0.5 + 0.24);
@@ -31547,17 +31821,17 @@ function addTwoStoreyHouse(opts) {
   registerExtCull(hg, x - w * 0.5 - 0.6, x + w * 0.5 + 0.6, 0, topY, z - d * 0.5 - 0.6, z + d * 0.5 + 1.4, { sillCheck: false });
 }
 [
-  { x: -45.6, z: -29.8, w: 7.4, h1: 3.10, h2: 3.05, wallHex: '#333b49', trimHex: '#465061', roofHex: '#181e2c', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
-  { x: -36.8, z: -29.2, w: 7.6, h1: 3.30, h2: 3.15, wallHex: '#47362e', trimHex: '#5c493e', roofHex: '#241714', roofType: 'pitched', balconySide: -1, wins: [1, 0, 0, 1] },
-  { x: -28.0, z: -30.1, w: 7.8, h1: 3.20, h2: 3.15, wallHex: '#36403c', trimHex: '#495651', roofHex: '#182022', roofType: 'flat',    balconySide:  0, wins: [0, 2, 1, 0] },
-  { x: -19.2, z: -29.8, w: 7.4, h1: 3.15, h2: 3.05, wallHex: '#2e3846', trimHex: '#414d5e', roofHex: '#151b26', roofType: 'flat',    balconySide:  1, wins: [1, 0, 2, 0] },
-  { x: -10.5, z: -29.0, w: 7.8, h1: 3.35, h2: 3.20, wallHex: '#49382f', trimHex: '#5e4c41', roofHex: '#241614', roofType: 'pitched', balconySide: -1, wins: [0, 1, 3, 2] },
-  { x:  -1.4, z: -30.2, w: 8.0, h1: 3.30, h2: 3.25, wallHex: '#353e38', trimHex: '#4b574f', roofHex: '#1a2126', roofType: 'flat',    balconySide:  1, wins: [2, 1, 1, 0] },
-  { x:   7.6, z: -29.2, w: 7.4, h1: 3.20, h2: 3.10, wallHex: '#413e38', trimHex: '#57534b', roofHex: '#1d1a22', roofType: 'pitched', balconySide: -1, wins: [1, 0, 2, 1] },
-  { x:  16.2, z: -30.0, w: 7.6, h1: 3.25, h2: 3.15, wallHex: '#2c3244', trimHex: '#424961', roofHex: '#151926', roofType: 'flat',    balconySide:  0, wins: [0, 3, 1, 0] },
-  { x:  25.0, z: -29.3, w: 7.8, h1: 3.30, h2: 3.10, wallHex: '#463732', trimHex: '#5d4b44', roofHex: '#221818', roofType: 'pitched', balconySide: -1, wins: [1, 0, 2, 0] },
-  { x:  33.8, z: -29.9, w: 7.5, h1: 3.15, h2: 3.15, wallHex: '#313a46', trimHex: '#465161', roofHex: '#171d29', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
-  { x:  42.8, z: -29.4, w: 7.8, h1: 3.25, h2: 3.10, wallHex: '#3a423e', trimHex: '#505b56', roofHex: '#1a2024', roofType: 'pitched', balconySide:  0, wins: [2, 0, 1, 0] }
+  { x: -45.6, z: -29.8, w: 7.4, h1: 3.10, h2: 3.05, wallHex: '#252c38', trimHex: '#353e4d', roofHex: '#121722', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
+  { x: -36.8, z: -29.2, w: 7.6, h1: 3.30, h2: 3.15, wallHex: '#382722', trimHex: '#4b3830', roofHex: '#1b1110', roofType: 'pitched', balconySide: -1, wins: [1, 0, 0, 1] },
+  { x: -28.0, z: -30.1, w: 7.8, h1: 3.20, h2: 3.15, wallHex: '#28312f', trimHex: '#394542', roofHex: '#12181c', roofType: 'flat',    balconySide:  0, wins: [0, 2, 1, 0] },
+  { x: -19.2, z: -29.8, w: 7.4, h1: 3.15, h2: 3.05, wallHex: '#232c3a', trimHex: '#344052', roofHex: '#10151f', roofType: 'flat',    balconySide:  1, wins: [1, 0, 2, 0] },
+  { x: -10.5, z: -29.0, w: 7.8, h1: 3.35, h2: 3.20, wallHex: '#3b2b24', trimHex: '#4f3c33', roofHex: '#1c1110', roofType: 'pitched', balconySide: -1, wins: [0, 1, 3, 2] },
+  { x:  -1.4, z: -30.2, w: 8.0, h1: 3.30, h2: 3.25, wallHex: '#262f2b', trimHex: '#38443e', roofHex: '#13191e', roofType: 'flat',    balconySide:  1, wins: [2, 1, 1, 0] },
+  { x:   7.6, z: -29.2, w: 7.4, h1: 3.20, h2: 3.10, wallHex: '#332f2b', trimHex: '#47423c', roofHex: '#16141c', roofType: 'pitched', balconySide: -1, wins: [1, 0, 2, 1] },
+  { x:  16.2, z: -30.0, w: 7.6, h1: 3.25, h2: 3.15, wallHex: '#222737', trimHex: '#343b50', roofHex: '#101420', roofType: 'flat',    balconySide:  0, wins: [0, 3, 1, 0] },
+  { x:  25.0, z: -29.3, w: 7.8, h1: 3.30, h2: 3.10, wallHex: '#382a27', trimHex: '#4c3b36', roofHex: '#1a1214', roofType: 'pitched', balconySide: -1, wins: [1, 0, 2, 0] },
+  { x:  33.8, z: -29.9, w: 7.5, h1: 3.15, h2: 3.15, wallHex: '#252d38', trimHex: '#374252', roofHex: '#121722', roofType: 'flat',    balconySide:  1, wins: [0, 1, 0, 2] },
+  { x:  42.8, z: -29.4, w: 7.8, h1: 3.25, h2: 3.10, wallHex: '#2c3432', trimHex: '#3e4946', roofHex: '#14191e', roofType: 'pitched', balconySide:  0, wins: [2, 0, 1, 0] }
 ].forEach(addTwoStoreyHouse);
 
 // Detailed branching instanced neighborhood trees positioned STRICTLY CLEAR of all house footprints!
@@ -31787,17 +32061,26 @@ function updateExteriorCulling(t, cloudDim) {
   exteriorG.visible = true;
   skyGroup.visible = true;
 
-  // Sky cloud dimming + dark storm clouds + gentle crisp star shimmer (only runs when looking out window!)
+  // Sky cloud dimming + dark storm clouds + natural GPU star glittering (only runs when looking out window!)
   skyP.material.color.setScalar(1 - cloudDim * 0.88);
   const starVis = Math.max(0.0, 1 - cloudDim * 1.15);
-  starsDim.material.opacity = 0.90 * starVis;
-  starsBright.material.opacity = (0.86 + 0.12 * Math.sin(t * 2.1)) * starVis;
-  // Hide moon & dim its halo behind overcast storm clouds
+  if (starsDim.material.uniforms) {
+    starsDim.material.uniforms.uTime.value = t;
+    starsDim.material.uniforms.uOpacity.value = 0.90 * starVis;
+  }
+  if (starsBright.material.uniforms) {
+    starsBright.material.uniforms.uTime.value = t;
+    starsBright.material.uniforms.uOpacity.value = 0.96 * starVis;
+  }
+  // Hide moon & dim its halos behind overcast storm clouds
   if (typeof moon !== 'undefined' && moon) {
-    moon.material.color.setRGB(0.996 * (1 - cloudDim * 0.90), 0.976 * (1 - cloudDim * 0.90), 0.765 * (1 - cloudDim * 0.90));
+    moon.material.opacity = 0.98 * Math.max(0, 1 - cloudDim * 0.92);
+  }
+  if (typeof moonInnerGlow !== 'undefined' && moonInnerGlow) {
+    moonInnerGlow.material.opacity = 0.38 * Math.max(0, 1 - cloudDim * 1.1);
   }
   if (typeof moonHalo !== 'undefined' && moonHalo) {
-    moonHalo.material.opacity = 0.34 * Math.max(0, 1 - cloudDim * 1.1);
+    moonHalo.material.opacity = 0.24 * Math.max(0, 1 - cloudDim * 1.1);
   }
   // Billowing dark storm clouds drifting across the sky above the skyline
   if (typeof stormCloudsGroup !== 'undefined') {
@@ -32249,125 +32532,275 @@ winGroup.add(rPane);
 scene.add(winGroup);
 tagObj(winGroup, 'window', () => game.drone.state === 'AT_WINDOW' ? 'E / Click: Open Window for Drone!' : `E / Click: ${game.winOpen?'Close':'Open'} Window`);
 
-// Bay Window Potted Plants & Ceramic Vases (cushion/mat removed per request)
+// Bay Window Detailed Potted Plants & Sculpted Ceramic Vases (frozen via freezeStatic)
 const bayDecorG = new THREE.Group();
 
-const potTerracottaMat = new THREE.MeshStandardMaterial({ color:'#a85a3e', roughness:0.88, metalness:0.0 });
-const potCreamMat = new THREE.MeshStandardMaterial({ color:'#e2dcd0', roughness:0.74, metalness:0.0 });
-const potSageMat = new THREE.MeshStandardMaterial({ color:'#6b7f70', roughness:0.84, metalness:0.0 });
-const potStoneMat = new THREE.MeshStandardMaterial({ color:'#6f6965', roughness:0.88, metalness:0.0 });
-const potSlateMat = new THREE.MeshStandardMaterial({ color:'#556275', roughness:0.78, metalness:0.0 });
-const soilMat = new THREE.MeshStandardMaterial({ color:'#2b2019', roughness:0.98, metalness:0.0 });
-const leafMatA = new THREE.MeshStandardMaterial({ color:'#2f5e41', roughness:0.82, metalness:0.0, side:THREE.DoubleSide });
-const leafMatB = new THREE.MeshStandardMaterial({ color:'#487b56', roughness:0.80, metalness:0.0, side:THREE.DoubleSide });
-const leafSageMat = new THREE.MeshStandardMaterial({ color:'#7c9e82', roughness:0.82, metalness:0.0, side:THREE.DoubleSide });
-const stemMat = new THREE.MeshStandardMaterial({ color:'#4f6348', roughness:0.90, metalness:0.0 });
-const driedMat = new THREE.MeshStandardMaterial({ color:'#d4c6b0', roughness:0.96, metalness:0.0 });
+const potTerracottaMat = new THREE.MeshStandardMaterial({ color:'#a85a3e', roughness:0.86, metalness:0.0 });
+const potTerracottaDarkMat = new THREE.MeshStandardMaterial({ color:'#8c4730', roughness:0.90, metalness:0.0 });
+const potCreamMat = new THREE.MeshStandardMaterial({ color:'#e2dcd0', roughness:0.68, metalness:0.02 });
+const potCreamTrimMat = new THREE.MeshStandardMaterial({ color:'#c7bfb0', roughness:0.82, metalness:0.0 });
+const potSageMat = new THREE.MeshStandardMaterial({ color:'#6b7f70', roughness:0.82, metalness:0.0 });
+const potStoneMat = new THREE.MeshStandardMaterial({ color:'#6f6965', roughness:0.86, metalness:0.0 });
+const potSlateMat = new THREE.MeshStandardMaterial({ color:'#4c596b', roughness:0.74, metalness:0.04 });
+const soilMat = new THREE.MeshStandardMaterial({ color:'#241a14', roughness:0.98, metalness:0.0 });
+const pebbleMat = new THREE.MeshStandardMaterial({ color:'#8f887d', roughness:0.92, metalness:0.0 });
+const leafMatA = new THREE.MeshStandardMaterial({ color:'#245338', roughness:0.68, metalness:0.02, side:THREE.DoubleSide });
+const leafMatB = new THREE.MeshStandardMaterial({ color:'#3c734b', roughness:0.65, metalness:0.02, side:THREE.DoubleSide });
+const leafYoungMat = new THREE.MeshStandardMaterial({ color:'#558f5c', roughness:0.62, metalness:0.02, side:THREE.DoubleSide });
+const leafSageMat = new THREE.MeshStandardMaterial({ color:'#7c9e82', roughness:0.78, metalness:0.0, side:THREE.DoubleSide });
+const leafSageLightMat = new THREE.MeshStandardMaterial({ color:'#9bb89e', roughness:0.80, metalness:0.0, side:THREE.DoubleSide });
+const succTipMat = new THREE.MeshStandardMaterial({ color:'#95b39a', roughness:0.76, metalness:0.0 });
+const stemMat = new THREE.MeshStandardMaterial({ color:'#45593f', roughness:0.88, metalness:0.0 });
+const woodyStemMat = new THREE.MeshStandardMaterial({ color:'#5e5243', roughness:0.92, metalness:0.0 });
+const driedMat = new THREE.MeshStandardMaterial({ color:'#ddd0bc', roughness:0.96, metalness:0.0 });
+const driedWarmMat = new THREE.MeshStandardMaterial({ color:'#cbb99d', roughness:0.96, metalness:0.0 });
+const driedLightMat = new THREE.MeshStandardMaterial({ color:'#ebe2d3', roughness:0.95, metalness:0.0 });
 
-// 1. Medium terracotta potted leafy plant (left angled wing)
+// Helper: sculpted organically arched botanical leaf (pointed tip + central crease + natural droop)
+function makeBotanicalLeafGeo(w, len, droop = 0.026, cup = 0.010) {
+  const geo = new THREE.PlaneGeometry(w, len, 4, 7);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const v = (y + len * 0.5) / len; // 0 at base petiole -> 1 at pointed tip
+    // Natural teardrop/heart-lanceolate profile
+    const widthScale = Math.sin(Math.pow(v, 0.72) * Math.PI);
+    const nx = x * widthScale;
+    const midCup = Math.abs(x / (w * 0.5)) * cup * Math.sin(v * Math.PI);
+    const archZ = -droop * Math.pow(v, 1.85) + midCup;
+    pos.setXYZ(i, nx, v * len, archZ);
+  }
+  geo.rotateX(Math.PI * 0.5); // base at (0,0,0), extends along +Z, curves downward in -Y
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Helper: cupped oval eucalyptus leaf
+function makeEucLeafGeo(r) {
+  const geo = new THREE.PlaneGeometry(r * 2.0, r * 2.35, 3, 4);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const v = (y + r * 1.175) / (r * 2.35);
+    const profile = Math.sin(Math.pow(v, 0.82) * Math.PI);
+    const cup = (x * x) / (r * r + 1e-4) * r * 0.16 - v * v * r * 0.18;
+    pos.setXYZ(i, x * profile, v * r * 2.35, cup);
+  }
+  geo.rotateX(Math.PI * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Shared sculpted botanical geometries
+const bayTropLeafGeo = makeBotanicalLeafGeo(0.095, 0.165, 0.036, 0.012);
+const baySmallLeafGeo = makeBotanicalLeafGeo(0.056, 0.088, 0.018, 0.008);
+const bayEucLeafGeo = makeEucLeafGeo(0.025);
+const bayPebbleGeo = new THREE.DodecahedronGeometry(0.011, 0);
+const bayPlumeFluffGeo = new THREE.ConeGeometry(0.018, 0.052, 6);
+const baySuccPetalGeo = (() => {
+  const g = new THREE.ConeGeometry(0.019, 0.052, 6);
+  g.scale(1.0, 1.0, 0.46);
+  g.translate(0, 0.022, 0);
+  return g;
+})();
+
+// 1. Detailed Terracotta Potted Tropical Plant w/ Saucer, Pebbles & Sculpted Arched Leaves (left wing)
 const p1G = new THREE.Group(); p1G.position.set(-2.46, BAY_Y0, -4.52);
-const p1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.080, 0.16, 16), potTerracottaMat); p1Body.position.y = 0.08; p1G.add(p1Body);
-const p1Rim = new THREE.Mesh(new THREE.CylinderGeometry(0.116, 0.112, 0.028, 16), potTerracottaMat); p1Rim.position.y = 0.156; p1G.add(p1Rim);
-const p1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.102, 16), soilMat); p1Soil.rotation.x = -Math.PI / 2; p1Soil.position.y = 0.162; p1G.add(p1Soil);
-for (let i = 0; i < 10; i++) {
-  const ang = (i / 10) * Math.PI * 2 + (i % 2) * 0.2;
-  const h = 0.15 + (i % 3) * 0.065;
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, h, 5), stemMat);
-  stem.position.set(Math.cos(ang) * 0.032, 0.16 + h * 0.42, Math.sin(ang) * 0.032);
-  stem.rotation.z = -Math.cos(ang) * (0.36 + (i % 2) * 0.18);
-  stem.rotation.x = Math.sin(ang) * (0.36 + (i % 2) * 0.18);
-  p1G.add(stem);
-  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.056, 8, 6), i % 2 ? leafMatA : leafMatB);
-  leaf.scale.set(0.68, 0.14, 1.38);
-  leaf.position.set(Math.cos(ang) * (0.075 + (i % 3) * 0.028), 0.175 + h * 0.78, Math.sin(ang) * (0.075 + (i % 3) * 0.028));
-  leaf.rotation.y = -ang + Math.PI * 0.5;
-  leaf.rotation.x = 0.48 + (i % 2) * 0.2;
+const p1Saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.092, 0.016, 18), potTerracottaDarkMat);
+p1Saucer.position.y = 0.008; p1G.add(p1Saucer);
+const p1Body = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.078, 0.154, 18), potTerracottaMat);
+p1Body.position.y = 0.090; p1G.add(p1Body);
+const p1Rim = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.113, 0.030, 18), potTerracottaMat);
+p1Rim.position.y = 0.164; p1G.add(p1Rim);
+const p1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.102, 16), soilMat);
+p1Soil.rotation.x = -Math.PI / 2; p1Soil.position.y = 0.172; p1G.add(p1Soil);
+for (let pi = 0; pi < 7; pi++) {
+  const pa = pi * 0.92 + 0.3, pr = 0.032 + (pi % 3) * 0.024;
+  const peb = new THREE.Mesh(bayPebbleGeo, pebbleMat);
+  peb.scale.set(1.2, 0.55, 0.95);
+  peb.position.set(Math.cos(pa) * pr, 0.174, Math.sin(pa) * pr);
+  peb.rotation.set(pi * 0.4, pi * 0.7, 0);
+  p1G.add(peb);
+}
+// 14 curved arching petioles + sculpted veined leaves in outer mature + inner young tiers
+for (let i = 0; i < 14; i++) {
+  const inner = i >= 9;
+  const idx = inner ? (i - 9) : i;
+  const cnt = inner ? 5 : 9;
+  const ang = (idx / cnt) * Math.PI * 2 + (inner ? 0.35 : (idx % 2) * 0.16);
+  const h = inner ? (0.14 + (idx % 2) * 0.04) : (0.19 + (idx % 3) * 0.045);
+  const spread = inner ? 0.065 : (0.115 + (idx % 3) * 0.024);
+  const c = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(Math.cos(ang) * 0.015, 0.168, Math.sin(ang) * 0.015),
+    new THREE.Vector3(Math.cos(ang) * spread * 0.55, 0.175 + h * 0.72, Math.sin(ang) * spread * 0.55),
+    new THREE.Vector3(Math.cos(ang) * spread, 0.172 + h, Math.sin(ang) * spread)
+  ]);
+  p1G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, inner ? 0.0038 : 0.0052, 5, false), stemMat));
+  const tip = c.getPoint(1);
+  const lfMat = inner ? leafYoungMat : (idx % 2 ? leafMatA : leafMatB);
+  const leaf = new THREE.Mesh(bayTropLeafGeo, lfMat);
+  const sc = inner ? (0.64 + (idx % 2) * 0.12) : (0.88 + (idx % 3) * 0.12);
+  leaf.scale.setScalar(sc);
+  leaf.position.copy(tip);
+  leaf.rotation.order = 'YXZ';
+  leaf.rotation.y = Math.atan2(Math.cos(ang), Math.sin(ang));
+  leaf.rotation.x = inner ? -0.22 : (0.12 + (idx % 2) * 0.16);
+  leaf.rotation.z = (idx % 2 ? 1 : -1) * 0.10;
   p1G.add(leaf);
 }
 bayDecorG.add(p1G);
 
-// 2. Tall matte cream ceramic vase + eucalyptus sprigs (back-left)
+// 2. Tall Ribbed Matte Cream Ceramic Vase + Dense Eucalyptus Sprigs (back-left)
 const v1Pts = [
-  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.044, 0.0), new THREE.Vector2(0.072, 0.065),
-  new THREE.Vector2(0.074, 0.125), new THREE.Vector2(0.042, 0.195), new THREE.Vector2(0.027, 0.238),
-  new THREE.Vector2(0.036, 0.268), new THREE.Vector2(0.030, 0.268), new THREE.Vector2(0.022, 0.235)
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.046, 0.0), new THREE.Vector2(0.075, 0.062),
+  new THREE.Vector2(0.076, 0.128), new THREE.Vector2(0.044, 0.194), new THREE.Vector2(0.028, 0.236),
+  new THREE.Vector2(0.032, 0.244), new THREE.Vector2(0.029, 0.252), new THREE.Vector2(0.038, 0.274),
+  new THREE.Vector2(0.031, 0.274), new THREE.Vector2(0.023, 0.236)
 ];
 const v1G = new THREE.Group(); v1G.position.set(-2.12, BAY_Y0, -4.64);
-v1G.add(new THREE.Mesh(new THREE.LatheGeometry(v1Pts, 18), potCreamMat));
-[[0, 0, -0.05, 0.25, 0.03], [0.06, -0.03, 0.08, 0.21, -0.04], [-0.07, 0.02, -0.02, 0.19, 0.06]].forEach(([tx, tz, mx, mh, mz], si) => {
+v1G.add(new THREE.Mesh(new THREE.LatheGeometry(v1Pts, 20), potCreamMat));
+const v1Band = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.004, 8, 18), potCreamTrimMat);
+v1Band.rotation.x = Math.PI * 0.5; v1Band.position.y = 0.236; v1G.add(v1Band);
+
+[
+  [0.01, 0.01, -0.055, 0.28, 0.035],
+  [0.085, -0.04, 0.095, 0.24, -0.05],
+  [-0.085, 0.03, -0.035, 0.22, 0.075],
+  [0.035, 0.075, 0.045, 0.18, 0.065]
+].forEach(([tx, tz, mx, mh, mz], si) => {
   const c = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.21, 0),
-    new THREE.Vector3(mx * 0.5, 0.27 + mh * 0.4, mz * 0.5),
+    new THREE.Vector3(0, 0.22, 0),
+    new THREE.Vector3(mx * 0.52, 0.27 + mh * 0.48, mz * 0.52),
     new THREE.Vector3(tx, 0.26 + mh, tz)
   ]);
-  v1G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 10, 0.0045, 5, false), stemMat));
-  for (let k = 1; k <= 4; k++) {
-    const pt = c.getPoint(k * 0.22);
+  v1G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.0042, 5, false), woodyStemMat));
+  const pairs = 6;
+  for (let k = 1; k <= pairs; k++) {
+    const u = 0.20 + (k / pairs) * 0.78;
+    const pt = c.getPoint(u);
+    const taper = 1.08 - (k / pairs) * 0.44;
+    const twist = k * 1.18 + si * 0.7;
     [-1, 1].forEach(side => {
-      const lf = new THREE.Mesh(new THREE.CircleGeometry(0.025 + (k % 2) * 0.006, 8), leafSageMat);
-      lf.position.set(pt.x + side * 0.022, pt.y + 0.008, pt.z + (si % 2 ? 0.012 : -0.01));
-      lf.rotation.set(-0.5, side * 0.65, side * 0.35);
+      const lf = new THREE.Mesh(bayEucLeafGeo, (k + si) % 2 ? leafSageMat : leafSageLightMat);
+      lf.scale.setScalar(taper);
+      lf.position.set(pt.x, pt.y, pt.z);
+      lf.rotation.order = 'YXZ';
+      lf.rotation.y = twist + (side > 0 ? 0 : Math.PI);
+      lf.rotation.x = 0.35 + (k / pairs) * 0.28;
+      lf.rotation.z = side * 0.22;
       v1G.add(lf);
     });
   }
 });
 bayDecorG.add(v1G);
 
-// 3. Cute mini sage succulent planter (front-left)
+// 3. Detailed 3-Tier Echeveria Succulent Rosette in Sage Planter (front-left)
 const s1G = new THREE.Group(); s1G.position.set(-2.66, BAY_Y0, -4.20);
-const s1Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.092, 14), potSageMat); s1Pot.position.y = 0.046; s1G.add(s1Pot);
-const s1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.066, 14), soilMat); s1Soil.rotation.x = -Math.PI / 2; s1Soil.position.y = 0.091; s1G.add(s1Soil);
-for (let tier = 0; tier < 2; tier++) {
-  const n = tier === 0 ? 7 : 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + tier * 0.45;
-    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.030 - tier * 0.006, 7, 6), tier ? leafSageMat : leafMatB);
-    petal.scale.set(0.65, 0.34, 1.32);
-    petal.position.set(Math.cos(a) * (0.034 - tier * 0.016), 0.106 + tier * 0.020, Math.sin(a) * (0.034 - tier * 0.016));
-    petal.rotation.y = -a + Math.PI * 0.5;
-    petal.rotation.x = tier ? -0.35 : 0.15;
+const s1Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.056, 0.092, 16), potSageMat);
+s1Pot.position.y = 0.046; s1G.add(s1Pot);
+const s1Rim = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.005, 8, 18), potCreamTrimMat);
+s1Rim.rotation.x = Math.PI * 0.5; s1Rim.position.y = 0.088; s1G.add(s1Rim);
+const s1Soil = new THREE.Mesh(new THREE.CircleGeometry(0.068, 14), soilMat);
+s1Soil.rotation.x = -Math.PI / 2; s1Soil.position.y = 0.091; s1G.add(s1Soil);
+[
+  { n: 9, r: 0.032, y: 0.095, tilt: 1.08, sc: 1.08, mat: leafMatB },
+  { n: 7, r: 0.021, y: 0.104, tilt: 0.72, sc: 0.88, mat: leafSageMat },
+  { n: 5, r: 0.010, y: 0.112, tilt: 0.36, sc: 0.66, mat: succTipMat }
+].forEach((tier, ti) => {
+  for (let i = 0; i < tier.n; i++) {
+    const a = (i / tier.n) * Math.PI * 2 + ti * 0.52;
+    const petal = new THREE.Mesh(baySuccPetalGeo, tier.mat);
+    petal.scale.setScalar(tier.sc);
+    petal.position.set(Math.cos(a) * tier.r, tier.y, Math.sin(a) * tier.r);
+    petal.rotation.order = 'YXZ';
+    petal.rotation.y = Math.atan2(Math.cos(a), Math.sin(a));
+    petal.rotation.x = tier.tilt;
     s1G.add(petal);
   }
-}
+});
 bayDecorG.add(s1G);
 
-// 4. Mini stoneware planter with soft leaves (inner-left)
+// 4. Mini Stoneware Trailing Pothos Planter with Multi-Leaf Cascading Vines (inner-left)
 const p2G = new THREE.Group(); p2G.position.set(-2.18, BAY_Y0, -4.24);
-const p2Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.105, 14), potStoneMat); p2Pot.position.y = 0.0525; p2G.add(p2Pot);
-const p2Soil = new THREE.Mesh(new THREE.CircleGeometry(0.056, 14), soilMat); p2Soil.rotation.x = -Math.PI / 2; p2Soil.position.y = 0.103; p2G.add(p2Soil);
-for (let i = 0; i < 6; i++) {
-  const a = (i / 6) * Math.PI * 2 + 0.3;
+const p2Pot = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.106, 16), potStoneMat);
+p2Pot.position.y = 0.053; p2G.add(p2Pot);
+const p2Band = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.064, 0.022, 16), potCreamMat);
+p2Band.position.y = 0.094; p2G.add(p2Band);
+const p2Soil = new THREE.Mesh(new THREE.CircleGeometry(0.058, 14), soilMat);
+p2Soil.rotation.x = -Math.PI / 2; p2Soil.position.y = 0.104; p2G.add(p2Soil);
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2 + 0.25;
+  const trailing = i % 2 === 0;
   const c = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.10, 0),
-    new THREE.Vector3(Math.cos(a) * 0.055, 0.165, Math.sin(a) * 0.055),
-    new THREE.Vector3(Math.cos(a) * 0.095, i < 2 ? 0.08 : 0.14, Math.sin(a) * 0.095)
+    new THREE.Vector3(Math.cos(a) * 0.012, 0.102, Math.sin(a) * 0.012),
+    new THREE.Vector3(Math.cos(a) * 0.068, trailing ? 0.155 : 0.175, Math.sin(a) * 0.068),
+    new THREE.Vector3(Math.cos(a) * (trailing ? 0.118 : 0.102), trailing ? 0.068 : 0.142, Math.sin(a) * (trailing ? 0.118 : 0.102))
   ]);
-  p2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 7, 0.0035, 4, false), stemMat));
-  const lf = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), i % 2 ? leafMatB : leafMatA);
-  lf.scale.set(0.82, 0.18, 1.15);
-  const end = c.getPoint(1);
-  lf.position.copy(end);
-  lf.rotation.y = -a;
-  p2G.add(lf);
+  p2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 9, 0.0032, 4, false), stemMat));
+  [0.52, 0.78, 1.0].forEach((u, li) => {
+    const pt = c.getPoint(u);
+    const lf = new THREE.Mesh(baySmallLeafGeo, (i + li) % 2 ? leafMatB : leafYoungMat);
+    lf.scale.setScalar(0.70 + (li === 1 ? 0.18 : 0));
+    lf.position.copy(pt);
+    lf.rotation.order = 'YXZ';
+    lf.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)) + (li - 1) * 0.45;
+    lf.rotation.x = trailing ? 0.55 : 0.25;
+    p2G.add(lf);
+  });
 }
 bayDecorG.add(p2G);
 
-// 5. Small dusty-slate ceramic vase + dried pampas tufts (right wing, clear of cat cushion)
+// 5. Sculpted Dusty-Slate Stoneware Vase + Fluffy Layered Feathered Pampas Grass (right wing)
 const v2Pts = [
-  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.042, 0.0), new THREE.Vector2(0.068, 0.055),
-  new THREE.Vector2(0.062, 0.115), new THREE.Vector2(0.028, 0.162), new THREE.Vector2(0.032, 0.188),
-  new THREE.Vector2(0.025, 0.188), new THREE.Vector2(0.022, 0.158)
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.044, 0.0), new THREE.Vector2(0.070, 0.056),
+  new THREE.Vector2(0.064, 0.118), new THREE.Vector2(0.030, 0.164), new THREE.Vector2(0.035, 0.192),
+  new THREE.Vector2(0.027, 0.192), new THREE.Vector2(0.023, 0.160)
 ];
 const v2G = new THREE.Group(); v2G.position.set(-0.62, BAY_Y0, -4.34);
-v2G.add(new THREE.Mesh(new THREE.LatheGeometry(v2Pts, 16), potSlateMat));
-[[-0.035, -0.02, 0.19], [0.032, 0.025, 0.15]].forEach(([tx, tz, th]) => {
-  const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(tx * 0.4, 0.24, tz * 0.4), new THREE.Vector3(tx, 0.20 + th, tz)]);
-  v2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, 0.0038, 4, false), stemMat));
-  const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), driedMat);
-  tuft.scale.set(0.75, 2.35, 0.75);
-  tuft.position.set(tx, 0.20 + th, tz);
-  tuft.rotation.z = -tx * 4;
-  v2G.add(tuft);
+v2G.add(new THREE.Mesh(new THREE.LatheGeometry(v2Pts, 18), potSlateMat));
+const v2Collar = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0035, 8, 16), potCreamTrimMat);
+v2Collar.rotation.x = Math.PI * 0.5; v2Collar.position.y = 0.164; v2G.add(v2Collar);
+
+// 4 staggered arching reed stems crowned with multi-tuft tapered feathery pampas plumes
+[
+  [-0.052, -0.022, 0.24, 1.05],
+  [ 0.046,  0.028, 0.20, 0.94],
+  [-0.012,  0.048, 0.17, 0.86],
+  [ 0.018, -0.044, 0.27, 1.00]
+].forEach(([tx, tz, th, pSc], ri) => {
+  const c = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.155, 0),
+    new THREE.Vector3(tx * 0.42, 0.22 + th * 0.45, tz * 0.42),
+    new THREE.Vector3(tx, 0.21 + th, tz)
+  ]);
+  v2G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 10, 0.0032, 4, false), woodyStemMat));
+  // 10 overlapping tapered fluffy sub-tufts spiraling up the top third of each stem
+  const plumeMats = [driedMat, driedWarmMat, driedLightMat];
+  for (let k = 0; k < 10; k++) {
+    const u = 0.62 + (k / 9) * 0.40;
+    const pt = c.getPoint(Math.min(1, u));
+    const taper = Math.sin(((k + 1) / 11) * Math.PI) * 0.95 + 0.25;
+    const ang = k * 2.15 + ri * 1.1;
+    const fluff = new THREE.Mesh(bayPlumeFluffGeo, plumeMats[(k + ri) % 3]);
+    fluff.scale.set(0.75 * taper * pSc, 1.15 * pSc, 0.75 * taper * pSc);
+    fluff.position.set(
+      pt.x + Math.cos(ang) * 0.008 * taper,
+      pt.y + (k > 7 ? (k - 7) * 0.016 : 0),
+      pt.z + Math.sin(ang) * 0.008 * taper
+    );
+    fluff.rotation.set(Math.sin(ang) * 0.34, ang, -Math.cos(ang) * 0.34 - tx * 2.2);
+    v2G.add(fluff);
+  }
+});
+// 3 slender arching dried grass blades for airy silhouette
+[[-0.08, 0.03, 0.24], [0.085, -0.02, 0.21], [0.02, 0.075, 0.19]].forEach(([bx, bz, bh]) => {
+  const bc = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.16, 0),
+    new THREE.Vector3(bx * 0.55, 0.19 + bh * 0.65, bz * 0.55),
+    new THREE.Vector3(bx, 0.16 + bh * 0.75, bz)
+  ]);
+  v2G.add(new THREE.Mesh(new THREE.TubeGeometry(bc, 8, 0.0022, 4, false), driedWarmMat));
 });
 bayDecorG.add(v2G);
 
@@ -32396,40 +32829,43 @@ rightCurtain.userData.baseX = -0.52;
 tagObj(leftCurtain, 'curtainLeft', () => `E / Click: ${curtainState.leftClosed ? 'Open' : 'Close'} Left Curtain`);
 tagObj(rightCurtain, 'curtainRight', () => `E / Click: ${curtainState.rightClosed ? 'Open' : 'Close'} Right Curtain`);
 
-// Detailed Sizeable Single Bed (1.54m x 2.74m, tucked near left wall x=-5.60 & back wall z=-4.00)
+// Modern Boyish Wide Platform Bed (2.24m x 2.74m, fills cleanly from left wall to nightstand)
 const bedG = new THREE.Group();
-bedG.position.set(-4.71, 0, -2.50);
-const BED_W = 1.54, BED_L = 2.74;
-// 4 tapered wooden corner legs
-[[-0.71, -1.30], [0.71, -1.30], [-0.71, 1.30], [0.71, 1.30]].forEach(([lx, lz]) => {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.036, 0.16, 10), bedFrameMat);
-  leg.position.set(lx, 0.08, lz); leg.castShadow = true; leg.receiveShadow = true;
-  bedG.add(leg);
-});
-// Recessed frame rails & dark slatted base
-addBox(BED_W, 0.17, 0.065, bedFrameMat, 0, 0.245, -1.32, bedG);
-addBox(BED_W, 0.17, 0.065, bedFrameMat, 0, 0.245,  1.32, bedG);
-addBox(0.065, 0.17, BED_L - 0.10, bedFrameMat, -0.74, 0.245, 0, bedG);
-addBox(0.065, 0.17, BED_L - 0.10, bedFrameMat,  0.74, 0.245, 0, bedG);
-addBox(BED_W - 0.10, 0.06, BED_L - 0.10, new THREE.MeshStandardMaterial({ color:'#141824', roughness:0.95 }), 0, 0.215, 0, bedG, false, true);
+bedG.position.set(-4.41, 0, -2.50);
+const BED_W = 2.24, BED_L = 2.74;
+const boyBedWoodMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#242933'), roughness: 0.78, metalness: 0.06 });
+const boyBedSteelMat = new THREE.MeshStandardMaterial({ color: '#11151d', roughness: 0.42, metalness: 0.68 });
+const boyBedUpholMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#2a3240', 3, 2), roughness: 0.94, metalness: 0.0 });
+const boyBedSeamMat = new THREE.MeshStandardMaterial({ color: '#151a24', roughness: 0.95, metalness: 0.0 });
+const boyDuvetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#1e293b', 5, 5), roughness: 0.96, metalness: 0.0 });
+const boyCuffMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#475569', 4, 2), roughness: 0.95, metalness: 0.0 });
+const boyThrowMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#2c4257', 4, 3), roughness: 0.94, metalness: 0.0 });
+const boyThrowStripeMat = new THREE.MeshStandardMaterial({ color: '#172330', roughness: 0.95, metalness: 0.0 });
 
-// Detailed Headboard (-Z) with corner posts, top/bottom rails & vertical slats
-[-0.75, 0.75].forEach(px => {
-  addBox(0.09, 1.12, 0.09, bedFrameMat, px, 0.56, -1.34, bedG);
-  addBox(0.108, 0.036, 0.108, bedFrameMat, px, 1.13, -1.34, bedG, false, true);
+// Recessed dark steel platform feet + shadow plinth for a sleek modern floating-frame look
+[[-0.94, -1.16], [0.94, -1.16], [-0.94, 1.16], [0.94, 1.16]].forEach(([lx, lz]) => {
+  addBox(0.09, 0.13, 0.09, boyBedSteelMat, lx, 0.065, lz, bedG, true, true);
 });
-addBox(BED_W + 0.02, 0.08, 0.075, bedFrameMat, 0, 1.04, -1.34, bedG);
-addBox(BED_W + 0.02, 0.06, 0.065, bedFrameMat, 0, 0.43, -1.34, bedG);
-for (let sx = -0.56; sx <= 0.57; sx += 0.224) {
-  addBox(0.055, 0.56, 0.038, bedFrameMat, sx, 0.735, -1.34, bedG, false, true);
+addBox(BED_W - 0.34, 0.07, BED_L - 0.34, boyBedSteelMat, 0, 0.115, 0, bedG, false, true);
+
+// Thick low-profile dark charcoal-walnut platform surround
+addBox(BED_W, 0.19, 0.085, boyBedWoodMat, 0, 0.225, -1.325, bedG);
+addBox(BED_W, 0.19, 0.085, boyBedWoodMat, 0, 0.225,  1.325, bedG);
+addBox(0.085, 0.19, BED_L - 0.12, boyBedWoodMat, -(BED_W * 0.5 - 0.0425), 0.225, 0, bedG);
+addBox(0.085, 0.19, BED_L - 0.12, boyBedWoodMat,  (BED_W * 0.5 - 0.0425), 0.225, 0, bedG);
+addBox(BED_W - 0.14, 0.06, BED_L - 0.14, boyBedSeamMat, 0, 0.20, 0, bedG, false, true);
+
+// Modern Upholstered Channel-Tufted Headboard (-Z) with matte dark-walnut outer frame
+addBox(BED_W + 0.04, 1.04, 0.075, boyBedWoodMat, 0, 0.52, -1.355, bedG);
+addBox(BED_W + 0.06, 0.045, 0.095, boyBedWoodMat, 0, 1.05, -1.35, bedG, true, true);
+const hbPanelW = (BED_W - 0.16) / 5;
+for (let hi = 0; hi < 5; hi++) {
+  const hx = -(BED_W - 0.16) * 0.5 + hbPanelW * (hi + 0.5);
+  addBox(hbPanelW - 0.022, 0.62, 0.055, boyBedUpholMat, hx, 0.70, -1.305, bedG, true, true);
 }
-
-// Low Footboard (+Z) with corner posts & trim rail
-[-0.75, 0.75].forEach(px => {
-  addBox(0.082, 0.50, 0.082, bedFrameMat, px, 0.25, 1.34, bedG);
-  addBox(0.098, 0.030, 0.098, bedFrameMat, px, 0.51, 1.34, bedG, false, true);
-});
-addBox(BED_W + 0.02, 0.058, 0.065, bedFrameMat, 0, 0.46, 1.34, bedG);
+// Sleek horizontal steel trim bar across headboard base & low footboard lip
+addBox(BED_W + 0.02, 0.026, 0.024, boyBedSteelMat, 0, 0.34, -1.30, bedG, false, false);
+addBox(BED_W + 0.02, 0.032, 0.092, boyBedSteelMat, 0, 0.33,  1.325, bedG, false, true);
 
 // Rounded/beveled fitted mattress sheet (top surface ~y=0.45)
 function makeRoundedSlab(w, d, r, h, bev, mat) {
@@ -32446,62 +32882,79 @@ function makeRoundedSlab(w, d, r, h, bev, mat) {
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
-const sheetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#dce2ea', 4, 6), roughness: 0.96, metalness: 0.0 });
-const mattress = makeRoundedSlab(1.44, 2.58, 0.07, 0.21, 0.03, sheetMat);
-mattress.position.set(0, 0.275, 0);
+const sheetMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#cbd5e1', 5, 6), roughness: 0.96, metalness: 0.0 });
+const mattress = makeRoundedSlab(BED_W - 0.12, 2.56, 0.07, 0.21, 0.03, sheetMat);
+mattress.position.set(0, 0.265, 0);
 bedG.add(mattress);
 
-// Cozy draped duvet / blanket + folded cuff hem
-const duvet = makeRoundedSlab(1.52, 1.88, 0.08, 0.22, 0.038, bedBlanketMat);
-duvet.position.set(0, 0.29, 0.36);
+// Deep midnight-navy quilted duvet + heather-gray folded cuff + folded steel-blue foot throw
+const duvet = makeRoundedSlab(BED_W - 0.04, 1.88, 0.08, 0.22, 0.038, boyDuvetMat);
+duvet.position.set(0, 0.28, 0.36);
 bedG.add(duvet);
-// Soft side overhang drapes along mattress edges
-[-0.75, 0.75].forEach(ox => {
-  const drape = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.15, 1.76), bedBlanketMat);
-  drape.position.set(ox, 0.35, 0.36); drape.castShadow = true; drape.receiveShadow = true;
+// Subtle horizontal quilt channel seams on comforter
+[-0.10, 0.28, 0.66, 1.02].forEach(qz => {
+  addBox(BED_W - 0.14, 0.006, 0.014, boyBedSeamMat, 0, 0.501, qz, bedG, false, false);
+});
+[-(BED_W * 0.5 - 0.02), (BED_W * 0.5 - 0.02)].forEach(ox => {
+  const drape = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.15, 1.76), boyDuvetMat);
+  drape.position.set(ox, 0.34, 0.36); drape.castShadow = true; drape.receiveShadow = true;
   bedG.add(drape);
 });
-const cuff = makeRoundedSlab(1.53, 0.28, 0.05, 0.075, 0.024, bedHemMat);
-cuff.position.set(0, 0.455, -0.46);
+const cuff = makeRoundedSlab(BED_W - 0.03, 0.28, 0.05, 0.072, 0.022, boyCuffMat);
+cuff.position.set(0, 0.448, -0.46);
 bedG.add(cuff);
-const cuffCrease = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.46, 12), bedHemMat);
+const cuffCrease = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, BED_W - 0.10, 12), boyCuffMat);
 cuffCrease.rotation.z = Math.PI / 2;
-cuffCrease.position.set(0, 0.478, -0.57);
+cuffCrease.position.set(0, 0.470, -0.57);
 bedG.add(cuffCrease);
 
-// Detailed sculpted single pillow (plump center loft, pinched rectangular corners, piped edge seam)
-const pillowMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#f1f5f9', 2, 2), roughness: 0.97, metalness: 0.0 });
-const pillowPipeMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.95, metalness:0.0 });
-const pilGeo = new THREE.SphereGeometry(1, 24, 18);
+// Folded steel-blue knit throw runner draped cleanly across the foot of the bed
+const throwRunner = makeRoundedSlab(BED_W + 0.01, 0.54, 0.04, 0.045, 0.014, boyThrowMat);
+throwRunner.position.set(0, 0.486, 0.94);
+bedG.add(throwRunner);
+[0.74, 1.14].forEach(sz => addBox(BED_W - 0.06, 0.008, 0.022, boyThrowStripeMat, 0, 0.531, sz, bedG, false, false));
+
+// Dual sculpted boyish pillows (charcoal-slate & cool heather-gray) + small dark-navy bolster
+const pillowDarkMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#334155', 2, 2), roughness: 0.96, metalness: 0.0 });
+const pillowLightMat = new THREE.MeshStandardMaterial({ map: makeFabricTexture('#94a3b8', 2, 2), roughness: 0.96, metalness: 0.0 });
+const pillowPipeMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95, metalness: 0.0 });
+const pilGeo = new THREE.SphereGeometry(1, 22, 16);
 const pPos = pilGeo.attributes.position;
 for (let i = 0; i < pPos.count; i++) {
   const x = pPos.getX(i), y = pPos.getY(i), z = pPos.getZ(i);
   const edgeSq = 1.0 + 0.22 * (1.0 - Math.min(1, Math.abs(y)));
-  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.46;
+  const nx = Math.max(-1, Math.min(1, x * edgeSq)) * 0.45;
   const nz = Math.max(-1, Math.min(1, z * edgeSq)) * 0.28;
-  const r2 = Math.min(1, (nx / 0.46) * (nx / 0.46) * 0.55 + (nz / 0.28) * (nz / 0.28) * 0.55);
+  const r2 = Math.min(1, (nx / 0.45) * (nx / 0.45) * 0.55 + (nz / 0.28) * (nz / 0.28) * 0.55);
   const loft = Math.pow(Math.max(0.02, 1.0 - r2 * 0.68), 0.72);
   const ny = y * 0.078 * (0.45 + loft * 0.95);
   pPos.setXYZ(i, nx, ny, nz);
 }
 pilGeo.computeVertexNormals();
-const pillowG = new THREE.Group();
-pillowG.position.set(0, 0.505, -0.96);
-pillowG.rotation.x = 0.09; // Gently propped against headboard
-const pillowMesh = new THREE.Mesh(pilGeo, pillowMat);
-pillowMesh.castShadow = true; pillowMesh.receiveShadow = true;
-pillowG.add(pillowMesh);
-// Subtle outer seam piping around the pillow perimeter
 const pipPts = [
-  new THREE.Vector3(-0.44, 0, -0.26), new THREE.Vector3(0.44, 0, -0.26),
-  new THREE.Vector3(0.44, 0,  0.26), new THREE.Vector3(-0.44, 0,  0.26)
+  new THREE.Vector3(-0.43, 0, -0.26), new THREE.Vector3(0.43, 0, -0.26),
+  new THREE.Vector3(0.43, 0,  0.26), new THREE.Vector3(-0.43, 0,  0.26)
 ];
-const pipCurve = new THREE.CatmullRomCurve3(pipPts, true, 'catmullrom', 0.22);
-pillowG.add(new THREE.Mesh(new THREE.TubeGeometry(pipCurve, 32, 0.0065, 6, true), pillowPipeMat));
-bedG.add(pillowG);
+const pipGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pipPts, true, 'catmullrom', 0.22), 28, 0.006, 6, true);
+[[-0.48, pillowDarkMat], [0.48, pillowLightMat]].forEach(([px, pMat]) => {
+  const pg = new THREE.Group();
+  pg.position.set(px, 0.502, -0.96);
+  pg.rotation.x = 0.11;
+  const pm = new THREE.Mesh(pilGeo, pMat);
+  pm.castShadow = true; pm.receiveShadow = true;
+  pg.add(pm, new THREE.Mesh(pipGeo, pillowPipeMat));
+  bedG.add(pg);
+});
+// Compact dark-navy cylindrical lumbar bolster tucked in front of right pillow
+const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.54, 14), boyThrowMat);
+bolster.rotation.z = Math.PI / 2;
+bolster.rotation.y = -0.14;
+bolster.position.set(0.32, 0.535, -0.68);
+bolster.castShadow = true; bolster.receiveShadow = true;
+bedG.add(bolster);
 
 scene.add(bedG);
-addCollider(-4.71, -2.50, 1.60, 2.80);
+addCollider(-4.41, -2.50, 2.30, 2.80);
 
 const nsG = new THREE.Group(); nsG.position.set(-2.90,0,-3.48);
 const nightstandMat = new THREE.MeshStandardMaterial({ color:'#30251f', roughness:0.82, metalness:0.02 });
@@ -32628,16 +33081,167 @@ const cbPadMat = new THREE.MeshPhysicalMaterial({
   sheenColor: '#fffdf7'
 });
 const cbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46,0.11,12,28), cbRingMat);
-cbRing.rotation.x = Math.PI/2; cbRing.position.set(-3.28,0.11,-1.10); cbRing.castShadow = true; cbRing.receiveShadow = true; scene.add(cbRing);
+cbRing.rotation.x = Math.PI/2; cbRing.position.set(-2.58,0.11,-1.10); cbRing.castShadow = true; cbRing.receiveShadow = true; scene.add(cbRing);
 const cbPad = new THREE.Mesh(new THREE.CylinderGeometry(0.40,0.42,0.09,24), cbPadMat);
-cbPad.position.set(-3.28,0.045,-1.10); cbPad.castShadow = true; cbPad.receiveShadow = true; scene.add(cbPad);
+cbPad.position.set(-2.58,0.045,-1.10); cbPad.castShadow = true; cbPad.receiveShadow = true; scene.add(cbPad);
 
-addBox(1.65,0.07,0.30,new THREE.MeshStandardMaterial({ color:'#5c4028' }),-4.35,2.48,-3.86);
-['#ef4444','#38bdf8','#22c55e','#f59e0b','#a855f7'].forEach((c,i)=>addBox(0.11,0.30,0.20,new THREE.MeshStandardMaterial({ color:c }),-4.92+i*0.13,2.66,-3.86));
-addBox(0.68,0.56,0.04,trimMat,-4.68,1.72,-3.98);
-addBox(0.56,0.44,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#090d16','#38bdf8','WR','SPEEDRUN') }),-4.68,1.72,-3.972);
-addBox(0.52,0.72,0.04,trimMat,-3.90,1.74,-3.98);
-addBox(0.42,0.62,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#160e24','#f472b6','GG','TOXIC RUN') }),-3.90,1.74,-3.972);
+// Unique Boyish Front-Left Wall Decor Above Bed (acoustic walnut slats, topographic art, skateboard deck, electric guitar)
+const bedWallDecorG = new THREE.Group();
+{
+  const bwFeltMat = new THREE.MeshStandardMaterial({ color: '#11151d', roughness: 0.96, metalness: 0.0 });
+  const bwSlatMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#4a3425'), roughness: 0.72, metalness: 0.04 });
+  const bwFrameMat = new THREE.MeshStandardMaterial({ color: '#0f131a', roughness: 0.45, metalness: 0.35 });
+  const bwSteelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.85 });
+
+  // A) Vertical Acoustic Walnut Slat Accent Panel (x = -5.30 .. -4.16, y = 1.12 .. 2.86)
+  addBox(1.16, 1.74, 0.016, bwFeltMat, -4.73, 1.99, -3.992, bedWallDecorG, false, true);
+  const slatGeo = new THREE.BoxGeometry(0.042, 1.72, 0.022);
+  for (let si = 0; si < 15; si++) {
+    const sx = -5.27 + si * 0.077;
+    const slat = new THREE.Mesh(slatGeo, bwSlatMat);
+    slat.position.set(sx, 1.99, -3.978);
+    slat.receiveShadow = true;
+    bedWallDecorG.add(slat);
+  }
+
+  // B) Framed Dark Topographic Mountain Contour Art Print (mounted on lower slats, center -4.73, 1.54)
+  const topoC = document.createElement('canvas'); topoC.width = 320; topoC.height = 220;
+  const tctx = topoC.getContext('2d');
+  tctx.fillStyle = '#0d131f'; tctx.fillRect(0, 0, 320, 220);
+  // Subtle mat border
+  tctx.strokeStyle = '#1e293b'; tctx.lineWidth = 6; tctx.strokeRect(10, 10, 300, 200);
+  // Layered topographic elevation contours
+  const peaks = [[105, 118, 1.0], [218, 92, 0.88], [165, 152, 0.62]];
+  for (let ring = 1; ring <= 9; ring++) {
+    tctx.strokeStyle = ring % 3 === 0 ? 'rgba(212, 175, 55, 0.58)' : 'rgba(148, 163, 184, 0.34)';
+    tctx.lineWidth = ring % 3 === 0 ? 1.6 : 1.0;
+    peaks.forEach(([px, py, sc]) => {
+      tctx.beginPath();
+      for (let a = 0; a <= 48; a++) {
+        const ang = (a / 48) * Math.PI * 2;
+        const rad = ring * 11.5 * sc * (1 + 0.16 * Math.sin(ang * 3 + ring * 0.4) + 0.10 * Math.cos(ang * 5 - ring));
+        const x = px + Math.cos(ang) * rad * 1.25;
+        const y = py + Math.sin(ang) * rad * 0.82;
+        if (a === 0) tctx.moveTo(x, y); else tctx.lineTo(x, y);
+      }
+      tctx.closePath(); tctx.stroke();
+    });
+  }
+  // Minimalist compass rose & coordinates in corner
+  tctx.strokeStyle = '#d4af37'; tctx.lineWidth = 1.4;
+  tctx.beginPath(); tctx.arc(282, 182, 12, 0, Math.PI * 2); tctx.stroke();
+  tctx.beginPath(); tctx.moveTo(282, 166); tctx.lineTo(282, 198); tctx.moveTo(266, 182); tctx.lineTo(298, 182); tctx.stroke();
+  tctx.fillStyle = '#e2e8f0'; tctx.font = 'bold 9px monospace'; tctx.fillText('N', 279, 163);
+  tctx.fillStyle = '#94a3b8'; tctx.font = '9px monospace'; tctx.fillText('ELEV 3,420M // SECTOR 04', 22, 196);
+  const topoTex = new THREE.CanvasTexture(topoC); topoTex.colorSpace = THREE.SRGBColorSpace;
+  addBox(0.84, 0.58, 0.032, bwFrameMat, -4.73, 1.54, -3.952, bedWallDecorG, true, true);
+  const topoArt = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.50), new THREE.MeshStandardMaterial({ map: topoTex, roughness: 0.62, metalness: 0.05 }));
+  topoArt.position.set(-4.73, 1.54, -3.934);
+  bedWallDecorG.add(topoArt);
+
+  // C) Horizontal Wall-Mounted Skateboard Deck Art (mounted on upper slats, center -4.73, 2.34)
+  const deckC = document.createElement('canvas'); deckC.width = 384; deckC.height = 112;
+  const dctx = deckC.getContext('2d');
+  dctx.fillStyle = '#182230'; dctx.fillRect(0, 0, 384, 112);
+  // Retro-geometric mountain & sun street-art deck graphic (slate, burnt orange, warm cream)
+  const stripeCols = ['#c2592c', '#e08e45', '#e7dec8', '#334e68'];
+  stripeCols.forEach((col, i) => {
+    dctx.fillStyle = col;
+    dctx.beginPath();
+    dctx.moveTo(58 + i * 28, 0); dctx.lineTo(94 + i * 28, 0);
+    dctx.lineTo(54 + i * 28, 112); dctx.lineTo(18 + i * 28, 112);
+    dctx.closePath(); dctx.fill();
+  });
+  dctx.fillStyle = '#e7dec8'; dctx.beginPath(); dctx.arc(285, 56, 30, 0, Math.PI * 2); dctx.fill();
+  dctx.fillStyle = '#c2592c'; dctx.beginPath(); dctx.arc(285, 56, 17, 0, Math.PI * 2); dctx.fill();
+  dctx.fillStyle = '#0f172a';
+  dctx.beginPath(); dctx.moveTo(225, 112); dctx.lineTo(270, 48); dctx.lineTo(315, 112); dctx.closePath(); dctx.fill();
+  dctx.fillStyle = '#1e293b';
+  dctx.beginPath(); dctx.moveTo(265, 112); dctx.lineTo(310, 58); dctx.lineTo(355, 112); dctx.closePath(); dctx.fill();
+  const deckTex = new THREE.CanvasTexture(deckC); deckTex.colorSpace = THREE.SRGBColorSpace;
+  const deckShape = new THREE.Shape();
+  const dw = 0.43, dh = 0.112, dr = 0.105;
+  deckShape.moveTo(-dw + dr, -dh);
+  deckShape.lineTo( dw - dr, -dh);
+  deckShape.absarc( dw - dr, 0, dh, -Math.PI * 0.5, Math.PI * 0.5, false);
+  deckShape.lineTo(-dw + dr,  dh);
+  deckShape.absarc(-dw + dr, 0, dh,  Math.PI * 0.5, Math.PI * 1.5, false);
+  const deckGeo = new THREE.ExtrudeGeometry(deckShape, { depth: 0.015, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+  const deckG = new THREE.Group();
+  deckG.position.set(-4.73, 2.34, -3.945);
+  const deckBody = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: '#d4b483', roughness: 0.72, metalness: 0.04 }));
+  deckBody.castShadow = true; deckBody.receiveShadow = true;
+  deckG.add(deckBody);
+  const deckFace = new THREE.Mesh(new THREE.ShapeGeometry(deckShape), new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.48, metalness: 0.08 }));
+  deckFace.position.z = 0.020;
+  // Normalize UVs on ShapeGeometry so graphic fills deck cleanly
+  const dPos = deckFace.geometry.attributes.position;
+  const dUv = deckFace.geometry.attributes.uv;
+  for (let i = 0; i < dPos.count; i++) {
+    dUv.setXY(i, (dPos.getX(i) + dw) / (dw * 2), (dPos.getY(i) + dh) / (dh * 2));
+  }
+  dUv.needsUpdate = true;
+  deckG.add(deckFace);
+  // Standoff wall mount bolts (truck mounting hole positions)
+  [-0.20, 0.20].forEach(bx => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.036, 10), bwSteelMat);
+    bolt.rotation.x = Math.PI * 0.5;
+    bolt.position.set(bx, 0, -0.008);
+    deckG.add(bolt);
+  });
+  bedWallDecorG.add(deckG);
+
+  // D) Wall-Mounted Matte Midnight-Blue Electric Guitar on Yoke Hanger (x = -3.82, y = 1.98)
+  const guitarG = new THREE.Group();
+  guitarG.position.set(-3.82, 1.96, -3.935);
+  const gBodyMat = new THREE.MeshStandardMaterial({ color: '#1d3557', roughness: 0.28, metalness: 0.26 });
+  const gGuardMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.42, metalness: 0.08 });
+  const gNeckMat = new THREE.MeshStandardMaterial({ color: '#c8a274', roughness: 0.68, metalness: 0.02 });
+  const gFretMat = new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.80, metalness: 0.02 });
+  // Wall yoke mount block & cradle arms
+  addBox(0.08, 0.11, 0.024, bwSlatMat, 0, 0.43, -0.052, guitarG, false, true);
+  [-0.032, 0.032].forEach(yx => addBox(0.014, 0.014, 0.075, bwFrameMat, yx, 0.43, -0.015, guitarG, false, false));
+  // Double-cutaway electric guitar silhouette
+  const gSh = new THREE.Shape();
+  gSh.moveTo(0, -0.34);
+  gSh.bezierCurveTo(0.16, -0.34, 0.20, -0.22, 0.17, -0.10);
+  gSh.bezierCurveTo(0.14, -0.01, 0.11,  0.03, 0.15,  0.11);
+  gSh.bezierCurveTo(0.17,  0.17, 0.12,  0.22, 0.08,  0.17);
+  gSh.bezierCurveTo(0.05,  0.13, 0.04,  0.12, 0.03,  0.14);
+  gSh.lineTo(-0.03, 0.14);
+  gSh.bezierCurveTo(-0.04, 0.12, -0.06, 0.15, -0.09, 0.21);
+  gSh.bezierCurveTo(-0.14, 0.26, -0.19, 0.20, -0.16, 0.11);
+  gSh.bezierCurveTo(-0.13, 0.02, -0.15,-0.02, -0.18,-0.12);
+  gSh.bezierCurveTo(-0.21,-0.23, -0.16,-0.34,  0,   -0.34);
+  const gBodyGeo = new THREE.ExtrudeGeometry(gSh, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 2 });
+  const gBody = new THREE.Mesh(gBodyGeo, gBodyMat);
+  gBody.position.set(0, -0.28, -0.022);
+  gBody.castShadow = true; gBody.receiveShadow = true;
+  guitarG.add(gBody);
+  // Pickguard, 3 pickups, metallic bridge & knobs
+  addBox(0.17, 0.24, 0.006, gGuardMat, 0.02, -0.31, 0.028, guitarG, false, false);
+  [-0.24, -0.31, -0.38].forEach(py => addBox(0.095, 0.020, 0.012, bwFrameMat, 0, py, 0.033, guitarG, false, false));
+  addBox(0.105, 0.038, 0.014, bwSteelMat, 0, -0.46, 0.033, guitarG, false, false);
+  [-0.37, -0.43].forEach(ky => {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.016, 8), bwSteelMat);
+    knob.rotation.x = Math.PI * 0.5;
+    knob.position.set(0.095, ky, 0.036);
+    guitarG.add(knob);
+  });
+  // Neck, dark rosewood fretboard, headstock & 6 inline tuning pegs
+  addBox(0.056, 0.56, 0.022, gNeckMat, 0, 0.14, 0.002, guitarG, true, true);
+  addBox(0.052, 0.54, 0.008, gFretMat, 0, 0.13, 0.016, guitarG, false, false);
+  for (let fi = 0; fi < 6; fi++) {
+    addBox(0.010, 0.010, 0.004, gGuardMat, 0, -0.05 + fi * 0.075, 0.021, guitarG, false, false);
+  }
+  const head = addBox(0.078, 0.16, 0.018, gNeckMat, 0.010, 0.50, 0.002, guitarG, true, true);
+  head.rotation.z = -0.08;
+  for (let ti = 0; ti < 6; ti++) {
+    addBox(0.022, 0.010, 0.010, bwSteelMat, -0.038, 0.44 + ti * 0.022, 0.004, guitarG, false, false);
+  }
+  bedWallDecorG.add(guitarG);
+}
+scene.add(bedWallDecorG);
 
 // ============================================================================
 // BACK WALL FURNITURE & DECOR (almira removed; ensemble shifted left of back wall (+X) with upgraded detail)
@@ -34108,7 +34712,7 @@ const _ybQuat = new THREE.Quaternion();
 function resolveSphereVsDeskAndRig(obj, r, restitution = 0.52) {
   const boxes = [
     // Desk tabletop
-    { minX: -0.60, maxX: 3.86, minY: DESK_Y - 0.09, maxY: DESK_Y, minZ: -3.83, maxZ: -2.01, id: 'desk' },
+    { minX: -0.60, maxX: 3.86, minY: DESK_Y - 0.27, maxY: DESK_Y, minZ: -3.83, maxZ: -2.01, id: 'desk' },
     // Chat / vertical stream monitor
     { minX: -0.26, maxX: 0.62, minY: DESK_Y + 0.10, maxY: DESK_Y + 1.06, minZ: -3.47, maxZ: -3.37, id: 'monChat' },
     // PC tower
@@ -36484,8 +37088,8 @@ function dropRing() {
 
 // Exact room furniture & fixture AABB colliders for sand-accurate ring/rim collision
 const RING_SOLID_BOXES = [
-  // Bed (matches collider at -4.71, -2.50, w=1.60, d=2.80)
-  { minX: -5.51, maxX: -3.91, minY: 0, maxY: 0.72, minZ: -3.90, maxZ: -1.10 },
+  // Bed (matches collider at -4.41, -2.50, w=2.30, d=2.80)
+  { minX: -5.56, maxX: -3.26, minY: 0, maxY: 0.72, minZ: -3.90, maxZ: -1.10 },
   // Nightstand (matches collider at -2.90, -3.48, w=0.56, d=0.48)
   { minX: -3.18, maxX: -2.62, minY: 0, maxY: 0.62, minZ: -3.72, maxZ: -3.24 },
   // Back-wall dresser, cube shelf, and hamper
@@ -37489,8 +38093,8 @@ function drawThermo() {
   thCtx.font = 'bold 17px monospace'; thCtx.fillText(game.acOn?'AC COOL':'AC OFF', 18, 78);
   thTex.needsUpdate = true;
 }
-addBox(0.58,0.36,0.06,frameMat,-3.45,1.92,-3.97);
-const thScr = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.30), new THREE.MeshBasicMaterial({ map: thTex })); thScr.position.set(-3.45,1.92,-3.935); scene.add(thScr);
+addBox(0.44,0.28,0.045,frameMat,-3.30,1.88,-3.975);
+const thScr = new THREE.Mesh(new THREE.PlaneGeometry(0.39,0.23), new THREE.MeshBasicMaterial({ map: thTex })); thScr.position.set(-3.30,1.88,-3.948); scene.add(thScr);
 
 // Desk (trimmed right edge to x=3.86 right beside PC casing at 3.76), Rug, AC
 const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(4.86,0.02,2.55), rugMat); rugMesh.position.set(1.62,0.01,-1.65); rugMesh.receiveShadow = true; scene.add(rugMesh);
@@ -37505,14 +38109,76 @@ const deskUnderLedMat = new THREE.MeshStandardMaterial({
   color: '#22d3ee', emissive: '#22d3ee', emissiveIntensity: 1.0,
   roughness: 0.22, metalness: 0.04, toneMapped: false
 });
-// Recessed aluminum LED bar tucked cleanly underneath the front & rear tabletop overhang
-addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.096, -2.18, deskUnderglowG, false, false);
-addBox(4.00, 0.012, 0.032, deskUnderLedMat, 1.63, DESK_Y - 0.106, -2.18, deskUnderglowG, false, false);
-addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.096, -3.66, deskUnderglowG, false, false);
-addBox(4.00, 0.012, 0.032, deskUnderLedMat, 1.63, DESK_Y - 0.106, -3.66, deskUnderglowG, false, false);
+// Broadened symmetrical full-width under-desk drawer apron (y = DESK_Y - 0.27 .. DESK_Y - 0.09)
+const DESK_DRAWER_BASE_Z = -2.025;
+const deskSpareDrawer = { open: false, prog: 0, maxSlide: 0.44 };
+const deskApronG = new THREE.Group();
+const deskSpareDrawerG = new THREE.Group();
+deskSpareDrawerG.position.set(3.07, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
+{
+  const deskDrawerPullMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.30, metalness: 0.80 });
+  const deskDrawerGapMat = new THREE.MeshStandardMaterial({ color: '#090d16', roughness: 0.88, metalness: 0.08 });
+  const deskDrawerBoxMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.15 });
+  const deskDrawerLinerMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.94, metalness: 0.04 });
+  const deskDrawerRailMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.32, metalness: 0.82 });
+
+  const apronY = DESK_Y - 0.18; // center of 0.18m-tall broadened underside (0.65..0.83)
+  // Left & center solid broadened apron carcass (x = -0.56 .. 2.35, z = -3.78 .. -2.03)
+  addBox(2.91, 0.18, 1.75, deskMat, 0.895, apronY, -2.905, deskApronG, true, true);
+  // Right hollow drawer bay carcass (rear block, right side wall, bottom floor, recessed slide rails)
+  addBox(1.47, 0.18, 1.10, deskMat, 3.085, apronY, -3.23, deskApronG, true, true);
+  addBox(0.05, 0.18, 0.65, deskMat, 3.795, apronY, -2.355, deskApronG, true, true);
+  addBox(1.47, 0.016, 0.65, deskMat, 3.085, DESK_Y - 0.262, -2.355, deskApronG, false, true);
+  [2.385, 3.755].forEach(rx => addBox(0.010, 0.022, 0.60, deskDrawerRailMat, rx, apronY, -2.35, deskApronG, false, false));
+
+  // Symmetrical recessed shadow-gap strip across the full front of the broadened apron
+  addBox(4.36, 0.168, 0.008, deskDrawerGapMat, 1.63, apronY, -2.029, deskApronG, false, false);
+
+  // Left (x=0.19) & Center (x=1.63) symmetrical closed drawer fronts + brushed metal bar pulls
+  const pullBarGeo = new THREE.BoxGeometry(0.24, 0.014, 0.014);
+  const pullPostGeo = new THREE.BoxGeometry(0.012, 0.012, 0.020);
+  [0.19, 1.63].forEach(dx => {
+    addBox(1.38, 0.156, 0.024, deskMat, dx, apronY, DESK_DRAWER_BASE_Z, deskApronG, true, true);
+    const bar = new THREE.Mesh(pullBarGeo, deskDrawerPullMat);
+    bar.position.set(dx, apronY + 0.005, DESK_DRAWER_BASE_Z + 0.026);
+    deskApronG.add(bar);
+    [-0.095, 0.095].forEach(px => {
+      const post = new THREE.Mesh(pullPostGeo, deskDrawerPullMat);
+      post.position.set(dx + px, apronY + 0.005, DESK_DRAWER_BASE_Z + 0.015);
+      deskApronG.add(post);
+    });
+  });
+
+  // Right interactive sliding drawer (x=3.07, exact mirror of Left drawer at x=0.19)
+  addBox(1.38, 0.156, 0.024, deskMat, 0, 0, 0, deskSpareDrawerG, true, true);
+  const rBar = new THREE.Mesh(pullBarGeo, deskDrawerPullMat);
+  rBar.position.set(0, 0.005, 0.026);
+  deskSpareDrawerG.add(rBar);
+  [-0.095, 0.095].forEach(px => {
+    const post = new THREE.Mesh(pullPostGeo, deskDrawerPullMat);
+    post.position.set(px, 0.005, 0.015);
+    deskSpareDrawerG.add(post);
+  });
+  // 5-sided interior tray + dark felt liner (top surface at world y = DESK_Y - 0.239 = 0.681)
+  addBox(1.32, 0.014, 0.58, deskDrawerBoxMat, 0, -0.068, -0.30, deskSpareDrawerG, false, true);
+  addBox(1.28, 0.003, 0.54, deskDrawerLinerMat, 0, -0.0595, -0.30, deskSpareDrawerG, false, true);
+  addBox(0.018, 0.132, 0.58, deskDrawerBoxMat, -0.651, -0.006, -0.30, deskSpareDrawerG, true, true);
+  addBox(0.018, 0.132, 0.58, deskDrawerBoxMat,  0.651, -0.006, -0.30, deskSpareDrawerG, true, true);
+  addBox(1.284, 0.132, 0.018, deskDrawerBoxMat, 0, -0.006, -0.581, deskSpareDrawerG, false, true);
+}
+scene.add(deskApronG, deskSpareDrawerG);
+tagObj(deskSpareDrawerG, 'deskDrawer', () => deskSpareDrawer.open
+  ? 'E / Click: Close Desk Drawer'
+  : 'E / Click: Open Desk Drawer (Spare Controller)');
+
+// Recessed aluminum LED bar tucked cleanly underneath the broadened front & rear desk apron
+addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.276, -2.18, deskUnderglowG, false, false);
+addBox(4.00, 0.012, 0.032, deskUnderLedMat, 1.63, DESK_Y - 0.286, -2.18, deskUnderglowG, false, false);
+addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.276, -3.66, deskUnderglowG, false, false);
+addBox(4.00, 0.012, 0.032, deskUnderLedMat, 1.63, DESK_Y - 0.286, -3.66, deskUnderglowG, false, false);
 // Soft downward neon wash lighting the desk legs & floor
 const deskUnderglowLight = new THREE.PointLight('#22d3ee', 0, 5.2, 2.0);
-deskUnderglowLight.position.set(1.63, DESK_Y - 0.22, -2.62);
+deskUnderglowLight.position.set(1.63, DESK_Y - 0.36, -2.62);
 deskUnderglowG.add(deskUnderglowLight);
 scene.add(deskUnderglowG);
 [[-0.44,-3.65],[-0.44,-2.18],[3.70,-3.65],[3.70,-2.18]].forEach(([lx,lz])=>addBox(0.11,DESK_Y-0.09,0.11,legMat,lx,(DESK_Y-0.09)/2,lz));
@@ -38079,7 +38745,99 @@ scene.add(mouseWire);
 let lastKbWirePort = '__init__';
 let lastMouseWirePort = '__init__';
 
-const phoneG = new THREE.Group(); phoneG.position.set(1.66,DESK_Y+0.028,-2.46);
+// Desk mobile phone stand placed at the AC remote's previous desk spot (x=1.94, z=-2.46)
+const PHONE_STAND_X = 1.94;
+const PHONE_STAND_Y = DESK_Y + 0.016; // top surface of desk mat
+const PHONE_STAND_Z = -2.46;
+const PHONE_STAND_YAW = -0.22;        // angled toward seated player at CHAIR_POS
+const PHONE_TILT_X = 1.12;            // ~64.2 deg from horizontal (~25.8 deg ergonomic lean-back)
+const PHONE_CRADLE_Y = 0.042;
+const PHONE_CRADLE_Z = 0.068;
+const _phoneLocalY = PHONE_CRADLE_Y + 0.012 * Math.cos(PHONE_TILT_X) + 0.17 * Math.sin(PHONE_TILT_X);
+const _phoneLocalZ = PHONE_CRADLE_Z + 0.012 * Math.sin(PHONE_TILT_X) - 0.17 * Math.cos(PHONE_TILT_X);
+const PHONE_REST_X = PHONE_STAND_X + _phoneLocalZ * Math.sin(PHONE_STAND_YAW);
+const PHONE_REST_Y = PHONE_STAND_Y + _phoneLocalY;
+const PHONE_REST_Z = PHONE_STAND_Z + _phoneLocalZ * Math.cos(PHONE_STAND_YAW);
+
+const phoneStandG = new THREE.Group();
+phoneStandG.position.set(PHONE_STAND_X, PHONE_STAND_Y, PHONE_STAND_Z);
+phoneStandG.rotation.y = PHONE_STAND_YAW;
+{
+  const standMetalMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.34, metalness: 0.72 });
+  const standPadMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.92, metalness: 0.05 });
+  const standHingeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.85 });
+
+  // Weighted base plate + bottom/top anti-slip silicone pads
+  addBox(0.148, 0.002, 0.188, standPadMat, 0, 0.001, 0, phoneStandG, false, false);
+  addBox(0.156, 0.009, 0.196, standMetalMat, 0, 0.0065, 0, phoneStandG, true, true);
+  addBox(0.132, 0.0015, 0.115, standPadMat, 0, 0.0115, 0.025, phoneStandG, false, false);
+
+  // Dual angled rear support arms (with open center charging-cable pass-through) + hinge barrels
+  const armGeo = new THREE.BoxGeometry(0.024, 0.142, 0.010);
+  [-0.046, 0.046].forEach(ax => {
+    const arm = new THREE.Mesh(armGeo, standMetalMat);
+    arm.position.set(ax, 0.0668, -0.0259);
+    arm.rotation.x = 0.647;
+    arm.castShadow = true;
+    arm.receiveShadow = true;
+    phoneStandG.add(arm);
+  });
+  const hingeGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.128, 12);
+  [[0.015, -0.068], [0.122, 0.014]].forEach(([hy, hz]) => {
+    const hinge = new THREE.Mesh(hingeGeo, standHingeMat);
+    hinge.position.set(0, hy, hz);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.castShadow = false;
+    hinge.receiveShadow = true;
+    phoneStandG.add(hinge);
+  });
+
+  // Angled cradle sub-group aligned identically to the resting phone plane
+  const cradleG = new THREE.Group();
+  cradleG.position.set(0, PHONE_CRADLE_Y, PHONE_CRADLE_Z);
+  cradleG.rotation.x = PHONE_TILT_X;
+  phoneStandG.add(cradleG);
+
+  // Anodized aluminum backrest plate (supports lower ~66% of phone, clears rear camera bump)
+  addBox(0.146, 0.009, 0.220, standMetalMat, 0, -0.007, -0.110, cradleG, true, true);
+
+  // Shared geometries for symmetric left/right backrest pads, bottom prongs, and front retaining hooks
+  const backPadGeo = new THREE.BoxGeometry(0.024, 0.0025, 0.184);
+  const prongGeo = new THREE.BoxGeometry(0.050, 0.041, 0.009);
+  const prongPadGeo = new THREE.BoxGeometry(0.044, 0.026, 0.002);
+  const hookGeo = new THREE.BoxGeometry(0.050, 0.008, 0.022);
+  const hookPadGeo = new THREE.BoxGeometry(0.044, 0.0025, 0.014);
+
+  [-1, 1].forEach(side => {
+    const bPad = new THREE.Mesh(backPadGeo, standPadMat);
+    bPad.position.set(side * 0.046, -0.00125, -0.112);
+    cradleG.add(bPad);
+
+    const prong = new THREE.Mesh(prongGeo, standMetalMat);
+    prong.position.set(side * 0.048, 0.009, 0.0045);
+    prong.castShadow = true;
+    prong.receiveShadow = true;
+    cradleG.add(prong);
+
+    const pPad = new THREE.Mesh(prongPadGeo, standPadMat);
+    pPad.position.set(side * 0.048, 0.013, 0.0005);
+    cradleG.add(pPad);
+
+    const hook = new THREE.Mesh(hookGeo, standMetalMat);
+    hook.position.set(side * 0.048, 0.0305, -0.002);
+    hook.receiveShadow = true;
+    cradleG.add(hook);
+
+    const hPad = new THREE.Mesh(hookPadGeo, standPadMat);
+    hPad.position.set(side * 0.048, 0.02525, -0.006);
+    cradleG.add(hPad);
+  });
+}
+scene.add(phoneStandG);
+
+const phoneG = new THREE.Group();
+phoneG.position.set(PHONE_REST_X, PHONE_REST_Y, PHONE_REST_Z);
+phoneG.rotation.set(PHONE_TILT_X, PHONE_STAND_YAW, 0, 'YXZ');
 addBox(0.17,0.024,0.34,new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.35, metalness:0.45 }),0,0,0,phoneG);
 // Subtle rear camera bump (visible when held to ear on call)
 addBox(0.048,0.005,0.064,new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.3, metalness:0.6 }),-0.042,-0.0135,-0.115,phoneG,false,false);
@@ -38193,7 +38951,7 @@ scene.add(phoneG); tagObj(phoneG, 'phone', () => {
   return window.gf && gf.mode === 'unread' ? 'E / Click: Read GF message' : 'E / Click: Check phone';
 });
 
-const remoteG = new THREE.Group(); remoteG.position.set(1.94,DESK_Y+0.028,-2.46);
+const remoteG = new THREE.Group(); remoteG.position.set(2.68, DESK_Y + 0.014, -2.24); remoteG.rotation.y = -0.35;
 addBox(0.14,0.028,0.30,new THREE.MeshStandardMaterial({ color:'#e2e8f0' }),0,0,0,remoteG);
 const remLcdC = document.createElement('canvas'); remLcdC.width = 128; remLcdC.height = 80;
 const remLcdCtx = remLcdC.getContext('2d');
@@ -38242,7 +39000,7 @@ scene.add(remoteG); tagObj(remoteG, 'ac', () =>
   `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
 
 const wirelessDockG = new THREE.Group();
-wirelessDockG.position.set(2.30, DESK_Y + 0.02, -2.36);
+wirelessDockG.position.set(2.26, DESK_Y + 0.02, -2.22); wirelessDockG.rotation.y = 0.12;
 const dockBodyMat = new THREE.MeshStandardMaterial({ color:'#111827', metalness:0.65, roughness:0.35 });
 const dockRgbMat = new THREE.MeshBasicMaterial({ color:'#22d3ee' });
 addBox(0.30,0.045,0.36,dockBodyMat,0,0,0,wirelessDockG);
@@ -38820,8 +39578,8 @@ tagObj(spareControllerG, 'spareController', () => {
 });
 // External 4-port USB Hub on desk (wired from rear motherboard I/O of pcGroup)
 const usbHubG = new THREE.Group();
-usbHubG.position.set(1.94, DESK_Y, -3.06);
-usbHubG.rotation.y = -0.45;
+usbHubG.position.set(2.50, DESK_Y, -2.86);
+usbHubG.rotation.y = -1.02;
 const hubBodyMat = new THREE.MeshStandardMaterial({ color:'#141b29', roughness:0.38, metalness:0.48 });
 const hubTrimMat = new THREE.MeshStandardMaterial({ color:'#090d16', roughness:0.55, metalness:0.25 });
 const hubLedMat = new THREE.MeshBasicMaterial({ color:'#38bdf8' });
@@ -38846,13 +39604,13 @@ usbHubG.updateMatrixWorld(true);
 
 // Rear USB uplink connector at pcGroup rear I/O + braided cable routing around PC to hub rear
 const pcRearUsbWorld = pcGroup.localToWorld(new THREE.Vector3(0.08, -0.18, -0.59));
-const hubUplinkWorld = usbHubG.localToWorld(new THREE.Vector3(0.24, 0.022, -0.072));
+const hubUplinkWorld = usbHubG.localToWorld(new THREE.Vector3(-0.24, 0.022, -0.072));
 addBox(0.044, 0.036, 0.052, hubTrimMat, pcRearUsbWorld.x, pcRearUsbWorld.y, pcRearUsbWorld.z - 0.015, scene, false, false);
 addCable([
   [pcRearUsbWorld.x, pcRearUsbWorld.y, pcRearUsbWorld.z - 0.03],
   [pcRearUsbWorld.x, DESK_Y + 0.08, -3.66],
-  [2.20, DESK_Y + 0.018, -3.60],
-  [2.20, DESK_Y + 0.018, -3.26],
+  [2.48, DESK_Y + 0.018, -3.52],
+  [2.44, DESK_Y + 0.018, -3.26],
   [hubUplinkWorld.x, hubUplinkWorld.y, hubUplinkWorld.z]
 ], '#1e293b', 0.013);
 
@@ -40634,7 +41392,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'controller' && isHoldingController()) return true;
   if (kind === 'light') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
   if (kind === 'lamp') return !game.seated && isNearRoomPoint(-2.90, -3.48, 2.3);
-  if (kind === 'ac') return game.seated || isNearRoomPoint(1.94, -2.46, 2.6);
+  if (kind === 'ac') return game.seated || isNearRoomPoint(2.68, -2.24, 2.6);
   if (kind === 'window') return !game.seated && isNearRoomPoint(-1.65, -3.55, 2.3);
   if (kind === 'curtainLeft') return !game.seated && isNearRoomPoint(-2.45, -3.55, 2.6);
   if (kind === 'curtainRight') return !game.seated && isNearRoomPoint(-0.85, -3.55, 2.6);
@@ -40665,6 +41423,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'bathLight') return !game.seated && isNearRoomPoint(BATH_MAX_X - 0.20, BATH_MIN_Z + 0.34, 2.4);
   if (kind === 'toilet') return !game.seated && isNearRoomPoint(3.18, 4.90, 2.4);
   if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(DRESSER_X, DRESSER_Z - 0.25, 2.5);
+  if (kind === 'deskDrawer') return game.seated || isNearRoomPoint(3.07, -2.01, 2.6);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -40741,6 +41500,14 @@ function triggerInteract(kind, ref) {
     closetDrawer.open = !closetDrawer.open;
     sfx.playBeep(closetDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
     setTimeout(() => sfx.playBeep(closetDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
+  } else if (kind === 'deskDrawer') {
+    if (!game.seated && !isNearRoomPoint(3.07, -2.01, 2.6)) {
+      toast('Walk closer to open the desk drawer!', 'warn');
+      return;
+    }
+    deskSpareDrawer.open = !deskSpareDrawer.open;
+    sfx.playBeep(deskSpareDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
+    setTimeout(() => sfx.playBeep(deskSpareDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
   } else if (kind === 'light') {
     const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
@@ -40750,7 +41517,7 @@ function triggerInteract(kind, ref) {
     if (game.seated || !isNearRoomPoint(-2.90, -3.48, 2.3)) { toast('Walk closer to the bedside lamp!', 'warn'); return; }
     game.lampOn = !game.lampOn; sfx.switchClick();
   } else if (kind === 'ac') {
-    if (!game.seated && !isNearRoomPoint(1.94, -2.46, 2.6)) { toast('Walk closer to the desk to use the AC remote!', 'warn'); return; }
+    if (!game.seated && !isNearRoomPoint(2.68, -2.24, 2.6)) { toast('Walk closer to the desk to use the AC remote!', 'warn'); return; }
     cycleACMode(); bridge3d.syncSourceTo3d();
   } else if (kind === 'window') {
     if (game.seated || !isNearRoomPoint(-1.65, -3.55, 2.3)) { toast('Walk closer to the window to open or close it!', 'warn'); return; }
@@ -41096,7 +41863,7 @@ function startRun(mode) {
   toyCleanCounter = 0;
   if (typeof resetTennisJuggle === 'function') resetTennisJuggle();
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
-  game.cat = { state:'SLEEPING', timer:10, x:-3.28, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
+  game.cat = { state:'SLEEPING', timer:10, x:-2.58, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
   game.sis = { active:false, state:'OUTSIDE', timer:90, x:3.45, z:1.35, targetX:2.32, targetZ:-1.25, speed:1.85 };
   sisG.visible = false; gfG.visible = false; rainLines.visible = false; droneG.visible = false;
   catPanicEyes.visible = false; catShadesG.visible = false; catTinkerPaws.visible = false;
@@ -41107,11 +41874,11 @@ function startRun(mode) {
     if (phoneG.parent) phoneG.parent.remove(phoneG);
     scene.add(phoneG);
   }
-  phoneG.position.set(1.66, DESK_Y + 0.028, -2.46);
-  phoneG.rotation.set(0, 0, 0);
+  phoneG.position.set(PHONE_REST_X, PHONE_REST_Y, PHONE_REST_Z);
+  phoneG.rotation.set(PHONE_TILT_X, PHONE_STAND_YAW, 0, 'YXZ');
   phoneG.visible = true;
   Object.assign(actorAnimState, {
-    catInit: false, catPrevX: -3.28, catPrevZ: -1.10, catYaw: 0,
+    catInit: false, catPrevX: -2.58, catPrevZ: -1.10, catYaw: 0,
     catJumpStartY: 0.09, catJumpDestY: 0.09, catPrevJumpRef: null,
     sisInit: false, sisPrevX: 3.55, sisPrevZ: 1.35, sisYaw: -Math.PI * 0.5,
     sisWalkPhase: 0, gfWalkPhase: 0
@@ -41145,6 +41912,9 @@ function startRun(mode) {
   closetDrawer.open = false;
   closetDrawer.prog = 0;
   closetBottomDrawerG.position.z = DRESSER_Z;
+  deskSpareDrawer.open = false;
+  deskSpareDrawer.prog = 0;
+  deskSpareDrawerG.position.z = DESK_DRAWER_BASE_Z;
   bathDoor.open = false;
   bathDoor.prog = 0;
   bathDoorPivotG.rotation.y = 0;
@@ -42339,8 +43109,9 @@ function updatePeripheralVisuals(time) {
         scene.add(activeControllerG);
       }
       const onDesk = peripherals.wiredControllerOnTable || snapped;
-      activeControllerG.position.set(onDesk ? 2.30 : 2.52, DESK_Y + 0.075, onDesk ? -2.36 : -2.72);
-      activeControllerG.rotation.set(0, -0.08, onDesk ? 0 : -0.04);
+      const onDock = !onDesk && wirelessEquipped && !!(store && store.wirelessDocked);
+      activeControllerG.position.set(2.26, DESK_Y + (onDock ? 0.088 : 0.075), -2.22);
+      activeControllerG.rotation.set(0, 0.12, 0);
     }
     const acCol = snapped ? '#ef4444' : (wirelessActive ? '#38bdf8' : '#10b981');
     const acEm = snapped ? '#7f1d1d' : (wirelessActive ? '#0284c7' : '#047857');
@@ -42355,8 +43126,8 @@ function updatePeripheralVisuals(time) {
   const spareCanBeUsed = !!(store && store.spareControllerAvailable &&
     (snapped || (wirelessEquipped && store.wirelessDocked)));
   spareControllerG.visible = game.started && !!(store && store.spareControllerAvailable) && !peripherals.spareControllerActive;
-  spareControllerG.position.set(2.24, DESK_Y + 0.075, -2.16);
-  spareControllerG.rotation.set(0, 0.38, 0);
+  spareControllerG.position.set(2.74, DESK_Y - 0.203, -2.28 + deskSpareDrawer.prog * deskSpareDrawer.maxSlide);
+  spareControllerG.rotation.set(0, -0.16, 0);
   const spCol = spareCanBeUsed ? '#f59e0b' : '#475569';
   const spEm = spareCanBeUsed ? '#92400e' : '#0f172a';
   spareControllerG.userData.accentMaterial.color.set(spCol);
@@ -42432,7 +43203,7 @@ function updatePeripheralVisuals(time) {
 [
   bayDecorG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
-  tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh
+  tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG
 ].forEach(freezeStatic);
 
 const _rayHits = [];
@@ -42850,6 +43621,12 @@ function animate() {
     if (Math.abs(targetDrawerProg - closetDrawer.prog) <= 0.0005) closetDrawer.prog = targetDrawerProg;
     closetBottomDrawerG.position.z = DRESSER_Z - closetDrawer.prog * closetDrawer.maxSlide;
   }
+  const targetDeskDrawerProg = deskSpareDrawer.open ? 1 : 0;
+  if (Math.abs(targetDeskDrawerProg - deskSpareDrawer.prog) > 0.0005) {
+    deskSpareDrawer.prog += (targetDeskDrawerProg - deskSpareDrawer.prog) * Math.min(1, dt * 8.0);
+    if (Math.abs(targetDeskDrawerProg - deskSpareDrawer.prog) <= 0.0005) deskSpareDrawer.prog = targetDeskDrawerProg;
+    deskSpareDrawerG.position.z = DESK_DRAWER_BASE_Z + deskSpareDrawer.prog * deskSpareDrawer.maxSlide;
+  }
   const targetBathDoorProg = bathDoor.open ? 1 : 0;
   if (Math.abs(targetBathDoorProg - bathDoor.prog) > 0.0005) {
     bathDoor.prog += (targetBathDoorProg - bathDoor.prog) * Math.min(1, dt * 7.0);
@@ -43231,7 +44008,7 @@ function syncStoreObjectsTo3d() {
 
 const actorAnimState = {
   catInit: false,
-  catPrevX: -3.28,
+  catPrevX: -2.58,
   catPrevZ: -1.10,
   catYaw: 0,
   catJumpStartY: 0.09,
@@ -43635,7 +44412,7 @@ function updateActorVisuals3d(t, dt) {
         camera.add(phoneG);
       }
       phoneG.position.set(0.36, -0.05 + Math.sin(t * 9) * 0.005, -0.24);
-      phoneG.rotation.set(1.42, -0.35, 1.38);
+      phoneG.rotation.set(1.42, -0.35, 1.38, 'XYZ');
       updatePhoneScreen3d(t, gf.phoneState, true);
     } else {
       if (phoneG.parent !== scene) {
@@ -43643,9 +44420,13 @@ function updateActorVisuals3d(t, dt) {
         scene.add(phoneG);
       }
       const pState = gf.phoneState;
-      const ringJit = (pState === 'call' || pState === 'new') ? Math.sin(t * 48) * 0.008 : 0;
-      phoneG.position.set(1.66 + ringJit, DESK_Y + 0.028, -2.46);
-      phoneG.rotation.set(0, 0, 0);
+      const ringJit = (pState === 'call' || pState === 'new') ? Math.sin(t * 48) * 0.0045 : 0;
+      phoneG.position.set(
+        PHONE_REST_X + ringJit * Math.cos(PHONE_STAND_YAW),
+        PHONE_REST_Y,
+        PHONE_REST_Z - ringJit * Math.sin(PHONE_STAND_YAW)
+      );
+      phoneG.rotation.set(PHONE_TILT_X, PHONE_STAND_YAW, ringJit * 3.2, 'YXZ');
       updatePhoneScreen3d(t, pState, false);
     }
 
