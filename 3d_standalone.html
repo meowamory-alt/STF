@@ -32381,28 +32381,447 @@ addBox(0.56,0.44,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#090d16'
 addBox(0.52,0.72,0.04,trimMat,-3.90,1.74,-3.98);
 addBox(0.42,0.62,0.05,new THREE.MeshBasicMaterial({ map: makePosterTex('#160e24','#f472b6','GG','TOXIC RUN') }),-3.90,1.74,-3.972);
 
-// Small Wardrobe / Almira (right side of the door in the front-right corner)
+// Accurately Modeled Closet with Openable Bottom Drawer (front-right corner, right of door)
+const CLOSET_X = ROOM_MAX_X - 0.56;
+const CLOSET_Z = ROOM_MAX_Z - 0.36;
 const smallWard = new THREE.Group();
-smallWard.position.set(ROOM_MAX_X - 0.56, 0, ROOM_MAX_Z - 0.36);
-const swBodyMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#241c18'), roughness: 0.78, metalness: 0.04 });
-const swDoorMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#2e241f'), roughness: 0.72, metalness: 0.05 });
-const swTrimMat = new THREE.MeshStandardMaterial({ color: '#171210', roughness: 0.82, metalness: 0.06 });
-const swHandleMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.78, roughness: 0.28 });
-// Recessed toe-kick plinth
-addBox(0.98, 0.08, 0.56, swTrimMat, 0, 0.04, 0.02, smallWard);
-// Main cabinet carcass
-addBox(1.04, 1.76, 0.60, swBodyMat, 0, 0.96, 0.01, smallWard);
-// Crown molding top cap
-addBox(1.10, 0.08, 0.65, swTrimMat, 0, 1.88, -0.01, smallWard);
-// Double doors facing -Z into the room with framed inset panels & brass handles
-[-0.255, 0.255].forEach((dx, idx) => {
-  addBox(0.49, 1.66, 0.036, swDoorMat, dx, 0.96, -0.305, smallWard);
-  addBox(0.36, 1.42, 0.014, swTrimMat, dx, 0.96, -0.324, smallWard, false, true);
-  const hx = idx === 0 ? dx + 0.19 : dx - 0.19;
-  addBox(0.018, 0.16, 0.032, swHandleMat, hx, 0.98, -0.338, smallWard, false, false);
+smallWard.position.set(CLOSET_X, 0, CLOSET_Z);
+const swBodyMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#2b2019'), roughness: 0.76, metalness: 0.04 });
+const swDoorMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#352820'), roughness: 0.70, metalness: 0.05 });
+const swPanelMat = new THREE.MeshStandardMaterial({ map: makeDeskWoodTexture('#241b15'), roughness: 0.80, metalness: 0.03 });
+const swTrimMat = new THREE.MeshStandardMaterial({ color: '#19130f', roughness: 0.82, metalness: 0.05 });
+const swInteriorMat = new THREE.MeshStandardMaterial({ color: '#1c1511', roughness: 0.90, metalness: 0.02 });
+const swDrawerWoodMat = new THREE.MeshStandardMaterial({ color: '#b8956a', roughness: 0.84, metalness: 0.02 });
+const swHandleMat = new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.80, roughness: 0.26 });
+const swRailMat = new THREE.MeshStandardMaterial({ color: '#7a828c', metalness: 0.72, roughness: 0.35 });
+
+// Recessed toe-kick plinth & bottom floor deck
+addBox(0.98, 0.07, 0.54, swTrimMat, 0, 0.035, 0.025, smallWard);
+addBox(1.02, 0.024, 0.59, swBodyMat, 0, 0.082, 0.0, smallWard);
+// Left, right, and back carcass panels (hollow lower bay so open drawer reveals true interior)
+addBox(0.028, 1.78, 0.60, swBodyMat, -0.506, 0.96, 0.0, smallWard);
+addBox(0.028, 1.78, 0.60, swBodyMat,  0.506, 0.96, 0.0, smallWard);
+addBox(0.988, 1.78, 0.022, swInteriorMat, 0, 0.96, 0.289, smallWard);
+// Upper carcass solid fill behind closed upper doors & upper drawer (y=0.35..1.85)
+addBox(0.984, 1.49, 0.556, swBodyMat, 0, 1.10, 0.008, smallWard, false, true);
+// Divider shelf above bottom openable drawer bay & side-mount metal drawer glides
+addBox(0.984, 0.022, 0.57, swInteriorMat, 0, 0.352, -0.004, smallWard, false, true);
+addBox(0.984, 0.020, 0.026, swTrimMat, 0, 0.352, -0.288, smallWard, false, true);
+addBox(0.984, 0.024, 0.028, swTrimMat, 0, 0.622, -0.288, smallWard, false, true);
+[-0.484, 0.484].forEach(rx => {
+  addBox(0.012, 0.026, 0.50, swRailMat, rx, 0.210, -0.015, smallWard, false, false);
 });
+// Top deck & stepped crown molding
+addBox(1.04, 0.026, 0.60, swBodyMat, 0, 1.863, 0.0, smallWard);
+addBox(1.08, 0.028, 0.63, swTrimMat, 0, 1.890, -0.012, smallWard);
+addBox(1.10, 0.016, 0.646, swTrimMat, 0, 1.912, -0.018, smallWard);
+
+// Upper double Shaker doors facing -Z into the room (recessed panels, stiles/rails, hinges, brass pulls)
+addBox(0.020, 1.20, 0.022, swTrimMat, 0, 1.24, -0.282, smallWard, false, true);
+[-0.244, 0.244].forEach((dx, idx) => {
+  // Recessed inner door panel
+  addBox(0.365, 1.07, 0.014, swPanelMat, dx, 1.24, -0.289, smallWard, false, true);
+  // Shaker perimeter stiles & rails
+  addBox(0.478, 0.058, 0.024, swDoorMat, dx, 1.805, -0.296, smallWard, false, true);
+  addBox(0.478, 0.058, 0.024, swDoorMat, dx, 0.675, -0.296, smallWard, false, true);
+  addBox(0.058, 1.074, 0.024, swDoorMat, dx - 0.210, 1.24, -0.296, smallWard, false, true);
+  addBox(0.058, 1.074, 0.024, swDoorMat, dx + 0.210, 1.24, -0.296, smallWard, false, true);
+  // Outer brass butt hinges
+  const hingeX = idx === 0 ? dx - 0.241 : dx + 0.241;
+  addBox(0.012, 0.052, 0.014, swHandleMat, hingeX, 0.84, -0.304, smallWard, false, false);
+  addBox(0.012, 0.052, 0.014, swHandleMat, hingeX, 1.64, -0.304, smallWard, false, false);
+  // Vertical brushed brass bar pull with standoffs
+  const hx = idx === 0 ? dx + 0.192 : dx - 0.192;
+  addBox(0.014, 0.18, 0.014, swHandleMat, hx, 1.12, -0.330, smallWard, false, false);
+  addBox(0.010, 0.012, 0.022, swHandleMat, hx, 1.19, -0.316, smallWard, false, false);
+  addBox(0.010, 0.012, 0.022, swHandleMat, hx, 1.05, -0.316, smallWard, false, false);
+});
+
+// Upper closed chest drawer (y=0.366..0.606) with Shaker frame & horizontal brass pull
+addBox(0.860, 0.156, 0.014, swPanelMat, 0, 0.486, -0.289, smallWard, false, true);
+addBox(0.972, 0.040, 0.024, swDoorMat, 0, 0.584, -0.296, smallWard, false, true);
+addBox(0.972, 0.040, 0.024, swDoorMat, 0, 0.388, -0.296, smallWard, false, true);
+addBox(0.056, 0.156, 0.024, swDoorMat, -0.458, 0.486, -0.296, smallWard, false, true);
+addBox(0.056, 0.156, 0.024, swDoorMat,  0.458, 0.486, -0.296, smallWard, false, true);
+addBox(0.22, 0.014, 0.014, swHandleMat, 0, 0.486, -0.330, smallWard, false, false);
+addBox(0.012, 0.012, 0.022, swHandleMat, -0.09, 0.486, -0.316, smallWard, false, false);
+addBox(0.012, 0.012, 0.022, swHandleMat,  0.09, 0.486, -0.316, smallWard, false, false);
+
 scene.add(smallWard);
-addCollider(ROOM_MAX_X - 0.56, ROOM_MAX_Z - 0.36, 1.06, 0.64);
+
+// Openable Bottom-Most Drawer (kept outside smallWard so freezeStatic(smallWard) does not freeze it)
+const closetDrawer = { open: false, prog: 0, maxSlide: 0.42 };
+const closetBottomDrawerG = new THREE.Group();
+closetBottomDrawerG.position.set(CLOSET_X, 0, CLOSET_Z);
+
+// Drawer Shaker front face & horizontal brass pull
+addBox(0.860, 0.156, 0.016, swPanelMat, 0, 0.218, -0.289, closetBottomDrawerG, true, true);
+addBox(0.972, 0.040, 0.026, swDoorMat, 0, 0.316, -0.296, closetBottomDrawerG, true, true);
+addBox(0.972, 0.040, 0.026, swDoorMat, 0, 0.120, -0.296, closetBottomDrawerG, true, true);
+addBox(0.056, 0.156, 0.026, swDoorMat, -0.458, 0.218, -0.296, closetBottomDrawerG, true, true);
+addBox(0.056, 0.156, 0.026, swDoorMat,  0.458, 0.218, -0.296, closetBottomDrawerG, true, true);
+addBox(0.22, 0.014, 0.014, swHandleMat, 0, 0.218, -0.330, closetBottomDrawerG, false, false);
+addBox(0.012, 0.012, 0.022, swHandleMat, -0.09, 0.218, -0.316, closetBottomDrawerG, false, false);
+addBox(0.012, 0.012, 0.022, swHandleMat,  0.09, 0.218, -0.316, closetBottomDrawerG, false, false);
+
+// Drawer 5-sided interior box (birch wood walls + floor + side slide rails)
+addBox(0.018, 0.188, 0.50, swDrawerWoodMat, -0.464, 0.206, -0.032, closetBottomDrawerG, true, true);
+addBox(0.018, 0.188, 0.50, swDrawerWoodMat,  0.464, 0.206, -0.032, closetBottomDrawerG, true, true);
+addBox(0.910, 0.188, 0.018, swDrawerWoodMat, 0, 0.206, 0.212, closetBottomDrawerG, false, true);
+addBox(0.916, 0.014, 0.50, swDrawerWoodMat, 0, 0.116, -0.032, closetBottomDrawerG, false, true);
+[-0.476, 0.476].forEach(rx => {
+  addBox(0.008, 0.020, 0.48, swRailMat, rx, 0.206, -0.032, closetBottomDrawerG, false, false);
+});
+
+// Messily Folded & Tossed Socks and Underwear Inside Bottom Drawer (sculpted shared geos + procedural cloth textures)
+(function populateClosetBottomDrawer() {
+  // Subtle jersey cotton weave texture (shared, static, generated once)
+  function makeCottonTex(baseHex, grainHex) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = grainHex;
+    for (let y = 0; y < 64; y += 2) {
+      g.globalAlpha = (y % 4 === 0) ? 0.14 : 0.07;
+      g.fillRect(0, y, 64, 1);
+    }
+    for (let x = 0; x < 64; x += 3) {
+      g.globalAlpha = 0.08;
+      g.fillRect(x, 0, 1, 64);
+    }
+    g.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
+  }
+
+  // Ribbed elastic underwear waistband texture with subtle woven stripe + stitch lines
+  function makeWaistbandTex(bgHex, stripeHex, accentHex) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+    const g = c.getContext('2d');
+    g.fillStyle = bgHex;
+    g.fillRect(0, 0, 128, 32);
+    // Fine vertical elastic ribs
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let x = 0; x < 128; x += 2) g.fillRect(x, 0, 1, 32);
+    // Center athletic stripe + subtle repeating woven dashes
+    g.fillStyle = stripeHex;
+    g.fillRect(0, 5, 128, 3);
+    g.fillRect(0, 24, 128, 3);
+    g.fillStyle = accentHex;
+    for (let x = 6; x < 128; x += 18) {
+      g.fillRect(x, 12, 10, 7);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  // Ribbed sock knit texture (optional twin athletic cuff stripes)
+  function makeSockKnitTex(baseHex, ribHex, stripeHex = null) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = ribHex;
+    g.globalAlpha = 0.20;
+    for (let x = 0; x < 64; x += 3) g.fillRect(x, 0, 1, 64);
+    g.globalAlpha = 1;
+    if (stripeHex) {
+      g.fillStyle = stripeHex;
+      g.fillRect(0, 10, 64, 7);
+      g.fillRect(0, 24, 64, 7);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  const mkFabric = (base, grain) => new THREE.MeshStandardMaterial({
+    map: makeCottonTex(base, grain), roughness: 0.94, metalness: 0.0
+  });
+  const mkBand = (bg, stripe, accent) => new THREE.MeshStandardMaterial({
+    map: makeWaistbandTex(bg, stripe, accent), roughness: 0.85, metalness: 0.02
+  });
+  const mkSockMat = (base, rib, stripe = null) => new THREE.MeshStandardMaterial({
+    map: makeSockKnitTex(base, rib, stripe), roughness: 0.95, metalness: 0.0
+  });
+
+  // Underwear fabric & waistband materials
+  const uBlack   = mkFabric('#1d2028', '#0d0f14');
+  const uNavy    = mkFabric('#1e3150', '#121e33');
+  const uHeather = mkFabric('#8a929c', '#5b636e');
+  const uCharc   = mkFabric('#343a44', '#1d2128');
+  const uMaroon  = mkFabric('#6b2630', '#44151c');
+  const uSlate   = mkFabric('#4a5b6e', '#2d3947');
+  const uOlive   = mkFabric('#42503b', '#273123');
+
+  const bWhiteRed  = mkBand('#e5e7eb', '#dc2626', '#1e293b');
+  const bBlackWht  = mkBand('#181a20', '#cbd5e1', '#94a3b8');
+  const bNavyBlue  = mkBand('#172554', '#38bdf8', '#e2e8f0');
+  const bGrayBlk   = mkBand('#9ca3af', '#1f2937', '#374151');
+  const bRedWht    = mkBand('#991b1b', '#f8fafc', '#fecaca');
+
+  // Sock knit materials (body + cuff + contrasting heel/toe)
+  const sWhite      = mkSockMat('#ebeef2', '#cbd5e1');
+  const sWhiteRed   = mkSockMat('#ebeef2', '#cbd5e1', '#dc2626');
+  const sWhiteNavy  = mkSockMat('#ebeef2', '#cbd5e1', '#1d4ed8');
+  const sBlack      = mkSockMat('#1b1e24', '#0b0d10');
+  const sBlackGray  = mkSockMat('#1b1e24', '#0b0d10', '#64748b');
+  const sHeather    = mkSockMat('#8b939e', '#59616c');
+  const sHeatherBlk = mkSockMat('#8b939e', '#59616c', '#1e293b');
+  const sNavy       = mkSockMat('#1f3354', '#111d33');
+  const sNavyWht    = mkSockMat('#1f3354', '#111d33', '#e2e8f0');
+  const sCharcoal   = mkSockMat('#3a404a', '#21252b');
+  const sCream      = mkSockMat('#dcd5c7', '#b5ac9a');
+  const sCreamGrn   = mkSockMat('#dcd5c7', '#b5ac9a', '#2f5d3a');
+
+  // Helper: softly displace vertices on an ExtrudeGeometry so cloth looks draped & organic, not rigid
+  function softenClothGeo(geo, waveAmp = 0.0055, seed = 1.0) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const w = Math.sin(x * 26.0 + seed) * Math.cos(y * 22.0 + seed * 1.7) * waveAmp;
+      pos.setZ(i, z + w);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // --- SCULPTED UNDERWEAR GEOMETRIES (shared, created once) ---
+  // 1) Boxer-briefs laid out / half-folded (true silhouette: waist -> hips -> two short legs + crotch arch)
+  const boxerShape = new THREE.Shape();
+  boxerShape.moveTo(-0.082,  0.058); // top-left below waistband
+  boxerShape.lineTo( 0.082,  0.058); // top-right
+  boxerShape.quadraticCurveTo(0.092, 0.008, 0.088, -0.064); // right hip & thigh
+  boxerShape.lineTo( 0.022, -0.068); // right leg hem
+  boxerShape.quadraticCurveTo(0.012, -0.024, 0.000, -0.022); // inner right thigh to crotch arch
+  boxerShape.quadraticCurveTo(-0.012, -0.024, -0.022, -0.068); // crotch arch to inner left thigh
+  boxerShape.lineTo(-0.088, -0.064); // left leg hem
+  boxerShape.quadraticCurveTo(-0.092, 0.008, -0.082, 0.058); // left hip back up
+  const boxerBodyGeo = softenClothGeo(new THREE.ExtrudeGeometry(boxerShape, {
+    depth: 0.014, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.006, bevelSegments: 3, curveSegments: 10
+  }), 0.005, 1.3);
+  boxerBodyGeo.rotateX(-Math.PI * 0.5);
+
+  // Boxer waistband strip (curved slightly to hug the top edge of boxerBodyGeo)
+  const boxerBandShape = new THREE.Shape();
+  boxerBandShape.moveTo(-0.084, 0.055);
+  boxerBandShape.lineTo( 0.084, 0.055);
+  boxerBandShape.lineTo( 0.083, 0.081);
+  boxerBandShape.lineTo(-0.083, 0.081);
+  boxerBandShape.closePath();
+  const boxerBandGeo = softenClothGeo(new THREE.ExtrudeGeometry(boxerBandShape, {
+    depth: 0.017, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2
+  }), 0.003, 1.3);
+  boxerBandGeo.rotateX(-Math.PI * 0.5);
+
+  // 2) Classic Y-front briefs silhouette (wide waist, high curved leg cutouts, tapered crotch)
+  const briefShape = new THREE.Shape();
+  briefShape.moveTo(-0.084,  0.052);
+  briefShape.lineTo( 0.084,  0.052);
+  briefShape.lineTo( 0.086,  0.018); // right side band
+  briefShape.quadraticCurveTo(0.046, -0.012, 0.024, -0.066); // right high-cut leg opening
+  briefShape.quadraticCurveTo(0.000, -0.072, -0.024, -0.066); // crotch gusset
+  briefShape.quadraticCurveTo(-0.046, -0.012, -0.086, 0.018); // left high-cut leg opening
+  briefShape.closePath();
+  const briefBodyGeo = softenClothGeo(new THREE.ExtrudeGeometry(briefShape, {
+    depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 3, curveSegments: 10
+  }), 0.0055, 2.7);
+  briefBodyGeo.rotateX(-Math.PI * 0.5);
+
+  const briefBandShape = new THREE.Shape();
+  briefBandShape.moveTo(-0.085, 0.049);
+  briefBandShape.lineTo( 0.085, 0.049);
+  briefBandShape.lineTo( 0.084, 0.073);
+  briefBandShape.lineTo(-0.084, 0.073);
+  briefBandShape.closePath();
+  const briefBandGeo = softenClothGeo(new THREE.ExtrudeGeometry(briefBandShape, {
+    depth: 0.015, bevelEnabled: true, bevelThickness: 0.0035, bevelSize: 0.0025, bevelSegments: 2
+  }), 0.003, 2.7);
+  briefBandGeo.rotateX(-Math.PI * 0.5);
+
+  // 3) Folded boxer-briefs packet (rounded-corner folded cloth rectangle + wrapped top elastic band)
+  const foldedUWShape = new THREE.Shape();
+  const fw = 0.078, fh = 0.054, fr = 0.016;
+  foldedUWShape.moveTo(-fw + fr, -fh);
+  foldedUWShape.lineTo( fw - fr, -fh);
+  foldedUWShape.quadraticCurveTo( fw, -fh,  fw, -fh + fr);
+  foldedUWShape.lineTo( fw,  fh - fr);
+  foldedUWShape.quadraticCurveTo( fw,  fh,  fw - fr,  fh);
+  foldedUWShape.lineTo(-fw + fr,  fh);
+  foldedUWShape.quadraticCurveTo(-fw,  fh, -fw,  fh - fr);
+  foldedUWShape.lineTo(-fw, -fh + fr);
+  foldedUWShape.quadraticCurveTo(-fw, -fh, -fw + fr, -fh);
+  const foldedUWGeo = softenClothGeo(new THREE.ExtrudeGeometry(foldedUWShape, {
+    depth: 0.018, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3, curveSegments: 6
+  }), 0.0035, 4.1);
+  foldedUWGeo.rotateX(-Math.PI * 0.5);
+
+  const foldedBandGeo = new THREE.BoxGeometry(0.156, 0.028, 0.024);
+
+  // --- SCULPTED SOCK GEOMETRIES (shared, created once) ---
+  // 1) Realistic flat/slightly-rumpled unrolled crew sock (curved L-silhouette: cuff -> leg -> heel -> foot -> toe)
+  const sockShape = new THREE.Shape();
+  sockShape.moveTo(-0.025,  0.092); // top-left of cuff
+  sockShape.lineTo( 0.025,  0.092); // top-right of cuff
+  sockShape.lineTo( 0.023, -0.005); // front ankle
+  sockShape.quadraticCurveTo( 0.028, -0.024,  0.054, -0.028); // instep curve
+  sockShape.lineTo( 0.094, -0.032); // top of foot
+  sockShape.quadraticCurveTo( 0.118, -0.036,  0.116, -0.055); // rounded toe upper
+  sockShape.quadraticCurveTo( 0.114, -0.074,  0.090, -0.074); // rounded toe lower
+  sockShape.lineTo( 0.012, -0.074); // sole of foot
+  sockShape.quadraticCurveTo(-0.026, -0.074, -0.030, -0.044); // rounded heel pocket
+  sockShape.quadraticCurveTo(-0.030, -0.015, -0.025,  0.092); // back of calf up to cuff
+  const looseSockGeo = softenClothGeo(new THREE.ExtrudeGeometry(sockShape, {
+    depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3, curveSegments: 10
+  }), 0.0045, 5.2);
+  looseSockGeo.rotateX(-Math.PI * 0.5);
+
+  // Ribbed cuff sleeve wrapping the top of the loose sock
+  const sockCuffStripGeo = new THREE.BoxGeometry(0.056, 0.028, 0.040);
+  // Contrasting heel pocket & toe cap accents fitted directly onto the loose sock silhouette
+  const sockHeelGeo = new THREE.SphereGeometry(0.022, 10, 8);
+  const sockToeGeo  = new THREE.SphereGeometry(0.021, 10, 8);
+
+  // 2) Folded/tucked sock pair bundle (realistic plump oblong folded-over pair with cuffed lip, not a round sphere)
+  const pairShape = new THREE.Shape();
+  pairShape.moveTo(-0.062, -0.026);
+  pairShape.quadraticCurveTo(-0.068,  0.000, -0.058,  0.028);
+  pairShape.quadraticCurveTo(-0.010,  0.036,  0.052,  0.026);
+  pairShape.quadraticCurveTo( 0.070,  0.018,  0.068, -0.004);
+  pairShape.quadraticCurveTo( 0.066, -0.028,  0.044, -0.030);
+  pairShape.quadraticCurveTo(-0.010, -0.034, -0.062, -0.026);
+  const sockPairBodyGeo = softenClothGeo(new THREE.ExtrudeGeometry(pairShape, {
+    depth: 0.026, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.010, bevelSegments: 3, curveSegments: 8
+  }), 0.004, 7.1);
+  sockPairBodyGeo.rotateX(-Math.PI * 0.5);
+
+  // Folded-over outer cuff band around one end of the paired sock bundle
+  const sockPairCuffGeo = new THREE.CylinderGeometry(0.031, 0.033, 0.044, 12);
+  sockPairCuffGeo.rotateZ(Math.PI * 0.5);
+
+  const addMesh = (geo, mat, parent, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = false;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  // Builder: Folded boxer-briefs packet
+  function addFoldedUnderwear(bodyMat, bandMat, x, y, z, ry, rx = 0, rz = 0, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(rx, ry, rz);
+    g.scale.setScalar(scale);
+    addMesh(foldedUWGeo, bodyMat, g, 0, 0, 0);
+    // Ribbed elastic waistband clearly visible along top folded edge
+    addMesh(foldedBandGeo, bandMat, g, 0, 0.010, -0.044, 1.0, 1.0, 1.0, 0.06, 0, 0);
+    closetBottomDrawerG.add(g);
+  }
+
+  // Builder: Unfolded / half-crumpled boxer briefs
+  function addLooseBoxers(bodyMat, bandMat, x, y, z, ry, rx = 0, rz = 0, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(rx, ry, rz);
+    g.scale.setScalar(scale);
+    addMesh(boxerBodyGeo, bodyMat, g, 0, 0, 0);
+    addMesh(boxerBandGeo, bandMat, g, 0, 0.001, 0);
+    // Subtle front fly contour seam
+    addMesh(getSharedBoxGeo(0.008, 0.004, 0.046), bodyMat, g, 0.004, 0.022, -0.022);
+    closetBottomDrawerG.add(g);
+  }
+
+  // Builder: Unfolded / tossed classic briefs
+  function addLooseBriefs(bodyMat, bandMat, x, y, z, ry, rx = 0, rz = 0, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(rx, ry, rz);
+    g.scale.setScalar(scale);
+    addMesh(briefBodyGeo, bodyMat, g, 0, 0, 0);
+    addMesh(briefBandGeo, bandMat, g, 0, 0.001, 0);
+    closetBottomDrawerG.add(g);
+  }
+
+  // Builder: Realistic unrolled / stray crew sock
+  function addLooseSock(bodyMat, cuffMat, heelMat, x, y, z, ry, rx = 0, rz = 0, flipX = 1, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(rx, ry, rz);
+    g.scale.set(flipX * scale, scale, scale);
+    addMesh(looseSockGeo, bodyMat, g, 0, 0, 0);
+    // Ribbed athletic cuff at top of sock shaft (y = +0.072 in 2D shape -> z = -0.072 after rotateX(-PI/2))
+    addMesh(sockCuffStripGeo, cuffMat, g, 0, 0.007, -0.074);
+    // Contrasting rounded heel pocket & toe cap
+    addMesh(sockHeelGeo, heelMat, g, -0.015, 0.007, 0.056, 1.05, 0.62, 1.05);
+    addMesh(sockToeGeo,  heelMat, g,  0.100, 0.007, 0.054, 1.10, 0.60, 0.95);
+    closetBottomDrawerG.add(g);
+  }
+
+  // Builder: Folded-over tucked sock pair bundle
+  function addFoldedSockPair(bodyMat, cuffMat, x, y, z, ry, rx = 0, rz = 0, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(rx, ry, rz);
+    g.scale.setScalar(scale);
+    addMesh(sockPairBodyGeo, bodyMat, g, 0, 0, 0);
+    // Stretched cuff folded over the tucked end
+    addMesh(sockPairCuffGeo, cuffMat, g, -0.036, 0.014, 0, 1.0, 0.72, 1.15);
+    closetBottomDrawerG.add(g);
+  }
+
+  // =========================================================================
+  // LEFT HALF OF DRAWER (x = -0.43 .. +0.02): MESSY UNDERWEAR (BOXERS & BRIEFS)
+  // =========================================================================
+  // Front-left crooked stack of folded boxer briefs
+  addFoldedUnderwear(uBlack,   bWhiteRed, -0.32, 0.132, -0.14,  0.16,  0.02, -0.03, 1.05);
+  addFoldedUnderwear(uNavy,    bNavyBlue, -0.31, 0.163, -0.13, -0.22,  0.03,  0.04, 1.02);
+  addFoldedUnderwear(uHeather, bBlackWht, -0.33, 0.194, -0.15,  0.29, -0.02,  0.05, 1.00);
+  // Back-left stack of folded underwear
+  addFoldedUnderwear(uCharc,   bGrayBlk,  -0.31, 0.132,  0.06, -0.14,  0.01,  0.02, 1.04);
+  addFoldedUnderwear(uMaroon,  bBlackWht, -0.29, 0.163,  0.07,  0.25,  0.04, -0.04, 1.00);
+  addFoldedUnderwear(uOlive,   bRedWht,   -0.32, 0.194,  0.05, -0.31,  0.03,  0.03, 0.98);
+
+  // Center-left & draped-on-top unfolded/rumpled boxer briefs & classic briefs (iconic silhouettes clearly visible!)
+  addLooseBoxers(uNavy,    bWhiteRed, -0.11, 0.132, -0.11,  0.24,  0.03, -0.04, 1.06);
+  addLooseBriefs(uHeather, bBlackWht, -0.10, 0.160,  0.06, -0.42,  0.04,  0.05, 1.05);
+  addLooseBoxers(uBlack,   bRedWht,   -0.14, 0.184, -0.04, -0.58,  0.07,  0.09, 1.02);
+  addLooseBriefs(uSlate,   bNavyBlue, -0.26, 0.224, -0.06,  0.48, -0.06, -0.08, 0.98);
+
+  // =========================================================================
+  // RIGHT HALF OF DRAWER (x = +0.05 .. +0.43): MESSY SOCKS (PAIRS & LOOSE)
+  // =========================================================================
+  // Messily piled folded/tucked sock pairs
+  addFoldedSockPair(sWhite,    sWhiteRed,   0.14, 0.138, -0.15,  0.35,  0.05, -0.04, 1.04);
+  addFoldedSockPair(sBlack,    sBlackGray,  0.27, 0.138, -0.14, -0.48,  0.04,  0.06, 1.02);
+  addFoldedSockPair(sHeather,  sHeatherBlk, 0.36, 0.140, -0.03,  1.22, -0.05,  0.04, 1.00);
+  addFoldedSockPair(sNavy,     sNavyWht,    0.22, 0.138,  0.08,  0.18,  0.03, -0.05, 1.05);
+  addFoldedSockPair(sCream,    sCreamGrn,   0.35, 0.140,  0.11, -0.75,  0.06,  0.03, 1.00);
+  addFoldedSockPair(sWhite,    sWhiteNavy,  0.29, 0.184, -0.04,  0.82, -0.08,  0.09, 0.98);
+  addFoldedSockPair(sCharcoal, sBlack,      0.16, 0.182,  0.04, -0.32,  0.07, -0.06, 0.98);
+
+  // Unrolled / loose curved crew & athletic socks tossed messily across the pile
+  addLooseSock(sWhite,   sWhiteRed,   sHeather,  0.14, 0.186, -0.13,  0.62,  0.05, -0.06,  1, 1.05);
+  addLooseSock(sBlack,   sBlackGray,  sCharcoal, 0.34, 0.192,  0.06, -1.95,  0.06,  0.08, -1, 1.02);
+  addLooseSock(sHeather, sHeatherBlk, sCharcoal, 0.25, 0.222, -0.02,  2.45, -0.07,  0.05,  1, 1.00);
+  addLooseSock(sWhite,   sWhiteNavy,  sNavy,     0.36, 0.182, -0.16, -0.88,  0.04, -0.07, -1, 0.98);
+  // One stray athletic sock spilled slightly toward the center divider
+  addLooseSock(sCream,   sCreamGrn,   sHeather,  0.02, 0.150, -0.18,  1.15,  0.06,  0.05,  1, 0.96);
+})();
+
+scene.add(closetBottomDrawerG);
+tagObj(closetBottomDrawerG, 'closetDrawer', () => closetDrawer.open ? 'E / Click: Close Closet Drawer' : 'E / Click: Open Closet Drawer');
+addCollider(CLOSET_X, CLOSET_Z, 1.06, 0.64);
 
 // GTA V Michael's House Big Blue Exercise / Yoga Ball (moved beside bed, physics, kickable, grabbable)
 const YOGA_R = 0.44;
@@ -39017,6 +39436,7 @@ function isHitInInteractRange(hit) {
   }
   if (kind === 'sister') return !!(window.sister && isNearRoomPoint(game.sis.x, game.sis.z, 2.55));
   if (kind === 'bathroom') return !game.seated && isNearRoomPoint(ROOM_MAX_X - 0.40, 1.35, 2.4);
+  if (kind === 'closetDrawer') return !game.seated && isNearRoomPoint(CLOSET_X, CLOSET_Z - 0.25, 2.5);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -39085,6 +39505,14 @@ function triggerInteract(kind, ref) {
       sfx.playBeep(210, 'sine', 0.06);
       toast('Holding yoga ball — press E / Click to throw!', 'neutral');
     }
+  } else if (kind === 'closetDrawer') {
+    if (game.seated || !isNearRoomPoint(CLOSET_X, CLOSET_Z - 0.25, 2.5)) {
+      toast('Walk closer to open the closet drawer!', 'warn');
+      return;
+    }
+    closetDrawer.open = !closetDrawer.open;
+    sfx.playBeep(closetDrawer.open ? 145 : 115, 'triangle', 0.09, 0.14);
+    setTimeout(() => sfx.playBeep(closetDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
   } else if (kind === 'light') {
     const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
@@ -39459,6 +39887,9 @@ function startRun(mode) {
   gameState.resetUnlimitedSplits();
   windowState.isRightHalfOpen = false;
   windowState.openProgress = 0;
+  closetDrawer.open = false;
+  closetDrawer.prog = 0;
+  closetBottomDrawerG.position.z = CLOSET_Z;
   powerState.acOn = true;
   powerState.acMode = 25;
   powerState.pcOn = true;
@@ -41134,6 +41565,12 @@ function animate() {
   }
   game.winOpenProg += ((game.winOpen ? 1 : 0) - game.winOpenProg) * Math.min(1, dt * 4.5);
   rPane.position.x = -1.21 - game.winOpenProg * 0.84;
+  const targetDrawerProg = closetDrawer.open ? 1 : 0;
+  if (Math.abs(targetDrawerProg - closetDrawer.prog) > 0.0005) {
+    closetDrawer.prog += (targetDrawerProg - closetDrawer.prog) * Math.min(1, dt * 7.5);
+    if (Math.abs(targetDrawerProg - closetDrawer.prog) <= 0.0005) closetDrawer.prog = targetDrawerProg;
+    closetBottomDrawerG.position.z = CLOSET_Z - closetDrawer.prog * closetDrawer.maxSlide;
+  }
   curtainState.leftProg += ((curtainState.leftClosed ? 1 : 0) - curtainState.leftProg) * Math.min(1, dt * 5.2);
   curtainState.rightProg += ((curtainState.rightClosed ? 1 : 0) - curtainState.rightProg) * Math.min(1, dt * 5.2);
   animateCurtain(leftCurtain, t, game.weather.windAmt, false, curtainState.leftProg);
