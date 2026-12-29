@@ -2023,6 +2023,42 @@
       box-shadow: 0 6px 20px rgba(0,0,0,0.55);
     }
     #prompt-pill.show { opacity: 1; }
+    #dev-sw-bal-hud {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 146px;
+      padding: 10px 10px 9px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.90);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      color: #e2e8f0;
+      font-family: 'VT323', monospace;
+      pointer-events: none;
+      z-index: 8200;
+      display: none;
+    }
+    #dev-sw-bal-hud.show { display: block; }
+    .dsw-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 13px; letter-spacing: 0.5px; color: #7dd3fc; margin-bottom: 6px; }
+    .dsw-badge { padding: 1px 5px; border-radius: 4px; font-size: 12px; background: #1e293b; color: #cbd5e1; }
+    .dsw-badge.zone { background: #14532d; color: #86efac; }
+    .dsw-badge.locked { background: #065f46; color: #34d399; }
+    .dsw-badge.arc { background: #78350f; color: #fde68a; }
+    .dsw-badge.cool { background: #7f1d1d; color: #fca5a5; }
+    .dsw-track-wrap { display: flex; align-items: center; gap: 10px; margin: 4px 0 7px; }
+    .dsw-track { position: relative; width: 24px; height: 112px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; overflow: hidden; flex-shrink: 0; }
+    .dsw-arc-band { position: absolute; left: 0; right: 0; top: 50%; height: 21px; margin-top: -10.5px; background: rgba(245, 158, 11, 0.24); border-top: 1px dashed rgba(245, 158, 11, 0.55); border-bottom: 1px dashed rgba(245, 158, 11, 0.55); }
+    .dsw-sweet-band { position: absolute; left: 0; right: 0; top: 50%; height: 9px; margin-top: -4.5px; background: rgba(34, 197, 94, 0.42); border-top: 1px solid #4ade80; border-bottom: 1px solid #4ade80; }
+    .dsw-needle { position: absolute; left: 2px; right: 2px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: #f8fafc; box-shadow: 0 0 6px #38bdf8; will-change: transform; }
+    .dsw-stats { font-size: 14px; line-height: 1.22; color: #cbd5e1; flex: 1; }
+    .dsw-stats b { color: #f8fafc; font-weight: normal; }
+    .dsw-bar-lbl { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+    .dsw-bar { width: 100%; height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; margin-top: 2px; }
+    .dsw-bar-fill { width: 100%; height: 100%; transform-origin: left center; transform: scaleX(0); will-change: transform; }
+    .dsw-bar-fill.hold { background: #22c55e; }
+    .dsw-bar-fill.arc { background: #f59e0b; }
     #fpp-lock-hint {
       position: absolute;
       bottom: 14px;
@@ -2145,6 +2181,83 @@
       font-size: 22px;
       border-radius: 999px;
       opacity: 0.55;
+    }
+    #mobileSwBalBtn {
+      display: none;
+      width: 118px;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.90);
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      color: #e0f2fe;
+      font-size: 15px;
+      line-height: 1.05;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: auto;
+      touch-action: manipulation;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+    }
+    #mobileSwBalBtn.show { display: flex; }
+    #mobileSwPushBtn {
+      display: none;
+      position: absolute;
+      left: 34px;
+      bottom: 186px;
+      width: 144px;
+      min-height: 52px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(234, 88, 12, 0.90);
+      border: 2px solid rgba(253, 186, 116, 0.92);
+      color: #fff7ed;
+      font-size: 17px;
+      line-height: 1.05;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.42);
+      z-index: 40;
+    }
+    #mobileSwPushBtn.show { display: flex; }
+    #mobileSwPushBtn.pushing, #mobileSwPushBtn:active {
+      background: rgba(249, 115, 22, 0.98);
+      border-color: #fef08a;
+      box-shadow: 0 0 22px rgba(251, 146, 60, 0.78);
+      transform: scale(0.97);
+    }
+    #sw-tension-ui {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      width: min(310px, 86vw);
+      padding: 10px 12px 9px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      z-index: 8250;
+      opacity: 0;
+      display: none;
+    }
+    #sw-tension-ui.show { display: block; opacity: 1; }
+    #sw-tension-ui.wobble { border-color: rgba(248, 113, 113, 0.92); box-shadow: 0 0 22px rgba(239, 68, 68, 0.45); }
+    .swt-hdr { display: flex; justify-content: space-between; align-items: center; font: 700 10px/1 "Consolas", monospace; letter-spacing: 0.7px; color: #e0f2fe; margin-bottom: 6px; }
+    .swt-badge { padding: 2px 6px; border-radius: 999px; background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(125, 211, 252, 0.5); color: #bae6fd; font-size: 9px; }
+    .swt-badge.tight { background: rgba(245, 158, 11, 0.25); border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+    .swt-badge.wild { background: rgba(239, 68, 68, 0.30); border-color: rgba(248, 113, 113, 0.8); color: #fecaca; }
+    .swt-hint { font: 600 9px/1.15 "Consolas", monospace; color: #94a3b8; text-align: center; margin-top: 5px; }
+    #mobileSwBalBtn.holding {
+      background: rgba(21, 128, 61, 0.94);
+      border-color: #86efac;
+      color: #f0fdf4;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.65);
     }
     #mobileInteractBtn.ready {
       opacity: 1;
@@ -2439,7 +2552,7 @@
       border-color: #fde047;
       box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
     }
-    #juggle-cursor {
+    #juggle-cursor, #swtCursor {
       position: absolute;
       top: -2px;
       bottom: -2px;
@@ -2451,7 +2564,7 @@
       box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 2px #0f172a;
       z-index: 3;
     }
-    #juggle-cursor.hit {
+    #juggle-cursor.hit, #swtCursor.hit {
       background: #fde047;
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.95);
     }
@@ -2532,6 +2645,48 @@
   <canvas id="game3DCanvas" tabindex="-1"></canvas>
   <div id="crosshair"></div>
   <div id="prompt-pill"></div>
+  <div id="dev-sw-bal-hud" aria-hidden="true">
+    <div class="dsw-hdr"><span>DEV SWITCH</span><span class="dsw-badge" id="dswBadge">IDLE</span></div>
+    <div class="dsw-track-wrap">
+      <div class="dsw-track">
+        <div class="dsw-arc-band"></div>
+        <div class="dsw-sweet-band"></div>
+        <div class="dsw-needle" id="dswNeedle"></div>
+      </div>
+      <div class="dsw-stats">
+        <div>ON ↑ (-0.52)</div>
+        <div>θ: <b id="dswAngle">0.000</b></div>
+        <div>v: <b id="dswVel">0.00</b></div>
+        <div>OFF ↓ (+0.52)</div>
+      </div>
+    </div>
+    <div class="dsw-bar-lbl">HOLD LOCK (<span id="dswHoldTxt">0.0/2.6s</span>)</div>
+    <div class="dsw-bar"><div class="dsw-bar-fill hold" id="dswHoldFill"></div></div>
+    <div class="dsw-bar-lbl">ARC SPARK (<span id="dswArcTxt">0.0/6.5s</span>)</div>
+    <div class="dsw-bar"><div class="dsw-bar-fill arc" id="dswArcFill"></div></div>
+  </div>
+  <div id="sw-tension-ui" aria-hidden="true">
+    <div class="swt-hdr">
+      <span>⚖️ SWITCH TENSION</span>
+      <span class="swt-badge" id="swtBadge">STEADY</span>
+    </div>
+    <div class="juggle-tension-row">
+      <div class="juggle-ring-wrap">
+        <svg viewBox="0 0 40 40">
+          <circle class="juggle-ring-bg" cx="20" cy="20" r="16"></circle>
+          <circle class="juggle-ring-fill" id="swtRingFill" cx="20" cy="20" r="16" stroke-dasharray="100.53" stroke-dashoffset="35"></circle>
+        </svg>
+        <div class="juggle-ring-pct" id="swtPct">65%</div>
+      </div>
+      <div class="juggle-track-col">
+        <div class="juggle-track">
+          <div class="juggle-sweet" id="swtSweet" style="left:35%;width:30%;"></div>
+          <div class="juggle-cursor" id="swtCursor" style="left:50%;"></div>
+        </div>
+        <div class="swt-hint" id="swtHint">Hold SPACE: Push → • Ease Lever Slowly ↑/↓</div>
+      </div>
+    </div>
+  </div>
   <div id="hula-hud" class="hidden">
     <div style="display:flex;align-items:center;justify-content:space-between;width:100%;font-size:17px;gap:10px;">
       <span style="color:#f472b6;font-weight:bold;">⭕ HOOP</span>
@@ -2936,10 +3091,12 @@
   </div>
   <div id="mobile-controls" aria-label="Touch Controls">
     <button type="button" class="mobile-btn" id="mobileThrowBtn" aria-label="Hold to throw">HOLD: THROW</button>
+    <button type="button" class="mobile-btn" id="mobileSwPushBtn" aria-label="Hold to push tension bar right">HOLD: PUSH →</button>
     <div id="mobile-joystick" aria-label="Move Joystick">
       <div id="mobile-joystick-knob"></div>
     </div>
     <div id="mobile-actions">
+      <button type="button" class="mobile-btn" id="mobileSwBalBtn" aria-label="Hold switch to balance">HOLD: BALANCE</button>
       <button type="button" class="mobile-btn" id="mobileInteractBtn">TAP / E</button>
       <div class="mobile-action-row">
         <button type="button" class="mobile-btn" id="mobileCrouchBtn">CROUCH</button>
@@ -15902,8 +16059,8 @@ class DonationManager {
     this.ttsMaxDurationSec = 4.5;
     this.timer = 0;
     this.maxDuration = 15; // 15s decision window AFTER TTS finishes (+5s more)
-    this.cooldown = 7 + Math.random() * 8; // Initial donation in 7-15s
-    this.totalEarned = window.DEV_MODE ? 99999 : 2.00; // Starts with $2.00 prepaid electricity deposit (infinite in DEV_MODE)
+    this.cooldown = 60; // Regular donation interval: 1 min
+    this.totalEarned = window.DEV_MODE ? 99999 : 5.00; // Starts with $5.00 prepaid electricity deposit (infinite in DEV_MODE)
     // Lifetime donations received — only ever increases (totalEarned is the spendable wallet).
     this.totalRaised = 0.00;
     this.history = [];
@@ -15952,8 +16109,8 @@ class DonationManager {
     this.ttsElapsedSec = 0;
     this.ttsMaxDurationSec = 4.5;
     this.timer = 0;
-    this.cooldown = 7 + Math.random() * 8;
-    this.totalEarned = window.DEV_MODE ? 99999 : 2.00;
+    this.cooldown = 60;
+    this.totalEarned = window.DEV_MODE ? 99999 : 5.00;
     this.totalRaised = 0.00;
     this.history = [];
     this.tierChanceBias = 0;
@@ -15999,7 +16156,7 @@ class DonationManager {
     this.triggerCooldowns[tag] = now;
     if (this.triggeredQueue.length >= 2) this.triggeredQueue.shift();
     this.triggeredQueue.push(picked);
-    if (!this.active && this.cooldown > 2.2) {
+    if (!this.active && this.cooldown > 1.2) {
       this.cooldown = 1.2;
     }
     return true;
@@ -16280,43 +16437,43 @@ class DonationManager {
 
     if (tier === 1) {
       donorPool = DONOR_NAMES_TIER1;
-      // Tier 1: $1.00 or below ($0.25 to $1.00)
-      const cents = Math.floor(Math.random() * 76 + 25);
+      // Tier 1: $0.75 to $3.00 (3x)
+      const cents = Math.floor(Math.random() * 226 + 75);
       const r = Math.random();
-      if (r < 0.20) amountVal = 1.00;
-      else if (r < 0.35) amountVal = 0.50;
-      else if (r < 0.50) amountVal = 0.69;
+      if (r < 0.20) amountVal = 3.00;
+      else if (r < 0.35) amountVal = 1.50;
+      else if (r < 0.50) amountVal = 2.07;
       else amountVal = cents / 100;
 
-      const ratio = Math.max(0, Math.min(1, (amountVal - 0.25) / 0.75));
+      const ratio = Math.max(0, Math.min(1, (amountVal - 0.75) / 2.25));
       goodSanity = Math.round(5 + ratio * 3);  // +5 to +8 sanity
       ignoreSanityPenalty = 0;                 // 0 sanity loss
       ignoreViewerPenalty = 50;                // -50 viewers if ignored!
     } else if (tier === 2) {
       donorPool = DONOR_NAMES_TIER2;
-      // Tier 2: $1.01 to $2.00 (2$ till 1)
-      const cents = Math.floor(Math.random() * 100 + 101);
+      // Tier 2: $3.03 to $6.00 (3x)
+      const cents = Math.floor(Math.random() * 298 + 303);
       const r = Math.random();
-      if (r < 0.25) amountVal = 2.00;
-      else if (r < 0.45) amountVal = 1.50;
-      else if (r < 0.60) amountVal = 1.99;
+      if (r < 0.25) amountVal = 6.00;
+      else if (r < 0.45) amountVal = 4.50;
+      else if (r < 0.60) amountVal = 5.97;
       else amountVal = cents / 100;
 
-      const ratio = Math.max(0, Math.min(1, (amountVal - 1.01) / 0.99));
+      const ratio = Math.max(0, Math.min(1, (amountVal - 3.03) / 2.97));
       goodSanity = Math.round(10 + ratio * 2); // +10 to +12 sanity
       ignoreSanityPenalty = Math.round(10 + ratio * 5); // -10 to -15 sanity
       ignoreViewerPenalty = 65;                // -65 viewers if ignored!
     } else {
       donorPool = DONOR_NAMES_TIER3;
-      // Tier 3: $2.01 to $4.00 (from 2 to 4 dollars)
-      const cents = Math.floor(Math.random() * 200 + 201);
+      // Tier 3: $6.03 to $12.00 (3x)
+      const cents = Math.floor(Math.random() * 598 + 603);
       const r = Math.random();
-      if (r < 0.25) amountVal = 4.00;
-      else if (r < 0.45) amountVal = 3.00;
-      else if (r < 0.60) amountVal = 3.50;
+      if (r < 0.25) amountVal = 12.00;
+      else if (r < 0.45) amountVal = 9.00;
+      else if (r < 0.60) amountVal = 10.50;
       else amountVal = cents / 100;
 
-      const ratio = Math.max(0, Math.min(1, (amountVal - 2.01) / 1.99));
+      const ratio = Math.max(0, Math.min(1, (amountVal - 6.03) / 5.97));
       goodSanity = Math.round(15 + ratio * 2); // +15 to +17 sanity
 
       ignoreSanityPenalty = Math.round(20 + ratio * 15); // -20 to -35 sanity
@@ -16625,7 +16782,7 @@ class DonationManager {
     this.pendingSpeechTask = null;
     this._invalidateSpeech();
     this.timer = 0;
-    this.cooldown = 18 + Math.random() * 12;
+    this.cooldown = (this.triggeredQueue && this.triggeredQueue.length > 0) ? 1.2 : 60;
     if (typeof syncRightDockUI === 'function') syncRightDockUI();
     else {
       if (this.domAlert) this.domAlert.classList.add('hidden');
@@ -16718,7 +16875,7 @@ const powerState = {
   pcOn: true,
   lightOn: true,
   elapsedElectricSeconds: 0.0, // hidden separate minute gauge for billing
-  totalMoney: 2.00, // Starts with $2.00 prepaid electricity deposit!
+  totalMoney: 5.00, // Starts with $5.00 prepaid electricity deposit!
 
   // Multiplier for AC power consumption based on mode & window state:
   // - At 16°C: AC eats 50% more power (1.50x)
@@ -30161,7 +30318,7 @@ const ROOM_CX = (ROOM_MIN_X + ROOM_MAX_X) * 0.5, ROOM_CZ = (ROOM_MIN_Z + ROOM_MA
 const WALL_H = 3.55, DESK_Y = 0.92;
 const game = {
   started: false, paused: true, over: false, mode: 'unlimited',
-  time: 0, score: 0, bal: DEV_MODE ? 99999 : 2.00,
+  time: 0, score: 0, bal: DEV_MODE ? 99999 : 5.00,
   sanity: 80, hunger: 100, hydr: 100, lives: 5,
   roomTemp: 25.0, acOn: true, acMode: 25, lightOn: true, winOpen: false,
   ceilFanOn: true, lampOn: true, fridgeOpen: false,
@@ -30675,9 +30832,9 @@ const LIGHT_RIG = {
   }
 };
 
-const hemiLight = new THREE.HemisphereLight('#9fb4e4', '#3b2a22', 0.52);
+const hemiLight = new THREE.HemisphereLight('#9fb4e4', '#3b2a22', 0.78);
 scene.add(hemiLight);
-const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe7c4', 19.5, 22, 1.45, ROOM_CX, WALL_H - 0.95, ROOM_CZ, true);
+const ceilingLight = LIGHT_RIG.addPoint('key', '#ffe7c4', 5.9, 26, 0.25, ROOM_CX, WALL_H - 0.55, ROOM_CZ, true);
 const lampLight = LIGHT_RIG.addPoint('practical', '#ffa652', 7.5, 9.0, 1.42, -2.90, 1.12, -3.38);
 const monitorLight = LIGHT_RIG.addPoint('rgb', '#7dd3fc', 2.8, 6.5, 2.0, 1.45, 1.58, -2.72);
 const moonLight = new THREE.SpotLight('#93c5fd', 6.2, 14, Math.PI * 0.36, 0.72, 1.25);
@@ -30795,13 +30952,70 @@ freezeStatic(addBox(0.75,0.03,1.28,new THREE.MeshStandardMaterial({ color:'#3b2b
 
 const swToggles = [];
 function makeSwitch(x, y, z, rotY) {
-  const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y = rotY;
-  addBox(0.22,0.34,0.05,new THREE.MeshStandardMaterial({ color:'#e2e8f0' }),0,0,0,g);
-  const tog = addBox(0.08,0.14,0.06,new THREE.MeshStandardMaterial({ color:'#0284c7', emissive:'#0284c7', emissiveIntensity:0.55 }),0,0,0.035,g);
-  swToggles.push(tog); scene.add(g);
-  tagObj(g, 'light', () => `E / Click: Room Light (${game.lightOn?'OFF':'ON'})`);
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY;
+  const swPlateMat = new THREE.MeshStandardMaterial({ color:'#f1f5f9', roughness:0.36, metalness:0.06 });
+  const swBevelMat = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.44, metalness:0.05 });
+  const swSlotMat  = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.80 });
+  const swMetalMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.30, metalness:0.65 });
+  const swLeverMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.28, metalness:0.05 });
+  const plateG = new THREE.Group();
+  // Flush beveled traditional single-gang wallplate
+  addBox(0.118, 0.184, 0.008, swBevelMat, 0, 0, 0.000, plateG, false, true);
+  addBox(0.106, 0.172, 0.007, swPlateMat, 0, 0, 0.006, plateG, false, true);
+  // Top & bottom mounting screw heads
+  [-0.056, 0.056].forEach(sy => {
+    const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.004, 10), swMetalMat);
+    scr.rotation.x = Math.PI / 2;
+    scr.position.set(0, sy, 0.010);
+    plateG.add(scr);
+    addBox(0.0014, 0.0075, 0.0015, swSlotMat, 0, sy, 0.0122, plateG, false, false);
+  });
+  // Recessed center toggle slot + subtle mounting collar
+  addBox(0.024, 0.050, 0.006, swBevelMat, 0, 0, 0.010, plateG, false, false);
+  addBox(0.015, 0.036, 0.006, swSlotMat,  0, 0, 0.011, plateG, false, false);
+  g.add(plateG);
+  freezeStatic(plateG);
+  // Traditional hinged toggle lever (flips UP when ON, DOWN when OFF — no color-changing glow)
+  const tog = new THREE.Group();
+  tog.position.set(0, 0, 0.010);
+  const pivotBall = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.012, 10), swLeverMat);
+  pivotBall.rotation.z = Math.PI / 2;
+  tog.add(pivotBall);
+  // Tapered bat/lever handle protruding outward along +Z
+  const leverStem = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.014, 0.032), swLeverMat);
+  leverStem.position.set(0, 0, 0.016);
+  leverStem.castShadow = false;
+  leverStem.receiveShadow = true;
+  tog.add(leverStem);
+  const leverTip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.017, 0.014), swLeverMat);
+  leverTip.position.set(0, 0, 0.034);
+  leverTip.castShadow = false;
+  leverTip.receiveShadow = true;
+  tog.add(leverTip);
+  tog.rotation.x = game.lightOn ? -0.52 : 0.52;
+  g.add(tog);
+  swToggles.push(tog);
+  scene.add(g);
+  tagObj(g, 'light', () => swBal.locked
+    ? 'E / Click: Flip Switch (BALANCED ⚖️)'
+    : `E / Click: Room Light (${game.lightOn?'OFF':'ON'}) • Hold: Balance`);
 }
-makeSwitch(ROOM_MAX_X - 0.05, 1.26, 0.42, -Math.PI/2);
+const SW_BAL_MAX = 0.52;
+const SW_BAL_SWEET = 0.042;
+const SW_BAL_ARC = 0.095;
+const SW_BAL_HOLD_REQ = 2.6;
+const SW_BAL_ARC_MAX = 6.5;
+const swBal = {
+  pressActive: false, pressSource: null, pressStart: 0, startX: 0, startY: 0,
+  balancing: false, locked: false, startOn: true,
+  angle: -SW_BAL_MAX, prevAngle: -SW_BAL_MAX, vel: 0, holdTime: 0, arcTime: 0, cooldown: 0,
+  buzzTimer: 0, inputNudge: 0, enteredMid: false, sanityAwardedAt: -999,
+  // Juggling-style tension bar state
+  tHolding: false, tCursor: 0.5, tCursorVel: 0,
+  tZoneCenter: 0.5, tZoneTarget: 0.5, tZoneTimer: 0.6,
+  tProgress: 0.65, tInstability: 0, tWobblePhase: 0
+};
+makeSwitch(ROOM_MAX_X - 0.008, 1.26, 0.42, -Math.PI/2);
 
 // Outdoor Scenery: Crisp ~205° Starry Night Sky + GPU Starfield, Zero-Overlap Yard Grounds,
 // Right-to-Gate Stepping-Stone Walkway w/ Aligned Bollards, Batched/Instanced Flora/Houses/Skyline,
@@ -39908,40 +40122,162 @@ addCollider(1.63,-2.92,4.46,1.82);
 const acG = new THREE.Group();
 acG.position.set(ROOM_MAX_X - 0.15, 2.96, -0.55); // Right wall, left-top side of the door
 acG.rotation.y = -Math.PI / 2;
-const acWhiteMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.35, metalness:0.06 });
-const acTrimMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.32, metalness:0.35 });
-const acDarkMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.65, metalness:0.2 });
-const acGlassMat = new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.15, metalness:0.1 });
-// Main body + beveled top/bottom profile
-addBox(1.86, 0.34, 0.30, acWhiteMat, 0, 0.03, 0, acG);
-addBox(1.84, 0.06, 0.24, acWhiteMat, 0, 0.22, -0.02, acG); // Top intake shoulder
-// Top intake grille slats
-for (let sx = -0.78; sx <= 0.78; sx += 0.13) {
-  addBox(0.08, 0.012, 0.14, acDarkMat, sx, 0.252, -0.02, acG, false, false);
+const acStaticG = new THREE.Group();
+const acWhiteMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.28, metalness:0.05 });
+const acPanelMat = new THREE.MeshStandardMaterial({ color:'#f1f5f9', roughness:0.22, metalness:0.08 });
+const acTrimMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.28, metalness:0.48 });
+const acDarkMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.70, metalness:0.18 });
+const acBlowerMat = new THREE.MeshStandardMaterial({ color:'#1e293b', roughness:0.75, metalness:0.12 });
+const acGlassMat = new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.12, metalness:0.15 });
+const AC_W = 1.76;
+
+// Sculpted wall-mounted split AC indoor unit chassis (curved front profile + recessed lower air bay)
+const acProfile = new THREE.Shape();
+acProfile.moveTo(0.0, -0.158);
+acProfile.lineTo(0.0,  0.182);
+acProfile.lineTo(0.185, 0.182);
+acProfile.quadraticCurveTo(0.268, 0.175, 0.276, 0.105);
+acProfile.quadraticCurveTo(0.286, 0.010, 0.274, -0.072);
+acProfile.lineTo(0.225, -0.095);
+acProfile.lineTo(0.190, -0.158);
+acProfile.closePath();
+const acBodyGeo = new THREE.ExtrudeGeometry(acProfile, {
+  depth: AC_W - 0.024,
+  bevelEnabled: true,
+  bevelThickness: 0.012,
+  bevelSize: 0.010,
+  bevelSegments: 3,
+  curveSegments: 12
+});
+acBodyGeo.translate(0, 0, -(AC_W - 0.024) * 0.5);
+acBodyGeo.rotateY(-Math.PI / 2);
+acBodyGeo.translate(0, 0, -0.15);
+const acBodyMesh = new THREE.Mesh(acBodyGeo, acWhiteMat);
+acBodyMesh.castShadow = true;
+acBodyMesh.receiveShadow = true;
+acStaticG.add(acBodyMesh);
+
+// Rear wall mounting plate flange
+addBox(AC_W - 0.06, 0.31, 0.012, acTrimMat, 0, 0.015, -0.144, acStaticG, false, false);
+
+// Top air-intake recess & louvered intake grille slats
+addBox(AC_W - 0.18, 0.010, 0.145, acDarkMat, 0, 0.193, -0.062, acStaticG, false, false);
+for (let sx = -0.72; sx <= 0.72; sx += 0.12) {
+  addBox(0.075, 0.014, 0.135, acTrimMat, sx, 0.195, -0.062, acStaticG, false, false);
 }
-// Front decorative brushed silver accent strip & seam
-addBox(1.862, 0.016, 0.012, acTrimMat, 0, -0.02, 0.152, acG, false, false);
-addBox(1.862, 0.006, 0.008, acDarkMat, 0, 0.10, 0.152, acG, false, false);
-// Side end-cap accents
-[-0.935, 0.935].forEach(ex => addBox(0.012, 0.32, 0.28, acTrimMat, ex, 0.03, 0, acG, false, false));
-// Lower recessed air outlet bay + internal vertical fins
-addBox(1.68, 0.075, 0.08, acDarkMat, 0, -0.155, 0.115, acG, false, false);
-for (let fx = -0.72; fx <= 0.72; fx += 0.16) {
-  addBox(0.012, 0.06, 0.05, acTrimMat, fx, -0.155, 0.125, acG, false, false);
+
+// Front hinged cover seam, brushed chrome lower accent strip, and subtle center emblem
+addBox(AC_W - 0.01, 0.004, 0.006, acDarkMat, 0, 0.128, 0.134, acStaticG, false, false);
+addBox(AC_W - 0.01, 0.014, 0.008, acTrimMat, 0, -0.052, 0.138, acStaticG, false, false);
+addBox(0.15, 0.018, 0.006, acTrimMat, 0, 0.032, 0.145, acStaticG, false, false);
+
+// Sculpted side end-cap trim inlays + right-side rubberized power cord exit grommet
+[-AC_W * 0.5 - 0.001, AC_W * 0.5 + 0.001].forEach(ex => {
+  addBox(0.008, 0.27, 0.20, acTrimMat, ex, 0.015, -0.025, acStaticG, false, false);
+});
+const acCordGrommet = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.024, 10), acDarkMat);
+acCordGrommet.rotation.z = Math.PI / 2;
+acCordGrommet.position.set(AC_W * 0.5 + 0.006, -0.115, -0.122);
+acStaticG.add(acCordGrommet);
+
+// Deep recessed lower air-discharge plenum, cross-flow blower drum, and vertical directional vanes
+addBox(AC_W - 0.16, 0.068, 0.095, acDarkMat, 0, -0.132, 0.088, acStaticG, false, false);
+const acBlowerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, AC_W - 0.22, 10), acBlowerMat);
+acBlowerDrum.rotation.z = Math.PI / 2;
+acBlowerDrum.position.set(0, -0.118, 0.064);
+acStaticG.add(acBlowerDrum);
+for (let fx = -0.68; fx <= 0.68; fx += 0.136) {
+  addBox(0.009, 0.052, 0.042, acTrimMat, fx, -0.132, 0.095, acStaticG, false, false);
 }
-// Motorized bottom deflector louver (tilts open when AC is ON)
+acG.add(acStaticG);
+
+// Motorized curved deflector flap / louver (swings smoothly when AC is running, closes flush when OFF)
 const acLouver = new THREE.Group();
-acLouver.position.set(0, -0.185, 0.145);
-addBox(1.66, 0.016, 0.09, acWhiteMat, 0, 0, 0.02, acLouver, false, false);
+acLouver.position.set(0, -0.145, 0.068);
+const flapShape = new THREE.Shape();
+flapShape.moveTo(0.0, -0.005);
+flapShape.quadraticCurveTo(0.045, 0.009, 0.088, 0.002);
+flapShape.lineTo(0.088, -0.008);
+flapShape.quadraticCurveTo(0.045, -0.002, 0.0, -0.012);
+flapShape.closePath();
+const flapGeo = new THREE.ExtrudeGeometry(flapShape, { depth: AC_W - 0.17, bevelEnabled: false, curveSegments: 8 });
+flapGeo.translate(0, 0, -(AC_W - 0.17) * 0.5);
+flapGeo.rotateY(-Math.PI / 2);
+const acFlapMesh = new THREE.Mesh(flapGeo, acPanelMat);
+acFlapMesh.castShadow = false;
+acFlapMesh.receiveShadow = true;
+acLouver.add(acFlapMesh);
+// Left & right hinge pivot arms
+[-(AC_W - 0.20) * 0.5, (AC_W - 0.20) * 0.5].forEach(hx => {
+  addBox(0.012, 0.018, 0.024, acTrimMat, hx, 0.002, 0.008, acLouver, false, false);
+});
 acG.add(acLouver);
-// Digital display bezel + LED panel
-addBox(0.35, 0.13, 0.014, acGlassMat, 0.62, 0.03, 0.152, acG, false, false);
+let acSwingPhase = 0;
+
+// Flush smoked-glass digital temperature display bezel + LED panel
+addBox(0.32, 0.115, 0.010, acGlassMat, 0.58, 0.025, 0.142, acG, false, false);
 const acLedC = document.createElement('canvas'); acLedC.width = 128; acLedC.height = 48;
 const acLedCtx = acLedC.getContext('2d');
 const acLedTex = new THREE.CanvasTexture(acLedC); acLedTex.colorSpace = THREE.SRGBColorSpace; acLedTex.generateMipmaps = false; acLedTex.minFilter = THREE.LinearFilter; acLedTex.magFilter = THREE.LinearFilter; acLedTex.anisotropy = 1;
-const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.105), new THREE.MeshBasicMaterial({ map: acLedTex }));
-acLed.position.set(0.62, 0.03, 0.161); acG.add(acLed);
+const acLed = new THREE.Mesh(new THREE.PlaneGeometry(0.285, 0.095), new THREE.MeshBasicMaterial({ map: acLedTex }));
+acLed.position.set(0.58, 0.025, 0.1485); acG.add(acLed);
 scene.add(acG); tagObj(acG, 'ac', () => `E / Click: AC (${game.acOn ? `${game.acMode}°C` : 'OFF'})`);
+
+// Dedicated Heavy-Duty 16A Switched AC Wall Socket on the right side of the AC + inserted 3-pin plug & draped power cord
+const acOutletG = new THREE.Group();
+acOutletG.position.set(ROOM_MAX_X - 0.008, 2.88, -0.55 + 1.10); // Flush on right wall beside AC right edge
+acOutletG.rotation.y = -Math.PI / 2;
+const acSockPlateMat = new THREE.MeshStandardMaterial({ color:'#f8fafc', roughness:0.32, metalness:0.06 });
+const acSockRecessMat = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.48, metalness:0.04 });
+const acSockSlotMat = new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.78 });
+const acPlugBodyMat = new THREE.MeshStandardMaterial({ color:'#e2e8f0', roughness:0.40, metalness:0.05 });
+const acPlugGripMat = new THREE.MeshStandardMaterial({ color:'#cbd5e1', roughness:0.55, metalness:0.06 });
+const acOutletLedMat = new THREE.MeshBasicMaterial({ color:'#ef4444' });
+// Surface pattress box + beveled faceplate + recessed inner frame + mounting screw caps
+addBox(0.172, 0.112, 0.016, acSockRecessMat, 0, 0, 0.000, acOutletG, false, true);
+addBox(0.180, 0.118, 0.010, acSockPlateMat,  0, 0, 0.010, acOutletG, false, true);
+addBox(0.156, 0.096, 0.004, acSockRecessMat, 0, 0, 0.015, acOutletG, false, false);
+[-0.072, 0.072].forEach(sx => {
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 10), acTrimMat);
+  cap.rotation.x = Math.PI / 2;
+  cap.position.set(sx, 0, 0.017);
+  acOutletG.add(cap);
+});
+// Left side: Heavy-duty DP rocker switch (tilted ON) with red indicator stripe + glowing neon power lens
+addBox(0.032, 0.048, 0.008, acSockSlotMat, -0.048, -0.004, 0.017, acOutletG, false, false);
+const acRocker = addBox(0.026, 0.042, 0.014, acSockPlateMat, -0.048, -0.004, 0.022, acOutletG, false, false);
+acRocker.rotation.x = 0.22; // Pressed ON at bottom
+const acRockerStripe = addBox(0.022, 0.005, 0.004, new THREE.MeshBasicMaterial({ color:'#dc2626' }), 0, 0.016, 0.007, acRocker, false, false);
+addBox(0.018, 0.008, 0.006, acOutletLedMat, -0.048, 0.030, 0.018, acOutletG, false, false);
+// Right side: Proper 3-pin rectangular receptacle plate + shuttered pin slots
+addBox(0.078, 0.072, 0.006, acSockPlateMat, 0.028, -0.004, 0.017, acOutletG, false, false);
+addBox(0.008, 0.018, 0.006, acSockSlotMat,  0.028,  0.014, 0.019, acOutletG, false, false); // Top earth pin slot
+addBox(0.016, 0.008, 0.006, acSockSlotMat,  0.008, -0.018, 0.019, acOutletG, false, false); // Left neutral slot
+addBox(0.016, 0.008, 0.006, acSockSlotMat,  0.048, -0.018, 0.019, acOutletG, false, false); // Right live slot
+// Inserted heavy-duty molded 3-pin AC wall plug + downward ribbed strain-relief boot
+const acPlugG = new THREE.Group();
+acPlugG.position.set(0.028, -0.004, 0.034);
+addBox(0.068, 0.056, 0.028, acPlugBodyMat, 0, 0, 0, acPlugG, false, true);
+addBox(0.054, 0.042, 0.008, acPlugGripMat, 0, 0, 0.015, acPlugG, false, false);
+addBox(0.072, 0.060, 0.006, acSockRecessMat, 0, 0, -0.013, acPlugG, false, false); // Seated collar flange
+const acPlugBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0135, 0.032, 10), acPlugGripMat);
+acPlugBoot.position.set(0, -0.040, 0.001);
+acPlugG.add(acPlugBoot);
+acOutletG.add(acPlugG);
+// Heavy-duty AC power cable draped smoothly from the AC right-side grommet into the wall plug boot
+const acCordCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.220, -0.035, 0.020),
+  new THREE.Vector3(-0.175, -0.055, 0.027),
+  new THREE.Vector3(-0.105, -0.142, 0.035),
+  new THREE.Vector3(-0.015, -0.146, 0.036),
+  new THREE.Vector3( 0.028, -0.100, 0.035),
+  new THREE.Vector3( 0.028, -0.052, 0.035)
+]);
+const acCordMesh = new THREE.Mesh(new THREE.TubeGeometry(acCordCurve, 22, 0.009, 8, false), acPlugBodyMat);
+acCordMesh.castShadow = false;
+acCordMesh.receiveShadow = true;
+acOutletG.add(acCordMesh);
+scene.add(acOutletG);
 
 // Aesthetic Nanoleaf-style RGB Hexagon Wall Panels (mounted on back wall above the main monitor)
 const hexWallG = new THREE.Group();
@@ -43801,7 +44137,17 @@ function triggerInteract(kind, ref) {
   } else if (kind === 'light') {
     const nearSw = isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6);
     if (game.seated || !nearSw) { toast('Walk closer to the wall switch to toggle lights!', 'warn'); return; }
+    if (swBal.locked) {
+      swBal.locked = false;
+      powerState.lightOn = true;
+      game.lightOn = true;
+      swBal.angle = -SW_BAL_MAX;
+      sfx.switchClick();
+      bridge3d.syncSourceTo3d();
+      return;
+    }
     toggleRoomLight();
+    swBal.angle = game.lightOn ? -SW_BAL_MAX : SW_BAL_MAX;
     bridge3d.syncSourceTo3d();
   } else if (kind === 'lamp') {
     if (game.seated || !isNearRoomPoint(-2.90, -3.48, 2.3)) { toast('Walk closer to the bedside lamp!', 'warn'); return; }
@@ -44007,6 +44353,34 @@ let isLocked = false, altCursorReleased = false, isDragging = false, lastDrag = 
 const fppHint = document.getElementById('fpp-lock-hint');
 const crosshair = document.getElementById('crosshair');
 const promptPill = document.getElementById('prompt-pill');
+const _devSwHud = {
+  root: document.getElementById('dev-sw-bal-hud'),
+  badge: document.getElementById('dswBadge'),
+  needle: document.getElementById('dswNeedle'),
+  angle: document.getElementById('dswAngle'),
+  vel: document.getElementById('dswVel'),
+  holdTxt: document.getElementById('dswHoldTxt'),
+  holdFill: document.getElementById('dswHoldFill'),
+  arcTxt: document.getElementById('dswArcTxt'),
+  arcFill: document.getElementById('dswArcFill'),
+  shown: false,
+  lastBadge: '',
+  lastBadgeCls: ''
+};
+const _swTenHud = {
+  root: document.getElementById('sw-tension-ui'),
+  badge: document.getElementById('swtBadge'),
+  ring: document.getElementById('swtRingFill'),
+  pct: document.getElementById('swtPct'),
+  sweet: document.getElementById('swtSweet'),
+  cursor: document.getElementById('swtCursor'),
+  hint: document.getElementById('swtHint'),
+  shown: false,
+  lastBadge: '',
+  lastBadgeCls: '',
+  lastWobble: false,
+  lastPct: -1
+};
 const startMenu = document.getElementById('start-menu');
 const menuMainView = document.getElementById('menu-main-view');
 const tutorialView = document.getElementById('tutorial-view');
@@ -44204,7 +44578,7 @@ function startRun(mode) {
   wakeAudio();
   game.mode = mode; game.started = true; game.paused = false; game.over = false;
   const infMoney = !!(window.DEV_OPTIONS ? window.DEV_OPTIONS.infiniteMoney : DEV_MODE);
-  game.time = 0; game.score = 0; game.bal = infMoney ? 999999 : 2.00;
+  game.time = 0; game.score = 0; game.bal = infMoney ? 999999 : 5.00;
   game.sanity = 80; game.hunger = 100; game.hydr = 100; game.lives = 5;
   game.roomTemp = 25.0; game.acOn = true; game.acMode = 25; game.lightOn = true; game.winOpen = false;
   game.pcHeat = 0; game.pcOn = true; game.monFallen = false;
@@ -44398,7 +44772,10 @@ function startRun(mode) {
   powerState.pcOn = true;
   powerState.lightOn = true;
   powerState.elapsedElectricSeconds = 0;
-  powerState.totalMoney = DEV_MODE ? 99999 : 2.00;
+  swBal.pressActive = false; swBal.pressSource = null; swBal.balancing = false; swBal.locked = false;
+  swBal.angle = -SW_BAL_MAX; swBal.prevAngle = -SW_BAL_MAX; swBal.vel = 0; swBal.holdTime = 0; swBal.arcTime = 0; swBal.cooldown = 0; swBal.inputNudge = 0;
+  swBal.tHolding = false; swBal.tProgress = 0.65; swBal.tInstability = 0; swBal.tCursor = 0.5; swBal.tCursorVel = 0;
+  powerState.totalMoney = DEV_MODE ? 99999 : 5.00;
   temperatureState.current = 25.0;
   temperatureState.target = 25.0;
   temperatureState.heatDamageTimer = 0;
@@ -44514,6 +44891,12 @@ const keys = {};
 function clearAllKeys() {
   for (const k of Object.keys(keys)) keys[k] = false;
   isDragging = false;
+  if (typeof swBal !== 'undefined') {
+    if (swBal.balancing) snapSwitchBalance('cancel');
+    swBal.pressActive = false;
+    swBal.pressSource = null;
+    swBal.inputNudge = 0;
+  }
   if (typeof pcRgbHold !== 'undefined') {
     pcRgbHold.active = false;
     pcRgbHold.holding = false;
@@ -44575,6 +44958,112 @@ function tryStartPcRgbHold(source, clientX, clientY) {
   return false;
 }
 
+function snapSwitchBalance(reason) {
+  const wasBal = swBal.balancing;
+  swBal.balancing = false;
+  swBal.pressActive = false;
+  swBal.pressSource = null;
+  swBal.holdTime = 0;
+  swBal.arcTime = 0;
+  swBal.vel = 0;
+  swBal.inputNudge = 0;
+  swBal.tHolding = false;
+  swBal.tInstability = 0;
+  if (typeof mobileSwPushBtn !== 'undefined' && mobileSwPushBtn) mobileSwPushBtn.classList.remove('pushing');
+  if (!wasBal) return;
+  const toOn = (reason === 'spark') ? false : (reason === 'tension' ? swBal.startOn : (swBal.angle < 0));
+  swBal.locked = false;
+  swBal.angle = toOn ? -SW_BAL_MAX : SW_BAL_MAX;
+  swBal.prevAngle = swBal.angle;
+  if (typeof powerState !== 'undefined') powerState.lightOn = toOn;
+  game.lightOn = toOn;
+  if (reason === 'spark') {
+    swBal.cooldown = 2.5;
+    if (window.sfx && sfx.sparkPop) sfx.sparkPop();
+    toast('⚡ BZZT! Switch arced in the middle and snapped OFF!', 'warn');
+  } else if (reason === 'tension') {
+    if (window.sfx && sfx.switchClick) sfx.switchClick();
+    if (window.sfx && sfx.playBeep) sfx.playBeep(150, 'sawtooth', 0.12, 0.16);
+    toast(`💥 Tension hit 0%! Switch slapped back ${toOn ? 'ON' : 'OFF'}!`, 'warn');
+  } else {
+    if (window.sfx && sfx.switchClick) sfx.switchClick();
+    if (reason === 'slip') toast(`⚡ Slipped! Switch snapped ${toOn ? 'ON' : 'OFF'}.`, 'neutral');
+  }
+  bridge3d.syncSourceTo3d();
+}
+function enterSwitchBalanceMode() {
+  if (swBal.cooldown > 0) {
+    toast(`⚡ Switch cooling down (${swBal.cooldown.toFixed(1)}s)...`, 'warn');
+    swBal.pressActive = false; swBal.pressSource = null;
+    return;
+  }
+  if (window.powerState && powerState.totalMoney <= 0) {
+    swBal.pressActive = false; swBal.pressSource = null;
+    return;
+  }
+  swBal.startOn = !!game.lightOn;
+  swBal.balancing = true;
+  swBal.locked = false;
+  swBal.enteredMid = false;
+  swBal.holdTime = 0;
+  swBal.arcTime = 0;
+  swBal.vel = 0;
+  swBal.inputNudge = 0;
+  swBal.angle = swBal.startOn ? -0.26 : 0.26;
+  swBal.prevAngle = swBal.angle;
+  swBal.grabGrace = 0.55;
+  swBal.tHolding = false;
+  swBal.tCursor = 0.5;
+  swBal.tCursorVel = 0;
+  swBal.tZoneCenter = 0.5;
+  swBal.tZoneTarget = 0.5;
+  swBal.tZoneTimer = 0.55;
+  swBal.tProgress = 0.65;
+  swBal.tInstability = 0;
+  swBal.tWobblePhase = 0;
+  if (_swTenHud.hint) {
+    _swTenHud.hint.textContent = isTouchDevice
+      ? 'Hold PUSH → • Drag Screen Slowly ↑/↓'
+      : 'Hold SPACE: Push → • Ease Lever Slowly ↑/↓';
+  }
+  if (window.sfx && sfx.playBeep) sfx.playBeep(240, 'triangle', 0.035, 0.08);
+}
+function tryStartSwitchPress(source, clientX, clientY) {
+  if (!game.started || game.paused || game.over || game.seated) return false;
+  if (!isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6)) return false;
+  let isLightTarget = false;
+  if (source === 'key') {
+    isLightTarget = (lookKind === 'light');
+  } else {
+    raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
+    isLightTarget = !!(hits.length && hits[0].object.userData.iKind === 'light');
+  }
+  if (!isLightTarget) return false;
+  swBal.pressActive = true;
+  swBal.pressSource = source;
+  swBal.pressStart = performance.now();
+  swBal.startX = clientX;
+  swBal.startY = clientY;
+  swBal.lastTouchY = clientY;
+  return true;
+}
+function finishSwitchPress(source, movedDist) {
+  if (!swBal.pressActive || swBal.pressSource !== source) return false;
+  const wasBal = swBal.balancing;
+  swBal.pressActive = false;
+  swBal.pressSource = null;
+  if (wasBal) {
+    snapSwitchBalance('release');
+    return true;
+  }
+  if ((source === 'key' || movedDist <= 14) && !game.paused && !game.over) {
+    triggerInteract('light', null);
+    return true;
+  }
+  return false;
+}
+
 window.addEventListener('mousemove', e => {
   updateCursorNdc(e);
   if (isDragging && !game.paused && !game.over &&
@@ -44596,6 +45085,19 @@ window.addEventListener('mousemove', e => {
           return;
         }
       }
+    }
+  }
+  if (swBal.balancing) {
+    const dy = isLocked ? e.movementY : (e.clientY - lastDrag.y);
+    lastDrag = { x: e.clientX, y: e.clientY };
+    swBal.inputNudge += dy * 0.0042;
+    return;
+  }
+  if (swBal.pressActive && swBal.pressSource === 'mouse') {
+    if (Math.hypot(e.clientX - swBal.startX, e.clientY - swBal.startY) > 16) {
+      swBal.pressActive = false; swBal.pressSource = null;
+    } else {
+      return;
     }
   }
   if (pcRgbHold.active && pcRgbHold.source === 'mouse') {
@@ -44644,7 +45146,9 @@ renderer.domElement.addEventListener('pointerdown', e => {
   warnedPetTooFar = false;
   lastDrag = downPt = lastPetPt = { x:e.clientX, y:e.clientY };
   if (e.pointerType !== 'touch') {
-    tryStartPcRgbHold('mouse', e.clientX, e.clientY);
+    if (!tryStartSwitchPress('mouse', e.clientX, e.clientY)) {
+      tryStartPcRgbHold('mouse', e.clientX, e.clientY);
+    }
   }
 });
 window.addEventListener('pointerup', e => {
@@ -44681,6 +45185,10 @@ window.addEventListener('pointerup', e => {
       shootBasketball(bballCharge.value);
       return;
     }
+  }
+  if (e.pointerType !== 'touch' && swBal.pressActive && swBal.pressSource === 'mouse') {
+    finishSwitchPress('mouse', Math.hypot(e.clientX - swBal.startX, e.clientY - swBal.startY));
+    return;
   }
   if (e.pointerType !== 'touch' && pcRgbHold.active && pcRgbHold.source === 'mouse') {
     finishPcRgbPress('mouse', Math.hypot(e.clientX - pcRgbHold.startX, e.clientY - pcRgbHold.startY));
@@ -44749,7 +45257,11 @@ renderer.domElement.addEventListener('touchstart', e => {
   didTouchPet = false;
   warnedTouchPetTooFar = false;
   updateTouchCursorNdc(touch);
-  tryStartPcRgbHold('touch', touch.clientX, touch.clientY);
+  if (swBal.balancing && swBal.pressSource === 'toggle') {
+    swBal.lastTouchY = touch.clientY;
+  } else if (!tryStartSwitchPress('touch', touch.clientX, touch.clientY)) {
+    tryStartPcRgbHold('touch', touch.clientX, touch.clientY);
+  }
 }, { passive: true });
 
 renderer.domElement.addEventListener('touchmove', e => {
@@ -44761,6 +45273,19 @@ renderer.domElement.addEventListener('touchmove', e => {
   if (!touch) return;
   e.preventDefault();
   updateTouchCursorNdc(touch);
+  if (swBal.balancing && (swBal.pressSource === 'touch' || swBal.pressSource === 'toggle')) {
+    const dy = touch.clientY - swBal.lastTouchY;
+    swBal.lastTouchY = touch.clientY;
+    swBal.inputNudge += dy * 0.0052;
+    return;
+  }
+  if (swBal.pressActive && swBal.pressSource === 'touch') {
+    if (Math.hypot(touch.clientX - swBal.startX, touch.clientY - swBal.startY) > 16) {
+      swBal.pressActive = false; swBal.pressSource = null;
+    } else {
+      return;
+    }
+  }
   if (pcRgbHold.active && pcRgbHold.source === 'touch') {
     if (!pcRgbHold.holding && Math.hypot(touch.clientX - pcRgbHold.startX, touch.clientY - pcRgbHold.startY) > 16) {
       pcRgbHold.active = false; pcRgbHold.source = null;
@@ -44805,6 +45330,13 @@ function endLookTouch(e) {
   if (!touch) return;
   lookTouchId = null;
   const dist = Math.hypot(touch.clientX - lookTouchStart.x, touch.clientY - lookTouchStart.y);
+  if (swBal.balancing && swBal.pressSource === 'toggle') {
+    return;
+  }
+  if (swBal.pressActive && swBal.pressSource === 'touch') {
+    finishSwitchPress('touch', dist);
+    return;
+  }
   if (pcRgbHold.active && pcRgbHold.source === 'touch') {
     finishPcRgbPress('touch', dist);
     return;
@@ -44881,6 +45413,8 @@ if (joyEl) {
 }
 
 const mobileInteractBtn = document.getElementById('mobileInteractBtn');
+const mobileSwBalBtn = document.getElementById('mobileSwBalBtn');
+const mobileSwPushBtn = document.getElementById('mobileSwPushBtn');
 const mobileSitBtn = document.getElementById('mobileSitBtn');
 const mobileCrouchBtn = document.getElementById('mobileCrouchBtn');
 const mobileThrowBtn = document.getElementById('mobileThrowBtn');
@@ -44973,6 +45507,41 @@ if (mobileThrowBtn) {
     e.stopPropagation();
     finishMobileThrow(e);
   }, { passive: false });
+}
+if (mobileSwPushBtn) {
+  const startSwPush = e => {
+    e.preventDefault(); e.stopPropagation();
+    if (swBal.balancing && game.started && !game.paused && !game.over) {
+      swBal.tHolding = true;
+      mobileSwPushBtn.classList.add('pushing');
+    }
+  };
+  const endSwPush = e => {
+    e.preventDefault(); e.stopPropagation();
+    swBal.tHolding = false;
+    mobileSwPushBtn.classList.remove('pushing');
+  };
+  mobileSwPushBtn.addEventListener('touchstart', startSwPush, { passive: false });
+  mobileSwPushBtn.addEventListener('touchend', endSwPush, { passive: false });
+  mobileSwPushBtn.addEventListener('touchcancel', endSwPush, { passive: false });
+  mobileSwPushBtn.addEventListener('mousedown', startSwPush);
+  mobileSwPushBtn.addEventListener('mouseup', endSwPush);
+  mobileSwPushBtn.addEventListener('mouseleave', endSwPush);
+}
+if (mobileSwBalBtn) {
+  mobileSwBalBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!game.started || game.paused || game.over || game.seated) return;
+    if (swBal.balancing) {
+      snapSwitchBalance('release');
+    } else if (isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6)) {
+      enterSwitchBalanceMode();
+      if (swBal.balancing) {
+        swBal.pressActive = false;
+        swBal.pressSource = 'toggle';
+      }
+    }
+  });
 }
 if (mobileInteractBtn) {
   mobileInteractBtn.addEventListener('click', e => {
@@ -45098,6 +45667,10 @@ window.addEventListener('keydown', e => {
     if (heldTennisBalls.length > 0 && !(lookKind === 'hulaHoop' && hula.mode === 'FLOOR')) { startJuggling(); return; }
     if (lookKind === 'hulaHoop' && hula.mode === 'FLOOR') { equipHulaHoop(); return; }
     if (lookKind === 'dart' && lookRef && !heldDarts.includes(lookRef)) { grabDart(lookRef); return; }
+    if (lookKind === 'light') {
+      if (!e.repeat && !swBal.pressActive) tryStartSwitchPress('key', 0, 0);
+      return;
+    }
     if (lookKind && (lookKind !== 'monitor' || game.monFallen)) triggerInteract(lookKind, lookRef);
     else if (!e.repeat && !isStoreOrInvOpen() && (bridge3d.isPlayerInDeskZone() || game.seated)) {
       game.playLocked = !game.playLocked;
@@ -45121,6 +45694,9 @@ window.addEventListener('keydown', e => {
     storeManager.consumeQuickSlot('food');
   } else if (e.code==='Digit2' && !game.paused) {
     storeManager.consumeQuickSlot('drink');
+  } else if (e.code==='Space' && swBal.balancing && !game.paused) {
+    e.preventDefault();
+    swBal.tHolding = true;
   } else if (e.code==='Space' && juggleState.active && !game.paused) {
     e.preventDefault();
     juggleState.holdingInput = true;
@@ -45130,6 +45706,8 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); return; }
+  if (e.code === 'KeyE' && swBal.pressActive && swBal.pressSource === 'key') { finishSwitchPress('key', 0); }
+  if (e.code === 'Space' && swBal.balancing) { swBal.tHolding = false; }
   if (e.code === 'Space' && juggleState.active) { juggleState.holdingInput = false; }
   if (game.playLocked && ['KeyA','ArrowLeft','KeyD','ArrowRight','Space'].includes(e.code)) {
     innerGame.setPlayInput(e.code, false);
@@ -45787,7 +46365,7 @@ function updatePeripheralVisuals(time) {
 [
   bayDecorG, miniAquariumStaticG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
-  tennisTrayG, wallOutletG, wallPlug, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG
+  tennisTrayG, wallOutletG, wallPlug, acStaticG, acOutletG, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG
 ].forEach(freezeStatic);
 
 const _rayHits = [];
@@ -45802,7 +46380,11 @@ const _hudAnimCache = {
   mInteractText: '',
   mSitText: '',
   mThrowShow: null,
-  mThrowText: ''
+  mThrowText: '',
+  mSwBalShow: null,
+  mSwBalHold: null,
+  mSwBalText: '',
+  mSwPushShow: null
 };
 const _deskShakeProps = [
   { obj: typeof monChat !== 'undefined' ? monChat : null, amp: 0.022, rotAmp: 0.038, ph: 1.3 },
@@ -45838,6 +46420,7 @@ function animate() {
       if (keys.KeyW||keys.ArrowUp) fwd+=1; if (keys.KeyS||keys.ArrowDown) fwd-=1;
       if (keys.KeyD||keys.ArrowRight) str+=1; if (keys.KeyA||keys.ArrowLeft) str-=1;
       if (hula.active) { fwd = 0; str = 0; } // WASD drives GTA SA hula rhythm while active
+      if (swBal.balancing) { fwd = 0; str = 0; } // W/S or Mouse Y steers wall switch balance
       if (mobileMove.y !== 0) fwd += mobileMove.y;
       if (mobileMove.x !== 0) str += mobileMove.x;
     }
@@ -45972,6 +46555,36 @@ function animate() {
         if (sTxt !== _hudAnimCache.mSitText) {
           _hudAnimCache.mSitText = sTxt;
           mobileSitBtn.textContent = sTxt;
+        }
+      }
+      if (mobileSwBalBtn) {
+        const showSwBal = !isPeeBreak && !game.seated && (swBal.balancing || (lookKind === 'light' && isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.6)));
+        if (showSwBal !== _hudAnimCache.mSwBalShow) {
+          _hudAnimCache.mSwBalShow = showSwBal;
+          mobileSwBalBtn.classList.toggle('show', showSwBal);
+        }
+        if (showSwBal) {
+          const isHolding = !!swBal.balancing;
+          if (isHolding !== _hudAnimCache.mSwBalHold) {
+            _hudAnimCache.mSwBalHold = isHolding;
+            mobileSwBalBtn.classList.toggle('holding', isHolding);
+          }
+          const swTxt = isHolding ? 'RELEASE SWITCH' : 'HOLD: BALANCE';
+          if (swTxt !== _hudAnimCache.mSwBalText) {
+            _hudAnimCache.mSwBalText = swTxt;
+            mobileSwBalBtn.textContent = swTxt;
+          }
+        }
+      }
+      if (mobileSwPushBtn) {
+        const showSwPush = !isPeeBreak && !game.seated && !!swBal.balancing;
+        if (showSwPush !== _hudAnimCache.mSwPushShow) {
+          _hudAnimCache.mSwPushShow = showSwPush;
+          mobileSwPushBtn.classList.toggle('show', showSwPush);
+          if (!showSwPush) {
+            mobileSwPushBtn.classList.remove('pushing');
+            swBal.tHolding = false;
+          }
         }
       }
       if (mobileThrowBtn) {
@@ -46156,14 +46769,26 @@ function animate() {
     chair.traverse(ch => { if (ch.isMesh && ch.castShadow !== allowChairShadow) ch.castShadow = allowChairShadow; });
   }
   const isBlackout = !!(window.powerState && powerState.totalMoney <= 0);
-  const targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
-  game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * 6);
-  ceilingLight.intensity = 19.5 * game.lightFade;
+  let targetLightFade = (!isBlackout && game.lightOn) ? 1.0 : (isBlackout ? 0.0 : 0.06);
+  let swFlickerMult = 1.0;
+  if (!isBlackout && swBal.locked) {
+    targetLightFade = 0.50;
+  } else if (!isBlackout && swBal.balancing) {
+    const absA = Math.abs(swBal.angle);
+    if (absA <= SW_BAL_ARC) {
+      targetLightFade = 0.55;
+      swFlickerMult = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 74.0) * Math.cos(t * 41.0));
+    } else {
+      targetLightFade = swBal.angle < 0 ? 1.0 : 0.06;
+    }
+  }
+  game.lightFade += (targetLightFade - game.lightFade) * Math.min(1, dt * (swBal.balancing ? 18 : 6));
+  ceilingLight.intensity = 5.9 * game.lightFade * swFlickerMult;
   ceilingDiffuserMat.color.copy(ceilingDiffuserOffColor).lerp(ceilingDiffuserOnColor, game.lightFade);
   const cloudDimCur = weatherState.cloudCover || 0;
   hemiLight.intensity = isBlackout
     ? Math.max(0.08, 0.14 * (1 - cloudDimCur * 0.45))
-    : (0.20 + 0.32 * game.lightFade) * (1 - cloudDimCur * 0.30);
+    : (0.20 + 0.58 * game.lightFade) * (1 - cloudDimCur * 0.30);
   const lampActive = !isBlackout && game.lampOn;
   lampLight.intensity = lampActive ? 7.5 : 0.0;
   lampShadeMat.emissiveIntensity = lampActive ? 1.55 : 0.06;
@@ -47279,11 +47904,284 @@ function animate() {
   surgeDotMat.color.set(allPlugged ? '#22c55e' : '#ef4444');
   syncMultiplugCords();
   if (typeof acLouver !== 'undefined') {
-    const targetTilt = game.acOn ? 0.55 : -0.15;
-    acLouver.rotation.x += (targetTilt - acLouver.rotation.x) * Math.min(1, dt * 6);
+    const acRunning = !!(game.acOn && !isBlackout);
+    if (acRunning) {
+      const swingSpeed = game.acMode <= 16 ? 1.15 : (game.acMode <= 20 ? 0.85 : 0.62);
+      acSwingPhase += dt * swingSpeed;
+      const targetTilt = 0.52 + Math.sin(acSwingPhase) * 0.38;
+      acLouver.rotation.x += (targetTilt - acLouver.rotation.x) * Math.min(1, dt * 5.5);
+    } else {
+      acLouver.rotation.x += (-0.82 - acLouver.rotation.x) * Math.min(1, dt * 5.5);
+    }
   }
-  const swCol = game.lightOn ? '#0284c7' : '#ef4444';
-  swToggles.forEach(sw => { sw.material.color.set(swCol); sw.material.emissive.set(swCol); });
+  if (typeof acOutletLedMat !== 'undefined') {
+    acOutletLedMat.color.set(isBlackout ? '#450a0a' : '#ef4444');
+  }
+  // Switch Balance Mini-Game physics, environmental knock-offs & DEV-only indicator
+  if (swBal.cooldown > 0) swBal.cooldown = Math.max(0, swBal.cooldown - dt);
+  if (swBal.pressActive && !swBal.balancing && !game.paused && !game.over) {
+    if ((performance.now() - swBal.pressStart) >= 340) enterSwitchBalanceMode();
+  }
+  if (swBal.balancing && !game.paused && !game.over) {
+    if (isBlackout || game.seated || !isNearRoomPoint(ROOM_MAX_X - 0.05, 0.42, 2.7)) {
+      snapSwitchBalance('cancel');
+    } else {
+      // Inverted snap-spring: pushes lever away from 0, harder past 0.14 rad
+      const a = swBal.angle;
+      const absA = Math.abs(a);
+      const sgn = a >= 0 ? 1 : -1;
+      if (swBal.grabGrace > 0) swBal.grabGrace = Math.max(0, swBal.grabGrace - dt);
+      const springScale = swBal.grabGrace > 0 ? (0.18 + 0.82 * (1 - swBal.grabGrace / 0.55)) : 1.0;
+      const springAccel = ((absA <= 0.14)
+        ? sgn * (1.55 * absA + 0.085)
+        : sgn * (5.2 * absA)) * springScale;
+      // Hand micro-tremor so you must actively feather the lever
+      const tremor = (Math.sin(t * 11.3) * 0.55 + Math.sin(t * 27.1 + 1.4) * 0.45) * 0.42;
+      let keyForce = 0;
+      if (keys.KeyW || keys.ArrowUp) keyForce -= 2.15;
+      if (keys.KeyS || keys.ArrowDown) keyForce += 2.15;
+      if (mobileMove.y !== 0) keyForce -= mobileMove.y * 2.05;
+      swBal.vel += (springAccel + tremor + keyForce) * dt;
+      if (swBal.inputNudge !== 0) {
+        swBal.vel += swBal.inputNudge * 26.0;
+        swBal.inputNudge = 0;
+      }
+      swBal.vel *= Math.exp(-5.2 * dt);
+      swBal.prevAngle = swBal.angle;
+      swBal.angle += swBal.vel * dt;
+      if (Math.abs(swBal.angle) < 0.18) swBal.enteredMid = true;
+
+      // Tension-bar sweet-spot physics (juggling mechanic):
+      // 1) Closer to center -> narrower sweet spot, faster zone, stronger gravity/decay
+      // 2) Pulling/swinging lever faster -> erratic wobble & runaway instability!
+      const closeness = Math.max(0, Math.min(1, 1 - Math.abs(swBal.angle) / SW_BAL_MAX));
+      const pullSpeed = Math.abs(swBal.angle - swBal.prevAngle) / Math.max(0.004, dt);
+      const excessSpeed = Math.max(0, pullSpeed - 0.34);
+      if (excessSpeed > 0) {
+        swBal.tInstability = Math.min(2.6, swBal.tInstability + (excessSpeed * 2.55 + excessSpeed * excessSpeed * 1.4) * dt);
+      } else {
+        swBal.tInstability = Math.max(0, swBal.tInstability - dt * 0.92);
+      }
+      const inst = swBal.tInstability;
+      const tSweetW = Math.max(0.085, (0.30 - closeness * 0.195) - Math.min(0.04, inst * 0.018));
+      const tHalfW = tSweetW * 0.5;
+      const tZoneSpd = (0.20 + closeness * 0.38) * (1 + inst * 1.65);
+      const tGravity = (1.02 + closeness * 0.58) * (1 + inst * 0.35);
+      const tLift    = (2.12 + closeness * 0.88) * (1 + inst * 0.25);
+      const tFill    = Math.max(0.10, (0.24 - closeness * 0.06) * Math.max(0.45, 1 - inst * 0.35));
+      const tDecay   = (0.18 + closeness * 0.22) * (1 + inst * 1.10);
+
+      // Cursor gravity / lift + turbulence when pulling too fast
+      const tTurb = inst > 0.08 ? (Math.sin(t * 29.4) * 0.65 + Math.cos(t * 47.2) * 0.35) * inst * 1.35 : 0;
+      swBal.tCursorVel += ((swBal.tHolding ? tLift : -tGravity) + tTurb) * dt;
+      swBal.tCursorVel *= Math.pow(0.28, dt);
+      swBal.tCursor += swBal.tCursorVel * dt;
+      if (swBal.tCursor <= 0) {
+        swBal.tCursor = 0;
+        if (swBal.tCursorVel < 0) swBal.tCursorVel *= -0.18;
+      } else if (swBal.tCursor >= 1) {
+        swBal.tCursor = 1;
+        if (swBal.tCursorVel > 0) swBal.tCursorVel *= -0.18;
+      }
+
+      // Sweet-spot target jumps + fast-pull chaotic wobble
+      swBal.tZoneTimer -= dt * (1 + inst * 2.4);
+      if (swBal.tZoneTimer <= 0) {
+        const minC = tHalfW + 0.03;
+        const maxC = 1 - tHalfW - 0.03;
+        swBal.tZoneTarget = minC + Math.random() * Math.max(0.05, maxC - minC);
+        const jMin = Math.max(0.22, 1.35 - closeness * 0.72 - inst * 0.35);
+        const jMax = Math.max(0.45, 2.25 - closeness * 1.05 - inst * 0.55);
+        swBal.tZoneTimer = jMin + Math.random() * Math.max(0.15, jMax - jMin);
+      }
+      const tzDelta = swBal.tZoneTarget - swBal.tZoneCenter;
+      const tzStep = tZoneSpd * dt;
+      if (Math.abs(tzDelta) <= tzStep) swBal.tZoneCenter = swBal.tZoneTarget;
+      else swBal.tZoneCenter += Math.sign(tzDelta) * tzStep;
+
+      if (inst > 0.05) {
+        swBal.tWobblePhase += dt * (18 + inst * 14);
+        const wobShift = (Math.sin(swBal.tWobblePhase) * 0.6 + Math.sin(swBal.tWobblePhase * 1.73 + 1.1) * 0.4) * inst * 0.32 * dt;
+        swBal.tZoneCenter = Math.max(tHalfW + 0.02, Math.min(1 - tHalfW - 0.02, swBal.tZoneCenter + wobShift));
+      }
+
+      const tInside = Math.abs(swBal.tCursor - swBal.tZoneCenter) <= tHalfW;
+      if (tInside) {
+        swBal.tProgress = Math.min(1, swBal.tProgress + tFill * dt);
+      } else {
+        swBal.tProgress = Math.max(0, swBal.tProgress - tDecay * dt);
+      }
+      swBal._lastSweetW = tSweetW;
+      swBal._lastInside = tInside;
+      // Tension bar hit 0% -> slap switch straight back to original starting position!
+      if (swBal.tProgress <= 0.001) {
+        snapSwitchBalance('tension');
+      } else if (swBal.enteredMid && Math.abs(swBal.angle) >= 0.48) {
+        swBal.angle = Math.max(-SW_BAL_MAX, Math.min(SW_BAL_MAX, swBal.angle));
+        snapSwitchBalance('slip');
+      } else {
+        if (Math.abs(swBal.angle) > SW_BAL_MAX) {
+          swBal.angle = Math.sign(swBal.angle) * SW_BAL_MAX;
+          swBal.vel = 0;
+        }
+        const curAbs = Math.abs(swBal.angle);
+        // Electrical buzz + arc timer inside flicker zone
+        if (curAbs <= SW_BAL_ARC) {
+          swBal.arcTime += dt;
+          swBal.buzzTimer -= dt;
+          if (swBal.buzzTimer <= 0) {
+            swBal.buzzTimer = 0.11;
+            if (window.sfx && sfx.playBeep) sfx.playBeep(116 + Math.random() * 16, 'sawtooth', 0.042, 0.042);
+          }
+          if (swBal.arcTime >= SW_BAL_ARC_MAX) {
+            snapSwitchBalance('spark');
+          }
+        } else {
+          swBal.arcTime = Math.max(0, swBal.arcTime - dt * 1.4);
+        }
+        // Sweet-spot hold timer -> locks balanced!
+        if (swBal.balancing) {
+          if (curAbs <= SW_BAL_SWEET && Math.abs(swBal.vel) < 0.35) {
+            swBal.holdTime += dt;
+            if (swBal.holdTime >= SW_BAL_HOLD_REQ) {
+              swBal.balancing = false;
+              swBal.pressActive = false;
+              swBal.pressSource = null;
+              swBal.locked = true;
+              swBal.angle = 0;
+              swBal.vel = 0;
+              swBal.arcTime = 0;
+              if (typeof powerState !== 'undefined') powerState.lightOn = false;
+              game.lightOn = false;
+              bridge3d.syncSourceTo3d();
+              if (window.sfx && sfx.playBeep) {
+                sfx.playBeep(740, 'triangle', 0.09, 0.15);
+                setTimeout(() => sfx.playBeep(1110, 'sine', 0.15, 0.15), 70);
+              }
+              if ((t - swBal.sanityAwardedAt) > 45) {
+                swBal.sanityAwardedAt = t;
+                if (typeof gameState !== 'undefined' && typeof gameState.sanity === 'number') {
+                  gameState.sanity = Math.min(100, gameState.sanity + 6);
+                }
+                if (window.chatManager && typeof chatManager.addMessage === 'function') {
+                  chatManager.addMessage({ user: 'ChatMod', text: 'NO WAY HE ACTUALLY BALANCED THE LIGHT SWITCH 💀⚖️', color: '#34d399' });
+                }
+              }
+              toast('⚖️ Switch BALANCED in the middle! (+6 Sanity, 50% dim glow)', 'bonus');
+            }
+          } else {
+            swBal.holdTime = Math.max(0, swBal.holdTime - dt * 2.2);
+          }
+          // Live prompt while balancing
+          const balPrompt = swBal.pressSource === 'toggle'
+            ? '⚖️ Holding Switch — Drag screen ↑/↓ or Joystick ↑/↓ • Tap RELEASE to let go'
+            : '⚖️ Balancing Switch — Move Mouse Y / W-S gently • Release to snap';
+          if (balPrompt !== _hudAnimCache.promptText) {
+            _hudAnimCache.promptText = balPrompt;
+            promptPill.textContent = balPrompt;
+          }
+          if (!_hudAnimCache.promptShow) {
+            _hudAnimCache.promptShow = true;
+            promptPill.classList.add('show');
+          }
+        }
+      }
+    }
+  } else if (swBal.locked) {
+    // Environmental knock-offs (blackout, thunder shake, basketball hit near switch)
+    const thunderHit = !!(weatherState && weatherState.thunderShake > 0.28);
+    const ballHit = !!(typeof bball !== 'undefined' && !bball.grabbed &&
+      Math.hypot(bball.x - ROOM_MAX_X, bball.z - 0.42) < 0.78 &&
+      Math.hypot(bball.vx, bball.vy, bball.vz) > 1.2);
+    if (isBlackout || thunderHit || ballHit) {
+      swBal.locked = false;
+      const toOn = isBlackout ? false : (Math.random() < 0.5);
+      swBal.angle = toOn ? -SW_BAL_MAX : SW_BAL_MAX;
+      if (typeof powerState !== 'undefined') powerState.lightOn = toOn;
+      game.lightOn = toOn;
+      bridge3d.syncSourceTo3d();
+      if (window.sfx && sfx.switchClick) sfx.switchClick();
+      if (!isBlackout) toast('⚡ Vibration knocked the balanced switch loose!', 'neutral');
+    }
+  }
+  const targetSwRot = swBal.balancing ? swBal.angle : (swBal.locked ? 0.0 : (game.lightOn ? -SW_BAL_MAX : SW_BAL_MAX));
+  for (let si = 0; si < swToggles.length; si++) {
+    if (swBal.balancing) {
+      swToggles[si].rotation.x = targetSwRot;
+    } else {
+      swToggles[si].rotation.x += (targetSwRot - swToggles[si].rotation.x) * Math.min(1, dt * 18);
+    }
+  }
+  // Switch Tension Bar HUD (visible whenever actively balancing the switch)
+  if (_swTenHud.root) {
+    const showTen = !!(swBal.balancing && game.started && !game.paused && !game.over);
+    if (showTen !== _swTenHud.shown) {
+      _swTenHud.shown = showTen;
+      _swTenHud.root.classList.toggle('show', showTen);
+    }
+    if (showTen) {
+      const swW = swBal._lastSweetW || 0.24;
+      const leftPct = Math.max(0, Math.min(100 - swW * 100, (swBal.tZoneCenter - swW * 0.5) * 100));
+      const isIn = !!swBal._lastInside;
+      _swTenHud.sweet.style.left = `${leftPct.toFixed(1)}%`;
+      _swTenHud.sweet.style.width = `${(swW * 100).toFixed(1)}%`;
+      _swTenHud.sweet.classList.toggle('hit', isIn);
+      _swTenHud.cursor.style.left = `${(swBal.tCursor * 100).toFixed(1)}%`;
+      _swTenHud.cursor.classList.toggle('hit', isIn);
+      const pctInt = Math.round(swBal.tProgress * 100);
+      if (pctInt !== _swTenHud.lastPct) {
+        _swTenHud.lastPct = pctInt;
+        _swTenHud.pct.textContent = `${pctInt}%`;
+      }
+      const circ = 100.53;
+      _swTenHud.ring.setAttribute('stroke-dashoffset', (circ * (1 - swBal.tProgress)).toFixed(2));
+      _swTenHud.ring.setAttribute('stroke', swBal.tProgress < 0.25 ? '#f87171' : (isIn ? '#fde047' : '#38bdf8'));
+      const wobbling = swBal.tInstability > 0.35;
+      if (wobbling !== _swTenHud.lastWobble) {
+        _swTenHud.lastWobble = wobbling;
+        _swTenHud.root.classList.toggle('wobble', wobbling);
+      }
+      const closePct = Math.max(0, Math.min(1, 1 - Math.abs(swBal.angle) / SW_BAL_MAX));
+      let tbTxt = 'STEADY', tbCls = 'swt-badge';
+      if (swBal.tInstability > 0.45) { tbTxt = 'TOO FAST! WOBBLE'; tbCls = 'swt-badge wild'; }
+      else if (closePct > 0.78) { tbTxt = 'EXTREME CENTER'; tbCls = 'swt-badge tight'; }
+      else if (closePct > 0.45) { tbTxt = 'TIGHTENING'; tbCls = 'swt-badge tight'; }
+      if (tbTxt !== _swTenHud.lastBadge) { _swTenHud.lastBadge = tbTxt; _swTenHud.badge.textContent = tbTxt; }
+      if (tbCls !== _swTenHud.lastBadgeCls) { _swTenHud.lastBadgeCls = tbCls; _swTenHud.badge.className = tbCls; }
+    }
+  }
+  // DEV-ONLY Switch Balance Testing Indicator (hidden completely when !DEV_MODE)
+  if (DEV_MODE && _devSwHud.root) {
+    const showDevSw = game.started && !game.paused && !game.over &&
+      (swBal.balancing || swBal.locked || swBal.cooldown > 0 || lookKind === 'light');
+    if (showDevSw !== _devSwHud.shown) {
+      _devSwHud.shown = showDevSw;
+      _devSwHud.root.classList.toggle('show', showDevSw);
+    }
+    if (showDevSw) {
+      const dispA = swBal.balancing ? swBal.angle : (swBal.locked ? 0 : (game.lightOn ? -SW_BAL_MAX : SW_BAL_MAX));
+      const normY = Math.max(-1, Math.min(1, dispA / SW_BAL_MAX)) * 52;
+      _devSwHud.needle.style.transform = `translateY(${normY.toFixed(1)}px)`;
+      _devSwHud.angle.textContent = (dispA >= 0 ? '+' : '') + dispA.toFixed(3);
+      _devSwHud.vel.textContent = swBal.vel.toFixed(2);
+      const holdPct = Math.max(0, Math.min(1, swBal.holdTime / SW_BAL_HOLD_REQ));
+      const arcPct = Math.max(0, Math.min(1, swBal.arcTime / SW_BAL_ARC_MAX));
+      _devSwHud.holdFill.style.transform = `scaleX(${holdPct.toFixed(3)})`;
+      _devSwHud.arcFill.style.transform = `scaleX(${arcPct.toFixed(3)})`;
+      _devSwHud.holdTxt.textContent = `${swBal.holdTime.toFixed(1)}/${SW_BAL_HOLD_REQ.toFixed(1)}s`;
+      _devSwHud.arcTxt.textContent = `${swBal.arcTime.toFixed(1)}/${SW_BAL_ARC_MAX.toFixed(1)}s`;
+      let bTxt = 'IDLE', bCls = 'dsw-badge';
+      if (swBal.locked) { bTxt = 'LOCKED'; bCls = 'dsw-badge locked'; }
+      else if (swBal.cooldown > 0) { bTxt = `COOL ${swBal.cooldown.toFixed(1)}s`; bCls = 'dsw-badge cool'; }
+      else if (swBal.balancing) {
+        if (Math.abs(dispA) <= SW_BAL_SWEET) { bTxt = 'IN ZONE'; bCls = 'dsw-badge zone'; }
+        else if (Math.abs(dispA) <= SW_BAL_ARC) { bTxt = 'ARCING'; bCls = 'dsw-badge arc'; }
+        else { bTxt = 'BALANCING'; }
+      }
+      if (bTxt !== _devSwHud.lastBadge) { _devSwHud.lastBadge = bTxt; _devSwHud.badge.textContent = bTxt; }
+      if (bCls !== _devSwHud.lastBadgeCls) { _devSwHud.lastBadgeCls = bCls; _devSwHud.badge.className = bCls; }
+    }
+  }
   updateAcDisplays();
   const cloudDim = weatherState.cloudCover || 0;
   // Block outside light proportionally as curtains close (both closed = 100% blocked!)
