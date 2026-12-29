@@ -30288,12 +30288,14 @@ function createShowcasePC(THREE, opts = {}) {
       const ambientBoost = hasUnderglow ? 1.25 : 1.0;
       const cCol = boostNeon(evalRgbColor(0.8, tmpCol));
       const uCol = boostNeon(evalRgbColor(3.6, tmpEm));
-      const discoPcMult = (mode === 'disco') ? 1.65 : 1.0;
+      const discoPcMult = (rgbMode === 'disco') ? 1.65 : 1.0;
       chamberLight.intensity = (7.8 * rgbFactor) * ambientBoost * effBright * discoPcMult;
       underglowLight.intensity = (9.0 * rgbFactor) * ambientBoost * effBright * discoPcMult;
       chamberLight.color.copy(cCol);
       underglowLight.color.copy(uCol);
       if (bloomSp) {
+        bloomSp.sChamber.visible = true;
+        bloomSp.sUnder.visible = true;
         bloomSp.sChamber.material.color.copy(cCol);
         bloomSp.sChamber.material.opacity = Math.min(0.46, 0.34 * rgbFactor * effBright);
         bloomSp.sUnder.material.color.copy(uCol);
@@ -30303,6 +30305,8 @@ function createShowcasePC(THREE, opts = {}) {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
       if (bloomSp) {
+        bloomSp.sChamber.visible = false;
+        bloomSp.sUnder.visible = false;
         bloomSp.sChamber.material.opacity = 0;
         bloomSp.sUnder.material.opacity = 0;
       }
@@ -30905,6 +30909,7 @@ function makeRgbBloomTex() {
   g.fillStyle = gr; g.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(c);
 }
+window.makeRgbBloomTex = makeRgbBloomTex;
 function makeTrimTex(c0, c1, c2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 16;
   const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,256,0);
@@ -43643,7 +43648,7 @@ function triggerSister(kind) {
   if (!window.sister) return;
   if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopSister) {
     window.DEV_OPTIONS.stopSister = false;
-    const cb = document.getElementById('devStopSister');
+    const cb = document.getElementById('devOptStopSister');
     if (cb) cb.checked = false;
   }
   if (!sister.isInRoom()) {
@@ -48387,6 +48392,7 @@ function animate() {
         f.group.position.set(f.x, f.y, f.z);
         const targetYaw = Math.atan2(f.vx, f.vz);
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 20);
@@ -48426,6 +48432,7 @@ function animate() {
         f.z += (0.105 - f.z) * Math.min(1, aqDt * 18);
         f.group.position.set(f.x, f.y, f.z);
         let dYaw = 0 - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 14);
@@ -48461,6 +48468,7 @@ function animate() {
           miniAquariumState.teaseRipple.position.set(f.x, 0.296, f.z);
         }
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 8.0);
@@ -48607,6 +48615,7 @@ function animate() {
         // Gently peek toward the front glass while hiding under the rock arch
         let peekYaw = 0.15 + Math.sin(t * 0.85 + fi) * 0.22;
         let dYaw = peekYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 1.8);
@@ -48614,6 +48623,7 @@ function animate() {
       } else if (horizSpd > 0.003) {
         const targetYaw = Math.atan2(f.vx, f.vz);
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * (f.state === 'PLAY' ? 4.2 : 2.8));
@@ -49199,8 +49209,9 @@ function animate() {
     deskUnderglowLight.intensity = 0;
   }
   const catHeatingPc = !!(window.pcHeatState && pcHeatState.catOnTop);
-  const stressHeat = (!catHeatingPc && activeRig.overloaded && pcLit) ? 0.24 : (!catHeatingPc ? game.pcHeat : 0);
+  const stressHeat = (!catHeatingPc && activeRig.overloaded && pcLit) ? 0.24 : 0;
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
+  heatGlowMat.visible = heatGlowMat.opacity > 0.001;
   const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
   const showBacklight = !!(game.pcBuild.backlight && pcLit && rgbState.active);
   if (showBacklight) {

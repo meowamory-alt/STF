@@ -152,6 +152,21 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
+- Edited By: Antigravity (auditing uploaded zip)
+- Previous Edit Time: 2026-12-29 10:15 UTC
+- Edit Time: 2026-12-29 13:14 UTC
+- User Request: Extract and apply automatic handoff workflow on uploaded zip
+  3d_mobile_(2)-y3fegd.zip.
+- What Changed: Applied verified bugfixes vs 564f086: (1) pc_model_3d.js
+  (Script #18): fixed discoPcMult check (mode -> rgbMode) and toggled
+  bloomSp.sChamber/sUnder visibility with RGB state; (2) Main 3D (Script #19):
+  exposed window.makeRgbBloomTex, fixed devStopSister -> devOptStopSister DOM
+  ID, added Number.isFinite(dYaw) guards in all 5 aquarium fish yaw-wrap loops,
+  cleared idle stressHeat fallback (game.pcHeat -> 0), and toggled
+  heatGlowMat.visible when opacity > 0.001. Verified all 19 scripts, parity,
+  and perf rules; regenerated 3d_standalone.html.
+
+[EDIT 2]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-29 09:35 UTC
 - Edit Time: 2026-12-29 10:15 UTC
@@ -169,7 +184,7 @@ Rules for ALL agents when editing this file:
   and Ball Climb ball. Verified all 19 scripts, invariants, and perf rules;
   regenerated 3d_standalone.html.
 
-[EDIT 2]
+[EDIT 3]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-29 05:41 UTC
 - Edit Time: 2026-12-29 09:35 UTC
@@ -188,7 +203,7 @@ Rules for ALL agents when editing this file:
   DROPPING splash animation into tank. Verified all 19 scripts, invariants,
   startRun() resets, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 3]
+[EDIT 4]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-28 15:23 UTC
 - Edit Time: 2026-12-29 05:41 UTC
@@ -207,7 +222,7 @@ Rules for ALL agents when editing this file:
   socket with 3-pin plug & draped power cable. Verified all 19 scripts,
   invariants, startRun() resets, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 4]
+[EDIT 5]
 - Edited By: Antigravity (auditing Gemini upload)
 - Previous Edit Time: 2026-12-28 12:51 UTC
 - Edit Time: 2026-12-28 15:23 UTC
@@ -227,7 +242,7 @@ Rules for ALL agents when editing this file:
   19 scripts, invariants, startRun() resets, and perf rules; regenerated
   3d_standalone.html.
 
-[EDIT 5]
+[EDIT 6]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:38 UTC
 - Edit Time: 2026-12-28 12:51 UTC
@@ -238,7 +253,7 @@ Rules for ALL agents when editing this file:
   curved end-caps inside chestLidPivot in miniAquariumG so the open chest lid is
   solid from all angles.
 
-[EDIT 6]
+[EDIT 7]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:30 UTC
 - Edit Time: 2026-12-28 12:38 UTC
@@ -255,7 +270,7 @@ Rules for ALL agents when editing this file:
   chestBubbles, and chestLidPivot when shattered; assigned distinct sand-bed
   resting positions for Marlin, Dory, and Nemo when shattered.
 
-[EDIT 7]
+[EDIT 8]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:12 UTC
 - Edit Time: 2026-12-28 12:30 UTC
@@ -274,7 +289,7 @@ Rules for ALL agents when editing this file:
   the staged bayPuddle/baySpillDrops/floor puddle rig over 7.0s into multiplug
   short-circuit Game Over; added #devFishBreakTank ("💥 Fish Break Tank") button.
 
-[EDIT 8]
+[EDIT 9]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:05 UTC
 - Edit Time: 2026-12-28 12:12 UTC
@@ -292,7 +307,7 @@ Rules for ALL agents when editing this file:
   animation + 12 pooled falling pourKibbles for catFoodPackG; disabled
   auto-return so both items stay held until returned to the left desk drawer.
 
-[EDIT 9]
+[EDIT 10]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:49 UTC
 - Edit Time: 2026-12-28 12:05 UTC
@@ -309,7 +324,7 @@ Rules for ALL agents when editing this file:
   cel-shaded water splash canvas #fishSplashOverlay + renderFishSplashOverlay();
   added #devFishSplashPlayer ("💦 Fish Jet-Wash Me") Dev Menu test button.
 
-[EDIT 10]
+[EDIT 11]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:23 UTC
 - Edit Time: 2026-12-28 11:49 UTC
@@ -329,7 +344,7 @@ Rules for ALL agents when editing this file:
   desk shake-off routine; added the #devFishSplashCat ("🐠 Fish Splash Cat")
   button in #dev-card under Orange Cat.
 
-[EDIT 11]
+[EDIT 12]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:12 UTC
 - Edit Time: 2026-12-28 11:23 UTC
@@ -344,7 +359,7 @@ Rules for ALL agents when editing this file:
   exponential horizontal drag so they never clip the lid; tuned fish baseSpd,
   steerLerp, sway, pauseTimer, and wagPhase for calmer, more natural roaming.
 
-[EDIT 12]
+[EDIT 13]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:01 UTC
 - Edit Time: 2026-12-28 11:12 UTC
@@ -358,7 +373,7 @@ Rules for ALL agents when editing this file:
   chest lid to an animated hinged chestLidPivot on a 1.0s open/close cycle, and
   added a 6-sprite chestBubbles pool releasing 1 plump cartoony bubble per second.
 
-[EDIT 13]
+[EDIT 14]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:08 UTC
 - Edit Time: 2026-12-28 11:01 UTC
@@ -372,7 +387,7 @@ Rules for ALL agents when editing this file:
   animated roaming fish with wagging tails, and 16 rising cel-shaded cartoon
   watery bubble sprites (makeCartoonBubbleTex) animated in animate().
 
-[EDIT 14]
+[EDIT 15]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:02 UTC
 - Edit Time: 2026-12-28 10:08 UTC
@@ -383,7 +398,7 @@ Rules for ALL agents when editing this file:
   CAT_WATER_BOWL_HOME, returnCatWaterBowlToMat(), resetGame(), and Ginger's
   eating spot (-4.82, -0.68) in Cat.goToEatBowls() / syncSourceActorsTo3d().
 
-[EDIT 15]
+[EDIT 16]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:00 UTC
 - Edit Time: 2026-12-28 10:02 UTC
@@ -392,7 +407,7 @@ Rules for ALL agents when editing this file:
 - What Changed: Moved const faucetStreamMesh declaration outside the bathG IIFE
   so animate() no longer throws a ReferenceError before renderer.render().
 
-[EDIT 16]
+[EDIT 17]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:50 UTC
 - Edit Time: 2026-12-28 10:00 UTC
@@ -412,7 +427,7 @@ Rules for ALL agents when editing this file:
   faucetStreamMesh and wired all interactions, viewmodels, Q/RMB drops, and
   resetGame().
 
-[EDIT 17]
+[EDIT 18]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:40 UTC
 - Edit Time: 2026-12-28 09:50 UTC
@@ -425,7 +440,7 @@ Rules for ALL agents when editing this file:
   makeBowlCartoonWaterTex() MeshBasicMaterial matching the rain puddle palette
   (#0c4a6e, #0284c7, #38bdf8, #7dd3fc, glossy white highlight arcs/bubbles).
 
-[EDIT 18]
+[EDIT 19]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:20 UTC
 - Edit Time: 2026-12-28 09:40 UTC
@@ -440,7 +455,7 @@ Rules for ALL agents when editing this file:
   (-2.58, -1.10) and sleeping spot 1 centers on the widened bed pillow
   (-4.41, -3.46).
 
-[EDIT 19]
+[EDIT 20]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:10 UTC
 - Edit Time: 2026-12-28 09:20 UTC
@@ -454,7 +469,7 @@ Rules for ALL agents when editing this file:
   face, red neck ribbon with bow tails, and pleated cloth skirt in the
   upper-left bay window at (-2.26, BAY_Y1, -4.64), gently swaying in animate().
 
-[EDIT 20]
+[EDIT 21]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:00 UTC
 - Edit Time: 2026-12-28 09:10 UTC
@@ -472,7 +487,7 @@ Rules for ALL agents when editing this file:
   electric guitar; resized and relocated the smart thermostat (thScr) to
   (-3.30, 1.88, -3.97) with zero overlap.
 
-[EDIT 21]
+[EDIT 22]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:32 UTC
 - Edit Time: 2026-12-28 09:00 UTC
@@ -482,7 +497,7 @@ Rules for ALL agents when editing this file:
   starry sky band above the skyline, and increased moon/halo sprite scales for
   clear visibility through the bay window.
 
-[EDIT 22]
+[EDIT 23]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:21 UTC
 - Edit Time: 2026-12-28 08:32 UTC
@@ -501,7 +516,7 @@ Rules for ALL agents when editing this file:
   saucers/pebbles, tiered succulent rosettes, trailing pothos vines, and
   multi-tuft feathery pampas plumes.
 
-[EDIT 23]
+[EDIT 24]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:10 UTC
 - Edit Time: 2026-12-28 08:21 UTC
@@ -518,7 +533,7 @@ Rules for ALL agents when editing this file:
   rotation.y = -1.02 and updated its PC uplink cable; wired deskDrawer into
   isHitInInteractRange(), triggerInteract(), startRun(), and animate().
 
-[EDIT 24]
+[EDIT 25]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:58 UTC
 - Edit Time: 2026-12-28 08:10 UTC
@@ -531,7 +546,7 @@ Rules for ALL agents when editing this file:
   (2.34, ..., -2.62) and spareControllerG to (2.26, DESK_Y + 0.075, -2.20) so
   the docked controllers no longer overlap.
 
-[EDIT 25]
+[EDIT 26]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:45 UTC
 - Edit Time: 2026-12-28 07:58 UTC
@@ -547,7 +562,7 @@ Rules for ALL agents when editing this file:
   updated phoneG initial placement, startRun() reset, freezeStatic list, and
   animate() resting/ring-vibration/on-ear orientation logic.
 
-[EDIT 26]
+[EDIT 27]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:45 UTC
@@ -557,7 +572,7 @@ Rules for ALL agents when editing this file:
   10-entry log seeded with the last 10 verified edits; updated AGENTS.md.
   No game code modified beyond the audited upload below.
 
-[EDIT 27]
+[EDIT 28]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:40 UTC (timestamp inferred; entry replaced old log)
@@ -572,7 +587,7 @@ Rules for ALL agents when editing this file:
   (bathLight, castShadow=false); updated resolveCol(), isHitInInteractRange(),
   triggerInteract(), startRun(), freezeStatic, and animate().
 
-[EDIT 28]
+[EDIT 29]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:38 UTC
 - Edit Time: 2026-12-28 06:48 UTC
@@ -584,7 +599,7 @@ Rules for ALL agents when editing this file:
   on vase mini tree, books/game cases/console/clock, headset/trophy/cans,
   bottle/hoodie, hamper handles, leaning mirror, and corduroy beanbag.
 
-[EDIT 29]
+[EDIT 30]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 05:53 UTC
 - Edit Time: 2026-12-28 06:02 UTC
@@ -593,21 +608,21 @@ Rules for ALL agents when editing this file:
 - What Changed: Replaced populateClosetBottomDrawer() to remove t-shirts and
   build sculpted ExtrudeGeometry underwear and socks with shared geometries.
 
-[EDIT 30]
+[EDIT 31]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:53 UTC
 - Edit Time: 2026-12-28 04:57 UTC
 - User Request: Add PART 3 handoff log to 3d_mobile.html header comment.
 - What Changed: Top HTML comment block in 3d_mobile.html only.
 
-[EDIT 31]
+[EDIT 32]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:40 UTC
 - Edit Time: 2026-12-28 04:53 UTC
 - User Request: Embed AGENTS.md rules & repo-only workflow in 3d_mobile.html.
 - What Changed: Added PART 1 & PART 2 top HTML comment in 3d_mobile.html.
 
-[EDIT 32]
+[EDIT 33]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 14:26 UTC
 - Edit Time: 2026-12-28 04:40 UTC
@@ -617,7 +632,7 @@ Rules for ALL agents when editing this file:
   fallback; syncStoreObjectsTo3d bayKey; anisotropy=1 on live CanvasTextures;
   _mergeStaticMeshesByMaterial hidden-node & matKey guards; Neon v1+v2 opts.
 
-[EDIT 33]
+[EDIT 34]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:44 UTC
 - Edit Time: 2026-12-27 14:26 UTC
@@ -626,7 +641,7 @@ Rules for ALL agents when editing this file:
 - What Changed: animateCurtain sweep/billow, curtainState left/right toggles,
   triggerWeather windowState.isRightHalfOpen fix, outsideLightPass dimming.
 
-[EDIT 34]
+[EDIT 35]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:16 UTC
 - Edit Time: 2026-12-27 13:44 UTC
@@ -634,7 +649,7 @@ Rules for ALL agents when editing this file:
   vaporizing splash.
 - What Changed: getWetFromRain resets, catWaterG sprites, drawMonitorCartoonDroplets.
 
-[EDIT 35]
+[EDIT 36]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 12:49 UTC
 - Edit Time: 2026-12-27 13:16 UTC
@@ -30932,12 +30947,14 @@ function createShowcasePC(THREE, opts = {}) {
       const ambientBoost = hasUnderglow ? 1.25 : 1.0;
       const cCol = boostNeon(evalRgbColor(0.8, tmpCol));
       const uCol = boostNeon(evalRgbColor(3.6, tmpEm));
-      const discoPcMult = (mode === 'disco') ? 1.65 : 1.0;
+      const discoPcMult = (rgbMode === 'disco') ? 1.65 : 1.0;
       chamberLight.intensity = (7.8 * rgbFactor) * ambientBoost * effBright * discoPcMult;
       underglowLight.intensity = (9.0 * rgbFactor) * ambientBoost * effBright * discoPcMult;
       chamberLight.color.copy(cCol);
       underglowLight.color.copy(uCol);
       if (bloomSp) {
+        bloomSp.sChamber.visible = true;
+        bloomSp.sUnder.visible = true;
         bloomSp.sChamber.material.color.copy(cCol);
         bloomSp.sChamber.material.opacity = Math.min(0.46, 0.34 * rgbFactor * effBright);
         bloomSp.sUnder.material.color.copy(uCol);
@@ -30947,6 +30964,8 @@ function createShowcasePC(THREE, opts = {}) {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
       if (bloomSp) {
+        bloomSp.sChamber.visible = false;
+        bloomSp.sUnder.visible = false;
         bloomSp.sChamber.material.opacity = 0;
         bloomSp.sUnder.material.opacity = 0;
       }
@@ -31549,6 +31568,7 @@ function makeRgbBloomTex() {
   g.fillStyle = gr; g.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(c);
 }
+window.makeRgbBloomTex = makeRgbBloomTex;
 function makeTrimTex(c0, c1, c2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 16;
   const g = c.getContext('2d'); const gr = g.createLinearGradient(0,0,256,0);
@@ -44287,7 +44307,7 @@ function triggerSister(kind) {
   if (!window.sister) return;
   if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopSister) {
     window.DEV_OPTIONS.stopSister = false;
-    const cb = document.getElementById('devStopSister');
+    const cb = document.getElementById('devOptStopSister');
     if (cb) cb.checked = false;
   }
   if (!sister.isInRoom()) {
@@ -49031,6 +49051,7 @@ function animate() {
         f.group.position.set(f.x, f.y, f.z);
         const targetYaw = Math.atan2(f.vx, f.vz);
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 20);
@@ -49070,6 +49091,7 @@ function animate() {
         f.z += (0.105 - f.z) * Math.min(1, aqDt * 18);
         f.group.position.set(f.x, f.y, f.z);
         let dYaw = 0 - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 14);
@@ -49105,6 +49127,7 @@ function animate() {
           miniAquariumState.teaseRipple.position.set(f.x, 0.296, f.z);
         }
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 8.0);
@@ -49251,6 +49274,7 @@ function animate() {
         // Gently peek toward the front glass while hiding under the rock arch
         let peekYaw = 0.15 + Math.sin(t * 0.85 + fi) * 0.22;
         let dYaw = peekYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * 1.8);
@@ -49258,6 +49282,7 @@ function animate() {
       } else if (horizSpd > 0.003) {
         const targetYaw = Math.atan2(f.vx, f.vz);
         let dYaw = targetYaw - f.yaw;
+        if (!Number.isFinite(dYaw)) dYaw = 0;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
         f.yaw += dYaw * Math.min(1, aqDt * (f.state === 'PLAY' ? 4.2 : 2.8));
@@ -49843,8 +49868,9 @@ function animate() {
     deskUnderglowLight.intensity = 0;
   }
   const catHeatingPc = !!(window.pcHeatState && pcHeatState.catOnTop);
-  const stressHeat = (!catHeatingPc && activeRig.overloaded && pcLit) ? 0.24 : (!catHeatingPc ? game.pcHeat : 0);
+  const stressHeat = (!catHeatingPc && activeRig.overloaded && pcLit) ? 0.24 : 0;
   heatGlowMat.opacity = stressHeat > 0.15 ? stressHeat * (0.28 + 0.12*Math.sin(t*8)) : 0;
+  heatGlowMat.visible = heatGlowMat.opacity > 0.001;
   const monLit = pcLit && game.plugs.mainMon && !game.monFallen;
   const showBacklight = !!(game.pcBuild.backlight && pcLit && rgbState.active);
   if (showBacklight) {
