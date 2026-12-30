@@ -28891,6 +28891,19 @@ class StoreManager {
         this._applyPetStoreItem(item.petItem, false);
         return;
       }
+      if (item && item.cat === 'drink' && typeof window !== 'undefined' && typeof window.addDrinkToMiniFridge === 'function') {
+        counts[id] = (counts[id] || 0) + 1;
+        const ok = window.addDrinkToMiniFridge(id);
+        if (typeof donationManager !== 'undefined' && donationManager) {
+          donationManager.showToast(
+            ok
+              ? `<span style="color:#38bdf8;font-weight:bold;">🧊 ${item.name} chilled in your Mini Fridge under the desk!</span>`
+              : `<span style="color:#f59e0b;font-weight:bold;">🧊 Mini Fridge is full (8/8)! Drink one first!</span>`,
+            ok ? 'bonus' : 'neutral'
+          );
+        }
+        return;
+      }
       this.inventory[id] = (this.inventory[id] || 0) + 1;
       counts[id] = (counts[id] || 0) + 1;
       if (item && item.accessory === 'wirelessController') {
@@ -37791,22 +37804,292 @@ const SHELF_Z = ROOM_MAX_Z - 0.20;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const canGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.115, 14);
-  const canTopMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.84 });
-  const canSpecs = [['#16a34a', '#4ade80'], ['#0284c7', '#38bdf8'], ['#e11d48', '#fb7185']];
-  canSpecs.forEach(([bg, st], i) => {
-    const cm = new THREE.MeshStandardMaterial({ map: makeCanLabelTex(bg, st), roughness: 0.34, metalness: 0.48 });
-    const cx = SHELF_X + 0.30 + i * 0.072;
-    const cy = fShelfY + 0.019 + 0.0575;
-    const cz = ROOM_MAX_Z - 0.10 - (i === 1 ? 0.02 : 0);
-    const can = new THREE.Mesh(canGeo, cm);
-    can.position.set(cx, cy, cz); can.rotation.y = Math.PI + (i - 1) * 0.35;
-    backWallDecorG.add(can);
-    const topRim = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0025, 6, 14), canTopMat);
-    topRim.rotation.x = Math.PI * 0.5; topRim.position.set(cx, cy + 0.058, cz); backWallDecorG.add(topRim);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 12), canTopMat);
-    lid.position.set(cx, cy + 0.057, cz); backWallDecorG.add(lid);
-    addBox(0.008, 0.003, 0.016, canTopMat, cx, cy + 0.060, cz - 0.003, backWallDecorG, false, false);
+  // =========================================================================
+  // ACCURATE 3D STORE DRINK MODELS (All 5 Energy Cans + Sparkling Water Bottle)
+  // Reusable factory exposed as window.createStoreDrinkModel3d(itemId)
+  // =========================================================================
+  const _drinkTexCache = {};
+  const _drinkSharedMats = {
+    alu: new THREE.MeshStandardMaterial({ color: '#d1d5db', roughness: 0.24, metalness: 0.88 }),
+    aluDark: new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.34, metalness: 0.82 }),
+    petGlass: new THREE.MeshPhysicalMaterial({
+      color: '#e0f2fe', roughness: 0.08, metalness: 0.02,
+      transparent: true, opacity: 0.42, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      depthWrite: false
+    }),
+    petWater: new THREE.MeshStandardMaterial({
+      color: '#bae6fd', roughness: 0.14, metalness: 0.04,
+      transparent: true, opacity: 0.52
+    }),
+    capBlue: new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.35, metalness: 0.05 })
+  };
+
+  function _drawDrinkBarcode(g, x, y, w, h) {
+    g.fillStyle = '#f8fafc';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = '#0f172a';
+    let bx = x + 3;
+    let seed = 7;
+    while (bx < x + w - 4) {
+      seed = (seed * 17 + 13) % 29;
+      const bw = (seed % 3 === 0) ? 2.5 : 1.2;
+      g.fillRect(bx, y + 3, bw, h - 8);
+      bx += bw + ((seed % 2 === 0) ? 1.8 : 2.8);
+    }
+    g.font = 'bold 7px monospace';
+    g.textAlign = 'center';
+    g.fillText('0 48151 62342', x + w * 0.5, y + h - 1);
+  }
+
+  function _makeStoreDrinkLabelTex(id) {
+    if (_drinkTexCache[id]) return _drinkTexCache[id];
+    const W = 512, H = 256;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const cx = W * 0.5;
+
+    if (id === 'devil_energy') {
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#090d14'); bg.addColorStop(0.5, '#111827'); bg.addColorStop(1, '#030712');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#22c55e'; g.fillRect(0, 0, W, 12); g.fillRect(0, H - 12, W, 12);
+      g.fillStyle = 'rgba(34,197,94,0.14)';
+      for (let i = 0; i < 6; i++) g.fillRect(0, 26 + i * 36, W, 6);
+      // Triple claw emblem
+      g.strokeStyle = '#22c55e'; g.lineWidth = 11; g.lineCap = 'round';
+      g.shadowColor = '#22c55e'; g.shadowBlur = 10;
+      g.beginPath(); g.moveTo(cx - 28, 34); g.quadraticCurveTo(cx - 22, 92, cx - 32, 146); g.stroke();
+      g.beginPath(); g.moveTo(cx, 26); g.quadraticCurveTo(cx + 5, 92, cx - 2, 152); g.stroke();
+      g.beginPath(); g.moveTo(cx + 28, 34); g.quadraticCurveTo(cx + 24, 92, cx + 32, 146); g.stroke();
+      g.shadowBlur = 0;
+      g.fillStyle = '#f8fafc'; g.textAlign = 'center';
+      g.font = '900 42px system-ui, sans-serif'; g.fillText('DEVIL', cx, 198);
+      g.fillStyle = '#4ade80'; g.font = '800 20px system-ui, sans-serif'; g.fillText('ENERGY DRINK', cx, 224);
+      g.fillStyle = '#94a3b8'; g.font = 'bold 12px monospace'; g.textAlign = 'left';
+      g.fillText('ZERO MERCY', 24, 118); g.fillText('16 FL OZ', 24, 138);
+      _drawDrinkBarcode(g, W - 82, 168, 62, 54);
+    } else if (id === 'blue_cow') {
+      // Iconic quartered silver & royal blue metallic panels
+      g.fillStyle = '#1d4ed8'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#e2e8f0';
+      g.fillRect(0, 0, W * 0.25, H * 0.5);
+      g.fillRect(W * 0.5, 0, W * 0.25, H * 0.5);
+      g.fillRect(W * 0.25, H * 0.5, W * 0.25, H * 0.5);
+      g.fillRect(W * 0.75, H * 0.5, W * 0.25, H * 0.5);
+      g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
+      // Yellow sun & stylized twin horns/wings
+      g.fillStyle = '#facc15'; g.beginPath(); g.arc(cx, 128, 34, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#dc2626';
+      g.beginPath(); g.moveTo(cx - 56, 122); g.lineTo(cx - 12, 112); g.lineTo(cx - 12, 134); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 56, 122); g.lineTo(cx + 12, 112); g.lineTo(cx + 12, 134); g.closePath(); g.fill();
+      g.fillStyle = '#dc2626'; g.textAlign = 'center';
+      g.strokeStyle = '#f8fafc'; g.lineWidth = 4;
+      g.font = '900 36px system-ui, sans-serif'; g.strokeText('BLUE COW', cx, 82); g.fillText('BLUE COW', cx, 82);
+      g.fillStyle = '#f8fafc'; g.font = '800 16px system-ui, sans-serif';
+      g.fillText('VITALIZES BRAIN', cx, 198);
+      g.fillStyle = '#cbd5e1'; g.font = 'bold 12px monospace'; g.textAlign = 'left'; g.fillText('250 ML', 22, 198);
+      _drawDrinkBarcode(g, W - 78, 174, 58, 52);
+    } else if (id === 'gamer_sludge') {
+      const bg = g.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#3b0764'); bg.addColorStop(0.5, '#7e22ce'); bg.addColorStop(1, '#3b0764');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(34,211,238,0.18)';
+      for (let x = -40; x < W + 40; x += 28) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 12, 0); g.lineTo(x - 28, H); g.lineTo(x - 40, H); g.closePath(); g.fill();
+      }
+      g.fillStyle = '#22d3ee'; g.fillRect(0, 0, W, 11); g.fillRect(0, H - 11, W, 11);
+      // Glowing cyan lightning bolt
+      g.fillStyle = '#22d3ee'; g.shadowColor = '#22d3ee'; g.shadowBlur = 12;
+      g.beginPath();
+      g.moveTo(cx + 10, 26); g.lineTo(cx - 26, 98); g.lineTo(cx - 2, 98);
+      g.lineTo(cx - 14, 154); g.lineTo(cx + 28, 84); g.lineTo(cx + 4, 84);
+      g.closePath(); g.fill(); g.shadowBlur = 0;
+      g.fillStyle = '#f8fafc'; g.textAlign = 'center';
+      g.font = '900 32px system-ui, sans-serif'; g.fillText('GAMER', cx, 192);
+      g.fillStyle = '#67e8f9'; g.font = '900 30px system-ui, sans-serif'; g.fillText('SLUDGE', cx, 224);
+      g.fillStyle = '#e0f2fe'; g.font = 'bold 12px monospace'; g.textAlign = 'left'; g.fillText('+8 SANITY', 22, 128);
+      _drawDrinkBarcode(g, W - 82, 168, 62, 54);
+    } else if (id === 'nuclear_fizz') {
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#facc15'); bg.addColorStop(0.55, '#eab308'); bg.addColorStop(1, '#a16207');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      // Hazard black diagonal stripe bands top & bottom
+      g.fillStyle = '#0f172a';
+      g.fillRect(0, 0, W, 24); g.fillRect(0, H - 24, W, 24);
+      g.fillStyle = '#facc15';
+      for (let x = -20; x < W + 20; x += 32) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 14, 0); g.lineTo(x + 2, 24); g.lineTo(x - 12, 24); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(x, H - 24); g.lineTo(x + 14, H - 24); g.lineTo(x + 2, H); g.lineTo(x - 12, H); g.closePath(); g.fill();
+      }
+      // Purple radioactive core & orbital rings
+      g.strokeStyle = '#6b21a8'; g.lineWidth = 5;
+      g.beginPath(); g.ellipse(cx, 92, 42, 16, 0.5, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.ellipse(cx, 92, 42, 16, -0.5, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#1e1b4b'; g.beginPath(); g.arc(cx, 92, 24, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fde047'; g.beginPath(); g.arc(cx, 92, 10, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1e1b4b'; g.textAlign = 'center';
+      g.font = '900 34px system-ui, sans-serif'; g.fillText('NUCLEAR', cx, 174);
+      g.fillStyle = '#581c87'; g.font = '900 32px system-ui, sans-serif'; g.fillText('FIZZ', cx, 208);
+      g.fillStyle = '#1e1b4b'; g.font = 'bold 12px monospace'; g.textAlign = 'left'; g.fillText('+18 SANITY', 22, 134);
+      _drawDrinkBarcode(g, W - 82, 158, 62, 54);
+    } else if (id === 'cryo_dew') {
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0284c7'); bg.addColorStop(0.6, '#0369a1'); bg.addColorStop(1, '#0c4a6e');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#a78bfa'; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
+      // Frosty faceted ice crystal hexagon
+      g.fillStyle = '#e0f2fe'; g.strokeStyle = '#38bdf8'; g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(cx, 30); g.lineTo(cx + 34, 52); g.lineTo(cx + 28, 118);
+      g.lineTo(cx, 140); g.lineTo(cx - 28, 118); g.lineTo(cx - 34, 52);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#bae6fd';
+      g.beginPath(); g.moveTo(cx, 30); g.lineTo(cx + 34, 52); g.lineTo(cx, 88); g.closePath(); g.fill();
+      g.fillStyle = '#f8fafc'; g.textAlign = 'center';
+      g.font = '900 36px system-ui, sans-serif'; g.fillText('CRYO DEW', cx, 192);
+      g.fillStyle = '#c4b5fd'; g.font = '800 15px system-ui, sans-serif'; g.fillText('45s CHILL SHIELD', cx, 218);
+      _drawDrinkBarcode(g, W - 82, 168, 62, 54);
+    } else {
+      // Mountain Spring Sparkling Water (crisp waterproof wrap label)
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#f8fafc'); bg.addColorStop(0.55, '#e0f2fe'); bg.addColorStop(1, '#38bdf8');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#0284c7'; g.fillRect(0, 0, W, 16); g.fillRect(0, H - 18, W, 18);
+      // Snowy mountain range
+      g.fillStyle = '#334155';
+      g.beginPath(); g.moveTo(cx - 86, 134); g.lineTo(cx - 30, 56); g.lineTo(cx + 14, 116); g.lineTo(cx + 46, 70); g.lineTo(cx + 88, 134); g.closePath(); g.fill();
+      g.fillStyle = '#f8fafc';
+      g.beginPath(); g.moveTo(cx - 30, 56); g.lineTo(cx - 48, 82); g.lineTo(cx - 24, 76); g.lineTo(cx - 12, 86); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 46, 70); g.lineTo(cx + 32, 92); g.lineTo(cx + 50, 86); g.lineTo(cx + 60, 94); g.closePath(); g.fill();
+      // Sparkling bubbles
+      g.fillStyle = '#38bdf8';
+      [[cx - 56, 52, 6], [cx + 16, 46, 8], [cx + 64, 54, 5], [cx - 6, 40, 4]].forEach(([bx, by, br]) => {
+        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+      });
+      g.fillStyle = '#0c4a6e'; g.textAlign = 'center';
+      g.font = '900 28px system-ui, sans-serif'; g.fillText('MOUNTAIN SPRING', cx, 174);
+      g.fillStyle = '#0284c7'; g.font = '800 18px system-ui, sans-serif'; g.fillText('SPARKLING WATER', cx, 202);
+      g.fillStyle = '#f8fafc'; g.font = 'bold 12px monospace'; g.fillText('-2.0°C CHILL • 500 ML', cx, H - 5);
+      _drawDrinkBarcode(g, W - 78, 70, 58, 52);
+    }
+
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 2;
+    _drinkTexCache[id] = t;
+    return t;
+  }
+
+  function _buildCanMesh(id, r, h, metalness, roughness) {
+    const g = new THREE.Group();
+    const labelH = h * 0.78;
+    const baseY = h * 0.11;
+    // Lower tapered aluminum chime (LatheGeometry)
+    const chimePts = [
+      new THREE.Vector2(r * 0.78, 0),
+      new THREE.Vector2(r * 0.88, 0.004),
+      new THREE.Vector2(r, baseY)
+    ];
+    const chime = new THREE.Mesh(new THREE.LatheGeometry(chimePts, 20), _drinkSharedMats.aluDark);
+    g.add(chime);
+    // Main printed cylindrical body
+    const bodyMat = new THREE.MeshStandardMaterial({
+      map: _makeStoreDrinkLabelTex(id),
+      metalness, roughness
+    });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, labelH, 24, 1, true), bodyMat);
+    body.position.y = baseY + labelH * 0.5;
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+    // Upper tapered shoulder + double-seam rolled rim
+    const topY = baseY + labelH;
+    const shPts = [
+      new THREE.Vector2(r, topY),
+      new THREE.Vector2(r * 0.985, topY + 0.006),
+      new THREE.Vector2(r * 0.86, h - 0.005),
+      new THREE.Vector2(r * 0.88, h)
+    ];
+    const sh = new THREE.Mesh(new THREE.LatheGeometry(shPts, 20), _drinkSharedMats.alu);
+    g.add(sh);
+    // Recessed brushed lid + rim torus + pull-tab + rivet
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.84, r * 0.84, 0.003, 18), _drinkSharedMats.aluDark);
+    lid.position.y = h - 0.003; g.add(lid);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.85, 0.0022, 6, 20), _drinkSharedMats.alu);
+    rim.rotation.x = Math.PI * 0.5; rim.position.y = h; g.add(rim);
+    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.003, 8), _drinkSharedMats.alu);
+    rivet.position.set(0, h - 0.001, 0); g.add(rivet);
+    const tab = addBox(0.009, 0.002, 0.017, _drinkSharedMats.alu, 0, h, -0.005, g, false, false);
+    tab.rotation.x = 0.08;
+    return g;
+  }
+
+  function _buildSparklingBottleMesh() {
+    const g = new THREE.Group();
+    const r = 0.031, h = 0.192;
+    // Sculpted clear PET bottle silhouette (petaloid base, waist ribs, rounded shoulder, neck collar)
+    const pts = [
+      new THREE.Vector2(0.001, 0),
+      new THREE.Vector2(r * 0.86, 0),
+      new THREE.Vector2(r * 0.98, 0.012),
+      new THREE.Vector2(r, 0.030),
+      new THREE.Vector2(r * 0.95, 0.044),
+      new THREE.Vector2(r, 0.056),
+      new THREE.Vector2(r, 0.118),
+      new THREE.Vector2(r * 0.94, 0.130),
+      new THREE.Vector2(r * 0.72, 0.148),
+      new THREE.Vector2(r * 0.42, 0.162),
+      new THREE.Vector2(r * 0.42, 0.170),
+      new THREE.Vector2(r * 0.52, 0.171),
+      new THREE.Vector2(r * 0.40, 0.173),
+      new THREE.Vector2(r * 0.40, 0.186)
+    ];
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(pts, 22), _drinkSharedMats.petGlass);
+    shell.castShadow = true;
+    g.add(shell);
+    // Inner carbonated water volume
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.86, 0.132, 16), _drinkSharedMats.petWater);
+    water.position.y = 0.072;
+    g.add(water);
+    // Crisp wraparound waterproof label
+    const lblMat = new THREE.MeshStandardMaterial({
+      map: _makeStoreDrinkLabelTex('mountain_sparkling'),
+      roughness: 0.28, metalness: 0.06
+    });
+    const lbl = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.058, 22, 1, true), lblMat);
+    lbl.position.y = 0.088;
+    g.add(lbl);
+    // Ribbed sky-blue screw cap
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.020, 16), _drinkSharedMats.capBlue);
+    cap.position.y = h - 0.008;
+    cap.castShadow = true;
+    g.add(cap);
+    return g;
+  }
+
+  window.createStoreDrinkModel3d = function createStoreDrinkModel3d(id) {
+    if (id === 'devil_energy') return _buildCanMesh('devil_energy', 0.031, 0.156, 0.38, 0.42);
+    if (id === 'blue_cow') return _buildCanMesh('blue_cow', 0.024, 0.144, 0.68, 0.24);
+    if (id === 'gamer_sludge') return _buildCanMesh('gamer_sludge', 0.030, 0.140, 0.56, 0.28);
+    if (id === 'nuclear_fizz') return _buildCanMesh('nuclear_fizz', 0.032, 0.146, 0.50, 0.30);
+    if (id === 'cryo_dew') return _buildCanMesh('cryo_dew', 0.028, 0.150, 0.62, 0.26);
+    if (id === 'mountain_sparkling') return _buildSparklingBottleMesh();
+    return _buildCanMesh('devil_energy', 0.030, 0.144, 0.48, 0.32);
+  };
+
+  // Arrange all 6 accurate store drinks neatly on the right side of the floating shelf (facing into room)
+  const storeDrinkShowcase = [
+    { id: 'devil_energy',       x: SHELF_X + 0.23, z: ROOM_MAX_Z - 0.145, ry: Math.PI - 0.18 },
+    { id: 'blue_cow',           x: SHELF_X + 0.31, z: ROOM_MAX_Z - 0.145, ry: Math.PI - 0.04 },
+    { id: 'gamer_sludge',       x: SHELF_X + 0.39, z: ROOM_MAX_Z - 0.145, ry: Math.PI + 0.08 },
+    { id: 'nuclear_fizz',       x: SHELF_X + 0.47, z: ROOM_MAX_Z - 0.145, ry: Math.PI + 0.20 },
+    { id: 'cryo_dew',           x: SHELF_X + 0.27, z: ROOM_MAX_Z - 0.068, ry: Math.PI - 0.14 },
+    { id: 'mountain_sparkling', x: SHELF_X + 0.43, z: ROOM_MAX_Z - 0.068, ry: Math.PI + 0.12 }
+  ];
+  storeDrinkShowcase.forEach(d => {
+    const model = window.createStoreDrinkModel3d(d.id);
+    model.position.set(d.x, fShelfY + 0.019, d.z);
+    model.rotation.y = d.ry;
+    backWallDecorG.add(model);
   });
 
   // 3 Square Framed Vinyl Record Sleeves above the floating shelf (y = 2.04) with inner white mat border
@@ -42417,6 +42700,683 @@ deskSpareDrawerG.position.set(3.07, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
   buildDeskDrawerUnit(deskSpareDrawerG);
 }
 scene.add(deskApronG, deskLeftDrawerG, deskCenterDrawerG, deskSpareDrawerG);
+
+// =========================================================================
+// MINI FRIDGE (under left table) + 3-SIP HELD DRINKS + TRASH BIN SYSTEM
+// =========================================================================
+const MINI_FRIDGE_POS = { x: 3.12, y: 0.0, z: -2.42 };
+const DESK_DRINK_SPOT = { x: -0.22, y: DESK_Y, z: -2.38 };
+const TRASH_BIN_POS = { x: ROOM_MAX_X - 0.42, y: 0.0, z: ROOM_MAX_Z - 0.42 };
+const MINI_FRIDGE_MAX = 8;
+
+const drinkSystem = {
+  fridgeOpen: false,
+  fridgeProg: 0,
+  fridgeDrinks: [], // array of { uid, id, sipsLeft, mesh, slotIdx }
+  heldDrink: null,    // { uid, id, sipsLeft, mesh, sipAnim }
+  deskDrink: null,    // legacy ref to most recently placed drink
+  deskDrinks: [],     // all drinks currently placed on the desk
+  lastValidDeskSpot: null, // { x, y, z } from hover raycast
+  worldDrinks: [],    // array of { uid, id, sipsLeft, mesh, vx, vy, vz, rx, ry, rz, outsideTimer, trashed, settled }
+  nextUid: 1
+};
+window.drinkSystem = drinkSystem;
+
+// --- Mini Fridge 3D Model under RIGHT side of desk (clear of all desk legs) ---
+const miniFridgeG = new THREE.Group();
+miniFridgeG.position.set(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.y, MINI_FRIDGE_POS.z);
+const mfBodyMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.30, metalness: 0.58 });
+const mfInnerMat = new THREE.MeshStandardMaterial({ color: '#dbeafe', roughness: 0.38, metalness: 0.08 });
+const mfBacklitMat = new THREE.MeshStandardMaterial({
+  color: '#e0f2fe', emissive: '#38bdf8', emissiveIntensity: 0.0,
+  roughness: 0.22, metalness: 0.05
+});
+const mfShelfMat = new THREE.MeshPhysicalMaterial({
+  color: '#e0f2fe', roughness: 0.08, metalness: 0.06,
+  transparent: true, opacity: 0.44, clearcoat: 1.0, depthWrite: false
+});
+const mfTrimMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.86 });
+const mfSealMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.72, metalness: 0.10 });
+const mfLedMat = new THREE.MeshBasicMaterial({ color: '#bae6fd' });
+
+// Outer matte-black shell + clean white/ice-blue insulated interior cavity (w=0.50, h=0.60, d=0.46)
+addBox(0.50, 0.04, 0.46, mfBodyMat, 0, 0.02, 0, miniFridgeG, true, true);          // bottom outer
+addBox(0.43, 0.012, 0.40, mfInnerMat, 0, 0.042, -0.01, miniFridgeG, false, true);  // bottom floor liner
+addBox(0.50, 0.04, 0.46, mfBodyMat, 0, 0.58, 0, miniFridgeG, true, true);          // top outer
+addBox(0.035, 0.52, 0.46, mfBodyMat, -0.2325, 0.30, 0, miniFridgeG, true, true);   // left outer
+addBox(0.008, 0.52, 0.40, mfInnerMat, -0.212, 0.30, -0.01, miniFridgeG, false, true); // left liner
+addBox(0.035, 0.52, 0.46, mfBodyMat, 0.2325, 0.30, 0, miniFridgeG, true, true);    // right outer
+addBox(0.008, 0.52, 0.40, mfInnerMat, 0.212, 0.30, -0.01, miniFridgeG, false, true); // right liner
+addBox(0.43, 0.52, 0.032, mfBodyMat, 0, 0.30, -0.214, miniFridgeG, false, true);   // back outer
+// Glowing backlit diffuser rear wall panel + subtle chiller vent ribs
+const mfBacklitPanel = addBox(0.39, 0.46, 0.008, mfBacklitMat, 0, 0.305, -0.194, miniFridgeG, false, false);
+for (let vy = 0.45; vy <= 0.51; vy += 0.025) {
+  addBox(0.24, 0.006, 0.010, mfSealMat, 0, vy, -0.188, miniFridgeG, false, false);
+}
+// Interior LED strips (top + dual side vertical strips) & dynamic interior PointLight
+const mfLedTop = addBox(0.34, 0.010, 0.016, mfLedMat, 0, 0.556, 0.14, miniFridgeG, false, false);
+const mfLedL = addBox(0.010, 0.44, 0.014, mfLedMat, -0.205, 0.30, 0.16, miniFridgeG, false, false);
+const mfLedR = addBox(0.010, 0.44, 0.014, mfLedMat, 0.205, 0.30, 0.16, miniFridgeG, false, false);
+mfLedTop.visible = false; mfLedL.visible = false; mfLedR.visible = false;
+const mfLight = new THREE.PointLight('#7dd3fc', 0.0, 1.35, 2.0);
+mfLight.position.set(0, 0.42, 0.06);
+miniFridgeG.add(mfLight);
+
+// Tempered glass mid-shelf + brushed aluminum front rail + lower front retainer lip
+addBox(0.41, 0.009, 0.37, mfShelfMat, 0, 0.295, -0.005, miniFridgeG, false, false);
+addBox(0.41, 0.014, 0.010, mfTrimMat, 0, 0.296, 0.180, miniFridgeG, false, false);
+addBox(0.41, 0.018, 0.008, mfTrimMat, 0, 0.056, 0.185, miniFridgeG, false, false);
+
+// Molded front rubber gasket frame
+addBox(0.46, 0.014, 0.012, mfSealMat, 0, 0.558, 0.226, miniFridgeG, false, false);
+addBox(0.46, 0.014, 0.012, mfSealMat, 0, 0.042, 0.226, miniFridgeG, false, false);
+// Rubber feet
+[[-0.20, -0.18], [0.20, -0.18], [-0.20, 0.18], [0.20, 0.18]].forEach(([fx, fz]) => {
+  addBox(0.05, 0.016, 0.05, mfTrimMat, fx, 0.008, fz, miniFridgeG, false, false);
+});
+
+// Interior drinks container
+const mfItemsG = new THREE.Group();
+miniFridgeG.add(mfItemsG);
+
+// Hinged door pivoting from RIGHT edge (+0.25, 0.30, 0.23) so it opens cleanly away from the chair
+const mfDoorPivot = new THREE.Group();
+mfDoorPivot.position.set(0.25, 0.30, 0.23);
+addBox(0.50, 0.58, 0.032, mfBodyMat, -0.25, 0, 0, mfDoorPivot, true, true);
+addBox(0.44, 0.50, 0.008, mfSealMat, -0.25, 0, -0.018, mfDoorPivot, false, false); // inner gasket
+addBox(0.018, 0.52, 0.038, mfTrimMat, -0.02, 0, 0.002, mfDoorPivot, false, false); // hinge bar
+addBox(0.022, 0.19, 0.036, mfTrimMat, -0.44, 0.05, 0.028, mfDoorPivot, true, false); // handle
+miniFridgeG.add(mfDoorPivot);
+
+// Cold mist vapor sprites (billow out whenever the fridge opens)
+const _mfMistCanvas = document.createElement('canvas');
+_mfMistCanvas.width = 64; _mfMistCanvas.height = 64;
+const _mfMistCtx = _mfMistCanvas.getContext('2d');
+const _mfMistGrad = _mfMistCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+_mfMistGrad.addColorStop(0, 'rgba(224,242,254,0.85)');
+_mfMistGrad.addColorStop(0.5, 'rgba(186,230,253,0.40)');
+_mfMistGrad.addColorStop(1, 'rgba(186,230,253,0)');
+_mfMistCtx.fillStyle = _mfMistGrad;
+_mfMistCtx.fillRect(0, 0, 64, 64);
+const _mfMistTex = new THREE.CanvasTexture(_mfMistCanvas);
+const mfMistG = new THREE.Group();
+miniFridgeG.add(mfMistG);
+const mfMistPuffs = [];
+for (let i = 0; i < 10; i++) {
+  const mat = new THREE.SpriteMaterial({ map: _mfMistTex, transparent: true, opacity: 0, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.visible = false;
+  mfMistG.add(sp);
+  mfMistPuffs.push({ sp, mat, life: 0, maxLife: 1.4, vx: 0, vy: 0, vz: 0, size: 0.18 });
+}
+let _mfMistBurstCd = 0;
+let _mfWasOpen = false;
+function _spawnFridgeMistBurst() {
+  for (let i = 0; i < mfMistPuffs.length; i++) {
+    const p = mfMistPuffs[i];
+    p.life = p.maxLife = 1.15 + Math.random() * 0.65;
+    p.sp.position.set((Math.random() - 0.5) * 0.34, 0.14 + Math.random() * 0.36, 0.16 + Math.random() * 0.08);
+    p.vx = (Math.random() - 0.5) * 0.10;
+    p.vy = -0.14 - Math.random() * 0.10;
+    p.vz = 0.22 + Math.random() * 0.18;
+    p.size = 0.16 + Math.random() * 0.16;
+    p.sp.scale.set(p.size, p.size, 1);
+    p.sp.visible = true;
+  }
+}
+
+scene.add(miniFridgeG);
+tagObj(miniFridgeG, 'miniFridge', () => {
+  if (!drinkSystem.fridgeOpen) return `E / Click: Open Mini Fridge (${drinkSystem.fridgeDrinks.length}/${MINI_FRIDGE_MAX})`;
+  return 'E / Click: Close Mini Fridge';
+});
+
+// Exact 2x2x2 slot grid:
+//   0: Bottom Front-Left, 1: Bottom Front-Right, 2: Bottom Back-Left, 3: Bottom Back-Right
+//   4: Upper Front-Left,  5: Upper Front-Right,  6: Upper Back-Left,  7: Upper Back-Right
+const _MF_SLOT_COORDS = [
+  { x: -0.095, y: 0.049, z:  0.075 },
+  { x:  0.095, y: 0.049, z:  0.075 },
+  { x: -0.095, y: 0.049, z: -0.072 },
+  { x:  0.095, y: 0.049, z: -0.072 },
+  { x: -0.095, y: 0.301, z:  0.075 },
+  { x:  0.095, y: 0.301, z:  0.075 },
+  { x: -0.095, y: 0.301, z: -0.072 },
+  { x:  0.095, y: 0.301, z: -0.072 }
+];
+const _MF_FILL_ORDER = [0, 1, 4, 5, 2, 3, 6, 7]; // front slots fill first, then back behind them
+function _mfSlotPos(idx) {
+  return _MF_SLOT_COORDS[idx] || _MF_SLOT_COORDS[0];
+}
+
+// --- Left Desk Coaster Spot (place/pick up drink on table left side) ---
+const deskDrinkCoasterG = new THREE.Group();
+deskDrinkCoasterG.position.set(DESK_DRINK_SPOT.x, DESK_DRINK_SPOT.y + 0.004, DESK_DRINK_SPOT.z);
+const coasterDisc = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.068, 0.072, 0.008, 20),
+  new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.15 })
+);
+coasterDisc.receiveShadow = true;
+deskDrinkCoasterG.add(coasterDisc);
+const coasterRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.056, 0.066, 20),
+  new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide })
+);
+coasterRing.rotation.x = -Math.PI * 0.5;
+coasterRing.position.y = 0.0045;
+deskDrinkCoasterG.add(coasterRing);
+scene.add(deskDrinkCoasterG);
+
+// --- Free Desk Drink Placement Zone (anywhere in front of monitors, avoiding props & cat) ---
+const DESK_DRINK_EXCLUSIONS = [
+  // [minX, maxX, minZ, maxZ] (padded by ~0.06m drink radius)
+  [-0.28,  0.64, -3.55, -3.18], // left chat monitor stand
+  [ 0.70,  2.34, -3.60, -3.26], // main monitor stand
+  [ 2.60,  3.78, -3.38, -2.44], // PC casing
+  [ 0.10,  1.10, -2.68, -2.24], // keyboard
+  [ 1.20,  1.52, -2.62, -2.30], // mouse
+  [ 1.76,  2.12, -2.65, -2.27], // phone stand
+  [ 2.10,  2.42, -2.38, -2.06], // wireless dock
+  [ 2.52,  2.84, -2.42, -2.06], // AC remote
+  [ 2.32,  2.68, -3.04, -2.68], // USB hub
+];
+
+function getDeskDrinkSurfaceY(wx, wz) {
+  // On desk mat (center 1.12, -2.46, size 2.08x0.74, top at DESK_Y + 0.016)
+  if (wx >= 0.08 && wx <= 2.16 && wz >= -2.83 && wz <= -2.09) {
+    return DESK_Y + 0.016;
+  }
+  return DESK_Y;
+}
+
+function isDeskDrinkSpotValid(wx, wz) {
+  // Desk top usable area: in front of monitors down to front edge
+  if (wx < -0.52 || wx > 3.78 || wz < -3.26 || wz > -2.07) return false;
+  // Static desk props
+  for (let i = 0; i < DESK_DRINK_EXCLUSIONS.length; i++) {
+    const [minX, maxX, minZ, maxZ] = DESK_DRINK_EXCLUSIONS[i];
+    if (wx >= minX && wx <= maxX && wz >= minZ && wz <= maxZ) return false;
+  }
+  // Dynamic check: cat sitting/walking on the desk
+  if (typeof catG !== 'undefined' && catG && catG.position.y > DESK_Y - 0.15) {
+    if (Math.hypot(wx - catG.position.x, wz - catG.position.z) < 0.34) return false;
+  }
+  // Avoid overlapping already-placed drinks
+  const placed = drinkSystem.deskDrinks || [];
+  for (let i = 0; i < placed.length; i++) {
+    const p = placed[i].mesh && placed[i].mesh.position;
+    if (p && Math.hypot(wx - p.x, wz - p.z) < 0.115) return false;
+  }
+  return true;
+}
+
+const deskDrinkZoneMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.36, 1.23),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+);
+deskDrinkZoneMesh.rotation.x = -Math.PI * 0.5;
+deskDrinkZoneMesh.position.set(1.63, DESK_Y + 0.017, -2.665);
+scene.add(deskDrinkZoneMesh);
+tagObj(deskDrinkZoneMesh, 'deskDrinkSpot', () => {
+  if (drinkSystem.heldDrink) return 'E / Click: Place drink here';
+  return '';
+});
+
+// Glowing cyan preview ring shown at the exact aimed desk spot while holding a drink
+const deskDrinkGhostRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.044, 0.058, 24),
+  new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+);
+deskDrinkGhostRing.rotation.x = -Math.PI * 0.5;
+deskDrinkGhostRing.visible = false;
+scene.add(deskDrinkGhostRing);
+
+// --- Trash Bin between Main Door & Bathroom Door ---
+const trashBinG = new THREE.Group();
+trashBinG.position.set(TRASH_BIN_POS.x, TRASH_BIN_POS.y, TRASH_BIN_POS.z);
+const tbMat = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.42, metalness: 0.65 });
+const tbRimMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.26, metalness: 0.88 });
+const tbInnerMat = new THREE.MeshStandardMaterial({ color: '#030712', roughness: 0.95, side: THREE.BackSide });
+const tbBody = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.155, 0.52, 20, 1, true), tbMat);
+tbBody.position.y = 0.26; tbBody.castShadow = true; tbBody.receiveShadow = true;
+trashBinG.add(tbBody);
+const tbLiner = new THREE.Mesh(new THREE.CylinderGeometry(0.194, 0.150, 0.51, 18, 1, true), tbInnerMat);
+tbLiner.position.y = 0.26; trashBinG.add(tbLiner);
+const tbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.162, 0.025, 18), tbRimMat);
+tbBase.position.y = 0.0125; trashBinG.add(tbBase);
+const tbRim = new THREE.Mesh(new THREE.TorusGeometry(0.198, 0.014, 10, 24), tbRimMat);
+tbRim.rotation.x = Math.PI * 0.5; tbRim.position.y = 0.52; trashBinG.add(tbRim);
+// Foot pedal at front
+addBox(0.10, 0.018, 0.07, tbRimMat, -0.14, 0.025, -0.14, trashBinG, false, false).rotation.y = Math.PI * 0.25;
+scene.add(trashBinG);
+tagObj(trashBinG, 'trashBin', () => {
+  if (drinkSystem.heldDrink) {
+    return drinkSystem.heldDrink.sipsLeft <= 0
+      ? 'E / Click: Trash empty can'
+      : 'E / Click: Toss drink in Trash Bin';
+  }
+  return 'Trash Bin';
+});
+
+function _getDrinkItemMeta(id) {
+  return (typeof STORE_ITEMS !== 'undefined' && Array.isArray(STORE_ITEMS))
+    ? STORE_ITEMS.find(it => it.id === id) || null
+    : null;
+}
+
+function _retagDrinkObj(dObj, kind) {
+  untagObj(dObj.mesh);
+  const meta = _getDrinkItemMeta(dObj.id);
+  const nm = meta ? meta.name : dObj.id;
+  tagObj(dObj.mesh, kind, () => {
+    const sipTxt = dObj.sipsLeft > 0 ? `${dObj.sipsLeft}/3 sips` : 'EMPTY — trash it!';
+    if (kind === 'fridgeDrink') return drinkSystem.fridgeOpen ? `E / Click: ${drinkSystem.heldDrink ? 'Swap for' : 'Grab'} ${nm} (${sipTxt})` : '';
+    if (kind === 'deskDrink') return `E / Click: Pick up ${nm} (${sipTxt})`;
+    if (kind === 'worldDrink') return `E / Click: Pick up ${nm} (${sipTxt})`;
+    return '';
+  }, dObj);
+}
+
+function _mfFindDrinkInSlot(slotIdx) {
+  return drinkSystem.fridgeDrinks.find(d => d.slotIdx === slotIdx) || null;
+}
+
+function _mfAdvanceBackToFront() {
+  // Each front slot (0, 1 bottom; 4, 5 upper) swiftly pulls its matching back slot (2, 3; 6, 7) forward!
+  const pairs = [[0, 2], [1, 3], [4, 6], [5, 7]];
+  for (const [front, back] of pairs) {
+    if (!_mfFindDrinkInSlot(front)) {
+      const backDrink = _mfFindDrinkInSlot(back);
+      if (backDrink) {
+        backDrink.slotIdx = front;
+      }
+    }
+  }
+}
+
+function _layoutMiniFridgeDrinks(snap = false) {
+  drinkSystem.fridgeDrinks.forEach(d => {
+    const p = _mfSlotPos(d.slotIdx);
+    d.targetX = p.x; d.targetY = p.y; d.targetZ = p.z;
+    if (snap) {
+      d.mesh.position.set(p.x, p.y, p.z);
+      d.mesh.rotation.set(0, 0, 0);
+    }
+  });
+}
+
+window.addDrinkToMiniFridge = function addDrinkToMiniFridge(id) {
+  if (drinkSystem.fridgeDrinks.length >= MINI_FRIDGE_MAX) return false;
+  if (typeof window.createStoreDrinkModel3d !== 'function') return false;
+  let slotIdx = -1;
+  for (const s of _MF_FILL_ORDER) {
+    if (!_mfFindDrinkInSlot(s)) { slotIdx = s; break; }
+  }
+  if (slotIdx < 0) return false;
+  const mesh = window.createStoreDrinkModel3d(id);
+  const p = _mfSlotPos(slotIdx);
+  const dObj = {
+    uid: drinkSystem.nextUid++, id, sipsLeft: 3, mesh, slotIdx,
+    targetX: p.x, targetY: p.y, targetZ: p.z
+  };
+  mesh.position.set(p.x, p.y, p.z);
+  mesh.rotation.set(0, 0, 0);
+  mfItemsG.add(mesh);
+  drinkSystem.fridgeDrinks.push(dObj);
+  _retagDrinkObj(dObj, 'fridgeDrink');
+  return true;
+};
+
+function grabDrinkIntoHand(dObj, source) {
+  if (!dObj) return false;
+  let swappedFrom = null;
+  if (drinkSystem.heldDrink) {
+    if (source === 'fridge') {
+      swappedFrom = drinkSystem.heldDrink;
+      if (swappedFrom === dObj) return false;
+      camera.remove(swappedFrom.mesh);
+      drinkSystem.heldDrink = null;
+    } else {
+      toast('Hands full! Place or throw your current drink first.', 'warn');
+      return false;
+    }
+  }
+  if (source === 'fridge') {
+    const targetSlot = dObj.slotIdx;
+    const idx = drinkSystem.fridgeDrinks.indexOf(dObj);
+    if (idx >= 0) drinkSystem.fridgeDrinks.splice(idx, 1);
+    mfItemsG.remove(dObj.mesh);
+    if (swappedFrom) {
+      const slotPos = _mfSlotPos(targetSlot);
+      swappedFrom.slotIdx = targetSlot;
+      swappedFrom.sipAnim = 0;
+      swappedFrom.grabAnim = 0;
+      swappedFrom.mesh.scale.setScalar(1.0);
+      // Start slightly forward of the door so it smoothly glides into the freed slot
+      swappedFrom.mesh.position.set(slotPos.x, slotPos.y + 0.04, 0.28);
+      swappedFrom.mesh.rotation.set(0.16, -0.35, 0);
+      swappedFrom.targetX = slotPos.x;
+      swappedFrom.targetY = slotPos.y;
+      swappedFrom.targetZ = slotPos.z;
+      mfItemsG.add(swappedFrom.mesh);
+      drinkSystem.fridgeDrinks.push(swappedFrom);
+      _retagDrinkObj(swappedFrom, 'fridgeDrink');
+    } else {
+      _mfAdvanceBackToFront();
+    }
+    _layoutMiniFridgeDrinks(false);
+  } else if (source === 'desk') {
+    const dIdx = drinkSystem.deskDrinks.indexOf(dObj);
+    if (dIdx >= 0) drinkSystem.deskDrinks.splice(dIdx, 1);
+    if (drinkSystem.deskDrink === dObj) {
+      drinkSystem.deskDrink = drinkSystem.deskDrinks.length ? drinkSystem.deskDrinks[drinkSystem.deskDrinks.length - 1] : null;
+    }
+    scene.remove(dObj.mesh);
+  } else if (source === 'world') {
+    const idx = drinkSystem.worldDrinks.indexOf(dObj);
+    if (idx >= 0) drinkSystem.worldDrinks.splice(idx, 1);
+    scene.remove(dObj.mesh);
+  }
+  untagObj(dObj.mesh);
+  dObj.sipAnim = 0;
+  dObj.grabAnim = swappedFrom ? 0.28 : 0.20;
+  dObj.mesh.scale.setScalar(1.18);
+  dObj.mesh.position.set(0.36, -0.44, -0.52);
+  dObj.mesh.rotation.set(0.34, -0.58, -0.14);
+  camera.add(dObj.mesh);
+  drinkSystem.heldDrink = dObj;
+  const meta = _getDrinkItemMeta(dObj.id);
+  const nm = meta ? meta.name : dObj.id;
+  if (swappedFrom) {
+    const prevMeta = _getDrinkItemMeta(swappedFrom.id);
+    const prevNm = prevMeta ? prevMeta.name : swappedFrom.id;
+    toast(dObj.sipsLeft > 0
+      ? `🔄 Swapped ${prevNm} for ${nm} (${dObj.sipsLeft}/3 sips)`
+      : `🔄 Swapped ${prevNm} for empty ${nm} can`, 'neutral');
+  } else {
+    toast(dObj.sipsLeft > 0
+      ? `🥤 Grabbed ${nm} (${dObj.sipsLeft}/3 sips) • E/Click: Sip • Q/RMB: Throw`
+      : `🥫 Empty ${nm} can • Toss it in the Trash Bin or outside!`, 'neutral');
+  }
+  if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+  return true;
+}
+
+function placeHeldDrinkOnDesk(targetSpot) {
+  const dObj = drinkSystem.heldDrink;
+  if (!dObj) return false;
+  const spot = targetSpot && isDeskDrinkSpotValid(targetSpot.x, targetSpot.z)
+    ? targetSpot
+    : (isDeskDrinkSpotValid(DESK_DRINK_SPOT.x, DESK_DRINK_SPOT.z) ? DESK_DRINK_SPOT : null);
+  if (!spot) {
+    toast("Can't place drink there — spot is blocked!", 'warn');
+    return false;
+  }
+  const surfY = getDeskDrinkSurfaceY(spot.x, spot.z);
+  const onCoaster = Math.hypot(spot.x - DESK_DRINK_SPOT.x, spot.z - DESK_DRINK_SPOT.z) < 0.09;
+  camera.remove(dObj.mesh);
+  dObj.mesh.scale.setScalar(1.0);
+  dObj.mesh.position.set(spot.x, surfY + (onCoaster ? 0.008 : 0.001), spot.z);
+  dObj.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+  scene.add(dObj.mesh);
+  drinkSystem.heldDrink = null;
+  drinkSystem.deskDrinks.push(dObj);
+  drinkSystem.deskDrink = dObj;
+  deskDrinkGhostRing.visible = false;
+  _retagDrinkObj(dObj, 'deskDrink');
+  if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+  toast('🥤 Placed drink on the desk.', 'neutral');
+  return true;
+}
+
+function takeSipFromHeldDrink() {
+  const dObj = drinkSystem.heldDrink;
+  if (!dObj) return false;
+  if (dObj.sipsLeft <= 0) {
+    toast('🥫 Can is empty! Trash it in the bin (between main & bathroom door) or throw it outside!', 'warn');
+    if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(260, 'sawtooth', 0.06, 0.08);
+    return false;
+  }
+  dObj.sipsLeft -= 1;
+  dObj.sipAnim = 0.42;
+  const meta = _getDrinkItemMeta(dObj.id);
+  const isFinal = dObj.sipsLeft === 0;
+  if (meta && window.storeManager) {
+    const sm = window.storeManager;
+    const hydrFull = meta.energyDrink ? 35 : 55;
+    const hydrGain = Math.round(hydrFull / 3);
+    sm.hydration = Math.min(100, sm.hydration + hydrGain);
+    if (sm.isDehydrated && sm.hydration > 0) {
+      sm.isDehydrated = false;
+      if (window.innerGame) innerGame.applySpeedModifier('hydration', 0, 0);
+    }
+    if (meta.sanity) {
+      const sGain = Math.max(1, Math.round(meta.sanity / 3));
+      gameState.sanity = Math.min(100, gameState.sanity + sGain);
+      if (window.game) game.sanity = gameState.sanity;
+    }
+    if (meta.coolTemp && typeof temperatureState !== 'undefined' && temperatureState) {
+      temperatureState.current = Math.max(16, temperatureState.current - meta.coolTemp / 3);
+    }
+    if (isFinal) {
+      if (meta.shieldSec && typeof gameState !== 'undefined') {
+        gameState.sanityShieldTimer = Math.max(gameState.sanityShieldTimer || 0, meta.shieldSec);
+      }
+      if (meta.energyDrink) {
+        sm.energyDrinkCount = (sm.energyDrinkCount || 0) + 1;
+        if (sm.energyDrinkCount === ENERGY_DRINK_PEE_LIMIT - 1) {
+          toast('⚠️ BLADDER FULL! One more energy drink = Bathroom break!', 'warn');
+        } else if (sm.energyDrinkCount >= ENERGY_DRINK_PEE_LIMIT) {
+          sm.triggerPeeBreak();
+        }
+      }
+    }
+    if (typeof sm.updateVitalGauges === 'function') sm.updateVitalGauges();
+  }
+  if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(isFinal ? 520 : 680, 'sine', 0.08, 0.12);
+  toast(isFinal
+    ? '🥫 Finished! Can is empty — trash it in the bin or throw it out!'
+    : `🥤 *gulp!* (${dObj.sipsLeft} sip${dObj.sipsLeft === 1 ? '' : 's'} left)`, isFinal ? 'warn' : 'bonus');
+  return true;
+}
+
+function throwHeldDrink(intoBin = false) {
+  const dObj = drinkSystem.heldDrink;
+  if (!dObj) return false;
+  camera.remove(dObj.mesh);
+  dObj.mesh.scale.setScalar(1.0);
+  drinkSystem.heldDrink = null;
+
+  if (intoBin) {
+    scene.remove(dObj.mesh);
+    if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(880, 'triangle', 0.09, 0.14);
+    toast('🗑️ Trashed! Clean streamer room!', 'good');
+    return true;
+  }
+
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+  const spawn = camera.position.clone().addScaledVector(fwd, 0.55);
+  dObj.mesh.position.copy(spawn);
+  scene.add(dObj.mesh);
+  drinkSystem.worldDrinks.push({
+    uid: dObj.uid, id: dObj.id, sipsLeft: dObj.sipsLeft, mesh: dObj.mesh,
+    vx: fwd.x * 5.2, vy: fwd.y * 4.4 + 1.3, vz: fwd.z * 5.2,
+    rx: 4.5, ry: 2.2, rz: 3.1,
+    outsideTimer: -1, settled: false
+  });
+  _retagDrinkObj(dObj, 'worldDrink');
+  if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+  return true;
+}
+
+function resetDrinkSystem() {
+  if (drinkSystem.heldDrink) {
+    camera.remove(drinkSystem.heldDrink.mesh);
+    drinkSystem.heldDrink = null;
+  }
+  drinkSystem.deskDrinks.forEach(d => { untagObj(d.mesh); scene.remove(d.mesh); });
+  drinkSystem.deskDrinks = [];
+  drinkSystem.deskDrink = null;
+  drinkSystem.lastValidDeskSpot = null;
+  deskDrinkGhostRing.visible = false;
+  drinkSystem.fridgeDrinks.forEach(d => { untagObj(d.mesh); mfItemsG.remove(d.mesh); });
+  drinkSystem.fridgeDrinks = [];
+  drinkSystem.worldDrinks.forEach(w => { untagObj(w.mesh); scene.remove(w.mesh); });
+  drinkSystem.worldDrinks = [];
+  drinkSystem.fridgeOpen = false;
+  drinkSystem.fridgeProg = 0;
+  mfDoorPivot.rotation.y = 0;
+  mfLedTop.visible = false; mfLedL.visible = false; mfLedR.visible = false;
+  mfLight.intensity = 0;
+  mfBacklitMat.emissiveIntensity = 0;
+  _mfWasOpen = false;
+  mfMistPuffs.forEach(p => { p.life = 0; p.sp.visible = false; });
+}
+
+function updateDrinkSystem(dt) {
+  // Smooth mini fridge door open/close animation (right-hinged opening away from chair)
+  const targetP = drinkSystem.fridgeOpen ? 1 : 0;
+  drinkSystem.fridgeProg += (targetP - drinkSystem.fridgeProg) * Math.min(1, dt * 10);
+  mfDoorPivot.rotation.y = drinkSystem.fridgeProg * (Math.PI * 0.64);
+  const lit = drinkSystem.fridgeProg > 0.06;
+  mfLedTop.visible = lit; mfLedL.visible = lit; mfLedR.visible = lit;
+  mfLight.intensity = drinkSystem.fridgeProg * 1.15;
+  mfBacklitMat.emissiveIntensity = drinkSystem.fridgeProg * 0.72;
+
+  // Trigger cold mist puff burst when opened + gentle drift
+  if (drinkSystem.fridgeOpen && !_mfWasOpen) {
+    _spawnFridgeMistBurst();
+    _mfMistBurstCd = 2.4;
+  }
+  _mfWasOpen = drinkSystem.fridgeOpen;
+  if (drinkSystem.fridgeOpen) {
+    _mfMistBurstCd -= dt;
+    if (_mfMistBurstCd <= 0) {
+      _spawnFridgeMistBurst();
+      _mfMistBurstCd = 2.8;
+    }
+  }
+  for (let i = 0; i < mfMistPuffs.length; i++) {
+    const p = mfMistPuffs[i];
+    if (p.life <= 0) { p.sp.visible = false; continue; }
+    p.life -= dt;
+    if (p.life <= 0) { p.sp.visible = false; continue; }
+    const ratio = p.life / p.maxLife;
+    p.sp.position.x += p.vx * dt;
+    p.sp.position.y += p.vy * dt;
+    p.sp.position.z += p.vz * dt;
+    const grow = p.size * (1.0 + (1.0 - ratio) * 1.15);
+    p.sp.scale.set(grow, grow * 0.85, 1);
+    p.mat.opacity = Math.sin(ratio * Math.PI) * 0.55;
+  }
+
+  // Swiftly slide back-row cans forward (and swapped-back drinks into freed slots)
+  const slideA = Math.min(1, dt * 12);
+  for (let i = 0; i < drinkSystem.fridgeDrinks.length; i++) {
+    const d = drinkSystem.fridgeDrinks[i];
+    if (typeof d.targetX === 'number') {
+      d.mesh.position.x += (d.targetX - d.mesh.position.x) * slideA;
+      d.mesh.position.y += (d.targetY - d.mesh.position.y) * slideA;
+      d.mesh.position.z += (d.targetZ - d.mesh.position.z) * slideA;
+    }
+    d.mesh.rotation.x += (0 - d.mesh.rotation.x) * slideA;
+    d.mesh.rotation.y += (0 - d.mesh.rotation.y) * slideA;
+    d.mesh.rotation.z += (0 - d.mesh.rotation.z) * slideA;
+  }
+
+  // Held drink grab/swap pull-in & sip animations
+  if (drinkSystem.heldDrink && drinkSystem.heldDrink.grabAnim > 0) {
+    drinkSystem.heldDrink.grabAnim = Math.max(0, drinkSystem.heldDrink.grabAnim - dt);
+    const dur = 0.28;
+    const p = Math.min(1, 1 - drinkSystem.heldDrink.grabAnim / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    drinkSystem.heldDrink.mesh.position.set(
+      0.36 + (0.26 - 0.36) * ease,
+      -0.44 + (-0.24 - -0.44) * ease,
+      -0.52 + (-0.44 - -0.52) * ease
+    );
+    drinkSystem.heldDrink.mesh.rotation.set(
+      0.34 + (0.18 - 0.34) * ease,
+      -0.58 + (-0.42 - -0.58) * ease,
+      -0.14 + (-0.06 - -0.14) * ease
+    );
+  } else if (drinkSystem.heldDrink && drinkSystem.heldDrink.sipAnim > 0) {
+    drinkSystem.heldDrink.sipAnim = Math.max(0, drinkSystem.heldDrink.sipAnim - dt);
+    const p = 1 - drinkSystem.heldDrink.sipAnim / 0.42;
+    const tilt = Math.sin(p * Math.PI);
+    drinkSystem.heldDrink.mesh.position.set(0.26 - tilt * 0.14, -0.24 + tilt * 0.13, -0.44 + tilt * 0.10);
+    drinkSystem.heldDrink.mesh.rotation.set(0.18 + tilt * 1.15, -0.42, -0.06);
+  }
+
+  // World thrown drinks physics (trash bin scoring + room persistence + outside 5s vanish!)
+  for (let i = drinkSystem.worldDrinks.length - 1; i >= 0; i--) {
+    const w = drinkSystem.worldDrinks[i];
+    const m = w.mesh;
+    if (w.outsideTimer >= 0) {
+      w.outsideTimer += dt;
+      if (w.outsideTimer >= 5.0) {
+        untagObj(m);
+        scene.remove(m);
+        drinkSystem.worldDrinks.splice(i, 1);
+        continue;
+      }
+    }
+    if (!w.settled) {
+      w.vy -= 9.8 * dt;
+      m.position.x += w.vx * dt;
+      m.position.y += w.vy * dt;
+      m.position.z += w.vz * dt;
+      m.rotation.x += w.rx * dt;
+      m.rotation.y += w.ry * dt;
+      m.rotation.z += w.rz * dt;
+
+      // Check trash bin catch
+      const dbx = m.position.x - TRASH_BIN_POS.x;
+      const dbz = m.position.z - TRASH_BIN_POS.z;
+      if (Math.hypot(dbx, dbz) <= 0.24 && m.position.y <= 0.62 && m.position.y >= 0.05 && w.vy <= 0.2) {
+        untagObj(m);
+        scene.remove(m);
+        drinkSystem.worldDrinks.splice(i, 1);
+        if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(940, 'triangle', 0.1, 0.15);
+        toast('🗑️ SWISH! Can landed in the Trash Bin!', 'bonus');
+        continue;
+      }
+
+      // Check thrown outside through open window (z < ROOM_MIN_Z - 0.15)
+      if (m.position.z < ROOM_MIN_Z - 0.15) {
+        if (w.outsideTimer < 0) w.outsideTimer = 0;
+        if (m.position.y <= -1.2) {
+          m.position.y = -1.2;
+          w.vy = 0; w.vx *= 0.5; w.vz *= 0.5; w.rx = w.ry = w.rz = 0;
+          w.settled = true;
+        }
+        continue;
+      }
+
+      // Floor collision inside room (never vanishes!)
+      if (m.position.y <= 0.04) {
+        m.position.y = 0.04;
+        if (Math.abs(w.vy) > 1.1) {
+          w.vy = -w.vy * 0.34;
+          w.vx *= 0.68; w.vz *= 0.68;
+          w.rx *= 0.6; w.ry *= 0.6; w.rz *= 0.6;
+        } else {
+          w.vy = 0; w.vx = 0; w.vz = 0; w.rx = w.ry = w.rz = 0;
+          w.settled = true;
+        }
+      }
+      // Keep inside room side/back walls when thrown inside
+      if (m.position.x < ROOM_MIN_X + 0.08) { m.position.x = ROOM_MIN_X + 0.08; w.vx = -w.vx * 0.4; }
+      if (m.position.x > ROOM_MAX_X - 0.08) { m.position.x = ROOM_MAX_X - 0.08; w.vx = -w.vx * 0.4; }
+      if (m.position.z > ROOM_MAX_Z - 0.08) { m.position.z = ROOM_MAX_Z - 0.08; w.vz = -w.vz * 0.4; }
+      // Closed window blocks throwing outside
+      if (!game.winOpen && m.position.z < ROOM_MIN_Z + 0.08) {
+        m.position.z = ROOM_MIN_Z + 0.08;
+        w.vz = -w.vz * 0.45;
+      }
+    }
+  }
+}
 tagObj(deskLeftDrawerG, 'deskDrawerLeft', () => deskLeftDrawer.open
   ? 'E / Click: Close Left Desk Drawer'
   : 'E / Click: Open Left Desk Drawer (Cat Food, Treats & Fish Feed)');
@@ -47582,6 +48542,12 @@ function isHitInInteractRange(hit) {
   if (kind === 'catFoodBowl' || kind === 'catWaterBowl' || kind === 'catWaterSlot') return !game.seated && isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45);
   if (kind === 'bathFaucet') return !game.seated && window._bathFaucetPos && isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35);
   if (kind === 'phoneStand') return !!(window.mobilePhoneUI && window.mobilePhoneUI.isOpen);
+  if (kind === 'miniFridge') return game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7);
+  if (kind === 'fridgeDrink') return drinkSystem.fridgeOpen && (game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7));
+  if (kind === 'deskDrinkSpot') return !!drinkSystem.heldDrink && (game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.7)) && isDeskDrinkSpotValid(hit.point.x, hit.point.z);
+  if (kind === 'deskDrink') return game.seated || isNearRoomPoint(DESK_DRINK_SPOT.x, DESK_DRINK_SPOT.z, 2.7);
+  if (kind === 'worldDrink') return !game.seated && ref && ref.mesh && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.6);
+  if (kind === 'trashBin') return !game.seated && isNearRoomPoint(TRASH_BIN_POS.x, TRASH_BIN_POS.z, 2.6);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -48052,6 +49018,20 @@ function triggerInteract(kind, ref) {
     else if (window.gf) gf.openPhone();
   } else if (kind === 'phoneStand') {
     if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) window.mobilePhoneUI.close();
+  } else if (kind === 'miniFridge') {
+    drinkSystem.fridgeOpen = !drinkSystem.fridgeOpen;
+    if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+  } else if (kind === 'fridgeDrink' && ref) {
+    if (drinkSystem.fridgeOpen) grabDrinkIntoHand(ref, 'fridge');
+  } else if (kind === 'deskDrinkSpot') {
+    if (drinkSystem.heldDrink) placeHeldDrinkOnDesk(drinkSystem.lastValidDeskSpot);
+  } else if (kind === 'deskDrink' && ref) {
+    grabDrinkIntoHand(ref, 'desk');
+  } else if (kind === 'worldDrink' && ref) {
+    grabDrinkIntoHand(ref, 'world');
+  } else if (kind === 'trashBin') {
+    if (drinkSystem.heldDrink) throwHeldDrink(true);
+    else toast('🗑️ Trash Bin — toss empty cans here!', 'neutral');
   } else if (kind === 'store') {
     openModal('store');
   } else if (kind === 'inventory') {
@@ -48407,6 +49387,7 @@ function startRun(mode) {
   clearScatteredShowpieces();
   toyCleanCounter = 0;
   if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) window.mobilePhoneUI.close();
+  if (typeof resetDrinkSystem === 'function') resetDrinkSystem();
   if (typeof resetTennisJuggle === 'function') resetTennisJuggle();
   game.weather = { active:null, timer:0, nextIn:24, windAmt:0, rainPuddle:0, lightning:0 };
   game.cat = { state:'SLEEPING', timer:10, x:-2.58, y:0.09, z:-1.10, boops:0, plugTimer:0, kbTimer:0, heatWarned:false };
@@ -49128,6 +50109,7 @@ window.addEventListener('pointerup', e => {
     else if (catCareState.heldTreatIdx >= 0 && game.started && !game.paused && !game.over) returnCatTreatPackToDrawer(false);
     else if (catCareState.waterBowlLoc === 'HELD' && game.started && !game.paused && !game.over) returnCatWaterBowlToMat(false);
     else if (miniAquariumState.feedLoc === 'HELD' && game.started && !game.paused && !game.over) returnFishFeedToDrawer(false);
+    else if (drinkSystem.heldDrink && game.started && !game.paused && !game.over) throwHeldDrink(false);
     return;
   }
   if (e.button !== 0) return;
@@ -49192,6 +50174,8 @@ window.addEventListener('pointerup', e => {
       throwDart(0.72);
     } else if (bball.grabbed) {
       shootBasketball(0.62);
+    } else if (drinkSystem.heldDrink && game.started && !game.paused && !game.over) {
+      takeSipFromHeldDrink();
     } else if (!isLocked && !isStoreOrInvOpen() && !isUrgentOverlayOpen() && !isPhoneInHandOpen()) {
       lockPointer();
     }
@@ -49646,6 +50630,7 @@ window.addEventListener('keydown', e => {
     if (catCareState.heldTreatIdx >= 0) { returnCatTreatPackToDrawer(false); return; }
     if (catCareState.waterBowlLoc === 'HELD') { returnCatWaterBowlToMat(false); return; }
     if (miniAquariumState.feedLoc === 'HELD') { returnFishFeedToDrawer(false); return; }
+    if (drinkSystem.heldDrink) { throwHeldDrink(false); return; }
   }
   if (e.code==='KeyE' && game.started && !game.paused) {
     if (juggleState.active) { stopJuggling(); return; }
@@ -49658,6 +50643,7 @@ window.addEventListener('keydown', e => {
       return;
     }
     if (lookKind && (lookKind !== 'monitor' || game.monFallen)) triggerInteract(lookKind, lookRef);
+    else if (!e.repeat && drinkSystem.heldDrink) { takeSipFromHeldDrink(); }
     else if (!e.repeat && !isStoreOrInvOpen() && (bridge3d.isPlayerInDeskZone() || game.seated)) {
       game.playLocked = !game.playLocked;
       innerGame.isPlayLocked = game.playLocked;
@@ -50539,8 +51525,18 @@ function animate() {
       nextPromptShow = true;
       nextCrossActive = true;
       nextCrossDanger = _dangerLookKinds.has(lookKind);
+      if (lookKind === 'deskDrinkSpot' && drinkSystem.heldDrink) {
+        const px = firstHit.point.x, pz = firstHit.point.z;
+        const py = getDeskDrinkSurfaceY(px, pz);
+        drinkSystem.lastValidDeskSpot = { x: px, y: py, z: pz };
+        deskDrinkGhostRing.position.set(px, py + 0.004, pz);
+        deskDrinkGhostRing.visible = true;
+      } else {
+        deskDrinkGhostRing.visible = false;
+      }
     } else {
       lookKind = null; lookRef = null;
+      deskDrinkGhostRing.visible = false;
     }
     if (nextPromptShow && nextPromptText !== _hudAnimCache.promptText) {
       _hudAnimCache.promptText = nextPromptText;
@@ -52819,6 +53815,7 @@ function animate() {
     }
   }
 
+  if (typeof updateDrinkSystem === 'function') updateDrinkSystem(dt);
   renderer.render(scene, camera);
 }
 const sourceBoxVisuals = new Map();
