@@ -2635,6 +2635,13 @@
     body.phone-pigeon-open #gf-panel:not(.gf-ringing) {
       display: none !important;
     }
+    body.phone-in-hand-open #donation-alert {
+      right: auto !important;
+      left: 14px !important;
+      top: 76px !important;
+      z-index: 6200 !important;
+      max-height: min(360px, calc(100vh - 110px)) !important;
+    }
     #mobile-phone-overlay {
       position: fixed;
       inset: 0;
@@ -2657,27 +2664,28 @@
       opacity: 1;
       pointer-events: none !important;
     }
-    /* Styled to match the 3D desk phone slab (1:2 ratio, #0f172a/#090f1d matte slate chassis, crisp #334155 rim, thin bezel) */
+    /* Styled to match the 3D desk phone slab (exact 0.515 slim ratio: 310x602, uniformly scaled via --mp-scale so it never squishes) */
     #mobile-phone-shell {
       position: relative;
-      width: 292px;
-      max-width: 90vw;
-      height: min(584px, calc(100vh - 54px));
-      border-radius: 14px;
+      width: 310px;
+      height: 602px;
+      flex-shrink: 0;
+      border-radius: 16px;
       padding: 8px;
       background: linear-gradient(160deg, #162033 0%, #0f172a 48%, #090f1d 100%);
       box-shadow:
         0 20px 50px rgba(0, 0, 0, 0.65),
         0 0 0 2px #334155,
         inset 0 0 0 1px rgba(15, 23, 42, 0.95);
-      transform: translateY(112%) scale(0.95);
+      transform-origin: bottom right;
+      transform: translateY(112%) scale(calc(var(--mp-scale, 1) * 0.94));
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       flex-direction: column;
       pointer-events: none;
     }
     #mobile-phone-overlay.open #mobile-phone-shell {
-      transform: translateY(0) scale(1);
+      transform: translateY(0) scale(var(--mp-scale, 1));
       pointer-events: auto;
     }
     /* Subtle matte slate side keys matching 3D chassis */
@@ -2789,7 +2797,7 @@
       display: flex;
       flex-direction: column;
       padding: 8px 16px 14px;
-      background: radial-gradient(ellipse at 50% 0%, rgba(30, 41, 59, 0.42), #04070f 65%);
+      background: linear-gradient(180deg, #0b1324 0%, #050a14 55%, #03060d 100%);
       transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
       touch-action: none;
       cursor: grab;
@@ -2963,6 +2971,7 @@
       display: flex;
       flex-direction: column;
       padding: 16px 20px 14px;
+      visibility: hidden;
       background:
         radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.24), transparent 48%),
         radial-gradient(circle at 84% 72%, rgba(244, 114, 182, 0.22), transparent 50%),
@@ -3612,6 +3621,7 @@
         <button class="devb" id="devCatPlug">Cat → Multiplug</button>
         <button class="devb" id="devCatMon">Cat → Monitor</button>
         <button class="devb" id="devCatBegTreat">🥺 Cat → Beg Treat</button>
+        <button class="devb" id="devCatChair">🪑 Cat → Steal Chair</button>
         <button class="devb" id="devFishSplashCat">🐠 Fish Splash Cat</button>
         <button class="devb" id="devFishSplashPlayer">💦 Fish Jet-Wash Me</button>
         <button class="devb" id="devFishBreakTank">💥 Fish Break Tank</button>
@@ -3730,7 +3740,6 @@
   </div>
 
   <div class="top-controls">
-    <button class="btn-badge" id="storeToggleBtn">🛒 STORE (B)</button>
     <button class="btn-badge" id="invToggleBtn">🎒 INV (I)</button>
     <button class="btn-badge" id="musicMuteBtn" title="Toggle Music (M)">🎵 ON</button>
     <button class="btn-badge" id="fsToggleBtn">⛶ FS (F)</button>
@@ -3795,29 +3804,6 @@
   <!-- FLOATING FEEDBACK TOAST -->
   <div id="action-toast"></div>
 
-  <!-- STREAM STORE PANEL -->
-  <div id="store-panel" class="hidden">
-    <div class="store-header">
-      <div class="store-category-nav">
-        <button class="store-nav-btn" id="storePrevBtn" title="Previous store">‹</button>
-        <div class="store-title" id="storeTitle">🛒 FOOD STORE</div>
-        <button class="store-nav-btn" id="storeNextBtn" title="Next store">›</button>
-      </div>
-      <div class="store-wallet">BAL: <span id="storeWalletVal">$0.00</span></div>
-      <button class="store-close-btn" id="storeCloseBtn">✕</button>
-    </div>
-    <div class="store-drone-bar" id="storeDroneStatus">🛸 Drone Ready (10s delivery)</div>
-    <div id="storeSubTabs" class="store-subtabs hidden"></div>
-    <div class="store-grid" id="storeGrid"></div>
-    <div id="storeCartBar" class="store-cart-bar">
-      <div id="storeCartItems" class="store-cart-items">🛒 Cart empty (max 5 items: 2 food, 2 drinks)</div>
-      <div class="store-cart-footer">
-        <span id="storeCartSummary">0/5 items • Total: $0.00</span>
-        <button id="storePlaceOrderBtn" class="store-order-btn" disabled>PLACE ORDER</button>
-      </div>
-    </div>
-    <div class="store-note">⚠ Drone delivers at the RIGHT WINDOW in 10s. Keep window open or it leaves with NO REFUNDS!</div>
-  </div>
 
   <!-- INVENTORY MODAL / DRAWER (OPEN TO EAT/DRINK) -->
   <div id="inventory-panel" class="hidden">
@@ -3914,7 +3900,7 @@
   <!-- INTERACTIVE HAND-HELD SMARTPHONE UI -->
   <div id="mobile-phone-overlay" aria-hidden="true">
     <div id="mobile-phone-shell">
-      <button type="button" class="mp-putdown-btn" id="mpPutDownBtn">Put Down (ESC)</button>
+      <button type="button" class="mp-putdown-btn" id="mpPutDownBtn">Put Down (ESC / H)</button>
       <div id="mp-screen">
         <div class="mp-statusbar">
           <span id="mpStatusClock">00:00</span>
@@ -20979,6 +20965,10 @@ class OrangeCat {
     this.treatBegTimer = 0;
     this.treatBegMeowTimer = 0;
     this.casingBoopsRequired = 5;
+    this.chairBoops = 0;
+    this.chairBoopsRequired = 5;
+    this.chairStealCooldown = 0;
+    this.chairStealCheckTimer = 0;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -21046,6 +21036,10 @@ class OrangeCat {
     this.treatBegTimer = 0;
     this.treatBegMeowTimer = 0;
     this.casingBoopsRequired = 5;
+    this.chairBoops = 0;
+    this.chairBoopsRequired = 5;
+    this.chairStealCooldown = 0;
+    this.chairStealCheckTimer = 0;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -21681,23 +21675,62 @@ class OrangeCat {
   }
 
   // Called when player hands Mochi a cat treat while begging
+  goToChair() {
+    this.routeSpec = { gen: 'goToChair', args: [] };
+    this.chairBoops = 0;
+    this.chairBoopsRequired = 5;
+    const chairPt = (typeof window !== 'undefined' && window.bridge3d && typeof bridge3d.worldToRoom === 'function')
+      ? bridge3d.worldToRoom(1.48, -1.22)
+      : { x: POS.desk.x + POS.desk.w * 0.45, y: POS.desk.y + POS.desk.h + 40 };
+    this.startPath([{ x: chairPt.x, y: chairPt.y, isJump: true, speed: 190 }], 'ON_CHAIR', {
+      onComplete: () => {
+        this.state = 'ON_CHAIR';
+        this.chairBoops = 0;
+        this.chairBoopsRequired = 5;
+        this.talkBubble = 'Zzz... my chair now! (0/5)';
+        this.talkTimer = 4.0;
+        if (typeof sfx !== 'undefined') sfx.catMeow();
+        if (typeof donationManager !== 'undefined' && donationManager) {
+          donationManager.showToast('<span style="color:#f59e0b;font-weight:bold;">🪑😼 Mochi stole your chair! Boop her 5× or give her a Cat Treat to sit back down!</span>', 'neutral');
+        }
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: 'Cat',
+            text: '🪑😼 Mochi jumped on your chair! Boop her 5 times or give a treat to get your seat back!',
+            color: '#f59e0b'
+          });
+        }
+      }
+    });
+  }
+
   giveTreat() {
-    if (this.state !== 'BEGGING_TREAT') return false;
+    if (this.state !== 'BEGGING_TREAT' && this.state !== 'ON_CHAIR') return false;
+    const wasOnChair = this.state === 'ON_CHAIR';
     this.treatBegTimer = 0;
     this.treatBegMeowTimer = 0;
+    this.chairBoops = 0;
+    if (wasOnChair) this.chairStealCooldown = 25.0;
     this.wobbleTimer = 0.55;
     if (typeof sfx !== 'undefined') sfx.catPurr();
     gameState.sanity = Math.min(100, gameState.sanity + 8);
     if (typeof window !== 'undefined' && window.game) window.game.sanity = gameState.sanity;
-    this.talkBubble = 'Purrr~ 💖✨';
+    this.talkBubble = wasOnChair ? 'Purrr~ Chair is yours! 💖' : 'Purrr~ 💖✨';
     this.talkTimer = 2.6;
     if (typeof donationManager !== 'undefined' && donationManager) {
-      donationManager.showToast('<span style="color:#34d399;font-weight:bold;">😻✨ Mochi purred happily after the treat! +8 SANITY</span>', 'bonus');
+      donationManager.showToast(
+        wasOnChair
+          ? '<span style="color:#34d399;font-weight:bold;">😻✨ Mochi purred, hopped off your chair! +8 SANITY</span>'
+          : '<span style="color:#34d399;font-weight:bold;">😻✨ Mochi purred happily after the treat! +8 SANITY</span>',
+        'bonus'
+      );
     }
     if (typeof chatManager !== 'undefined' && chatManager) {
       chatManager.messages.push({
         user: 'Cat',
-        text: '😻 Purrr~ Mochi got a treat (+8 Sanity) and went back to sleep!',
+        text: wasOnChair
+          ? '😻 Purrr~ Mochi got a treat, gave your chair back (+8 Sanity), and went to sleep!'
+          : '😻 Purrr~ Mochi got a treat (+8 Sanity) and went back to sleep!',
         color: '#34d399'
       });
     }
@@ -21778,7 +21811,7 @@ class OrangeCat {
     if (typeof gameState !== 'undefined' && gameState.isGameOver) return false;
     if (this.isPanic || this.state === 'PATHING') return false;
     return this.state === 'STARING' || this.state === 'ON_KEYBOARD' ||
-      this.state === 'ON_CASING' || this.state === 'PLAYING_MULTIPLUG' ||
+      this.state === 'ON_CASING' || this.state === 'ON_CHAIR' || this.state === 'PLAYING_MULTIPLUG' ||
       this.state === 'AQ_CURIOUS' || this.state === 'AQ_FISHING' || this.state === 'AQ_HAS_NEMO' ||
       (this.state === 'SLEEPING' && this.spotIndex === 2);
   }
@@ -21901,6 +21934,42 @@ class OrangeCat {
       // User: "if booped before it gets bored or does anything, it comes back faster again" -> 9 seconds!
       this.returnToSleep(null, 1.4, 9.0);
       return true;
+    }
+
+    if (this.state === 'ON_CHAIR') {
+      this.chairBoops = (this.chairBoops || 0) + 1;
+      this.wobbleTimer = 0.55;
+      if (typeof sfx !== 'undefined') sfx.catMeow();
+      const reqBoops = this.chairBoopsRequired || 5;
+      if (this.chairBoops < reqBoops) {
+        this.talkBubble = `*boop!* (${this.chairBoops}/${reqBoops}) 🪑`;
+        this.talkTimer = 1.4;
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: 'Cat',
+            text: `Booped Mochi on your chair (${this.chairBoops}/${reqBoops})! Needs ${reqBoops - this.chairBoops} more boop${reqBoops - this.chairBoops === 1 ? '' : 's'}!`,
+            color: '#f59e0b'
+          });
+        }
+        return true;
+      } else {
+        this.chairBoops = 0;
+        this.chairStealCooldown = 25.0;
+        this.talkBubble = 'Hmph! Fine~ 😿';
+        this.talkTimer = 2.0;
+        if (typeof donationManager !== 'undefined' && donationManager) {
+          donationManager.showToast('<span style="color:#34d399;font-weight:bold;">🪑 Mochi hopped off your chair! You can sit back down now.</span>', 'good');
+        }
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: 'Cat',
+            text: 'Booped 5 times! Mochi gave your chair back and went to sleep!',
+            color: '#34d399'
+          });
+        }
+        this.returnToSleep(Math.random() < 0.5 ? 0 : 1, 1.35, 20.0);
+        return true;
+      }
     }
 
     if (this.state === 'ON_CASING') {
@@ -22610,6 +22679,7 @@ class OrangeCat {
       }
 
       case 'SLEEPING': {
+        if (this.chairStealCooldown > 0) this.chairStealCooldown = Math.max(0, this.chairStealCooldown - dt);
         this.napTimer -= dt;
         // Spawn gentle Zzz particles
         if (Math.random() < dt * 1.5) {
@@ -22628,6 +22698,26 @@ class OrangeCat {
       }
 
       case 'PATHING': {
+        if (this.chairStealCooldown > 0) this.chairStealCooldown = Math.max(0, this.chairStealCooldown - dt);
+        // Steal Chair hurdle: when walking on the floor and player is NOT active at the desk, chance to claim the chair!
+        if (!this.isJumping && !this.isPanic && this.chairStealCooldown <= 0 &&
+            this.pathNextState !== 'ON_CHAIR' && this.pathNextState !== 'AQ_HAS_NEMO' &&
+            this.pathNextState !== 'POTTY_OUTSIDE' && this.pathNextState !== 'POTTY_POOPING' &&
+            this.pathNextState !== 'POTTY_MEOW' && this.pathNextState !== 'POTTY_SCRATCH' &&
+            this.pathNextState !== 'EATING' && this.pathNextState !== 'MEOWING_EMPTY_BOWL') {
+          const deskActive = !!(typeof window !== 'undefined' && window.bridge3d &&
+            (bridge3d.isPlayerInDeskZone() || (window.game && window.game.seated)));
+          if (!deskActive && !(typeof window !== 'undefined' && window.game && window.game.cat && window.game.cat.state === 'ON_CHAIR')) {
+            this.chairStealCheckTimer = (this.chairStealCheckTimer || 0) - dt;
+            if (this.chairStealCheckTimer <= 0) {
+              this.chairStealCheckTimer = 0.85;
+              if (Math.random() < 0.45) {
+                this.goToChair();
+                break;
+              }
+            }
+          }
+        }
         this.jumpTimer += dt;
         const p = Math.min(1.0, this.jumpTimer / this.jumpDuration);
 
@@ -27183,13 +27273,8 @@ class StoreManager {
   }
 
   open() {
-    if (gameState.isPaused || gameState.isGameOver) return;
-    this.storeType = 'food';
-    this.renderStoreItems();
-    this.isOpen = true;
-    if (typeof syncRightDockUI === 'function') syncRightDockUI();
-    else if (this.domPanel) this.domPanel.classList.remove('hidden');
-    this.updateStoreUI();
+    // Legacy desktop Store UI removed — all stores live on the smartphone apps
+    this.isOpen = false;
   }
 
   close() {
@@ -29705,6 +29790,7 @@ window.storeManager = storeManager;
 
   function isPlayerInDeskZone() {
     if (!adapter) return false;
+    if (global.cat && global.cat.state === 'ON_CHAIR') return false;
     const { player, game } = adapter;
     if (game.seated) return true;
     const distToChair = Math.hypot(player.x - 1.48, player.z + 1.22);
@@ -32072,10 +32158,23 @@ window.mobilePhoneUI = (() => {
   function syncPigeonBodyClass() {
     const onPigeon = state.isOpen && state.activeApp === 'pigeon';
     document.body.classList.toggle('phone-pigeon-open', onPigeon);
+    document.body.classList.toggle('phone-in-hand-open', !!state.isOpen);
   }
+
+  let _curScale = 1;
+  function updatePhoneScale() {
+    if (!shell) return;
+    const availH = Math.max(220, window.innerHeight - 28);
+    const availW = Math.max(160, window.innerWidth * 0.44);
+    _curScale = Math.min(1, availH / 642, availW / 310);
+    shell.style.setProperty('--mp-scale', _curScale.toFixed(4));
+  }
+  window.addEventListener('resize', updatePhoneScale);
+  updatePhoneScale();
 
   function open() {
     if (typeof gameState !== 'undefined' && (gameState.isPaused || gameState.isGameOver)) return;
+    updatePhoneScale();
     if (window.sister && typeof sister.hasPhone === 'function' && sister.hasPhone()) {
       if (typeof donationManager !== 'undefined' && donationManager) {
         donationManager.showToast('<span style="color:#f59e0b;font-weight:bold;">📱 Lil Sister is playing games on your phone! Give her 🍫 or wait!</span>', 'neutral');
@@ -32096,7 +32195,7 @@ window.mobilePhoneUI = (() => {
       lockEl.style.opacity = '';
       lockEl.classList.remove('unlocked', 'dragging');
     }
-    if (homeEl) homeEl.classList.remove('app-behind');
+    if (homeEl) { homeEl.classList.remove('app-behind'); homeEl.style.visibility = 'hidden'; }
     if (appView) appView.classList.remove('active');
     if (overlay) {
       overlay.classList.add('open');
@@ -32110,33 +32209,40 @@ window.mobilePhoneUI = (() => {
 
   function close() {
     if (!state.isOpen) return;
-    // If player had GF text open inside Pigeon, fold back cleanly to unread (matching phone toggle)
-    if (window.gf && gf.isOpen) {
-      if (gf.mode === 'text' && gf.current) {
-        gf.mode = 'unread';
-        gf.timer = Math.max(4, gf.timer || 15);
-        gf.closeThread();
-      } else if (gf.mode === 'waiting' || gf.mode === 'note') {
-        gf.endThread();
+    // If player had GF text open inside Pigeon, fold back cleanly to unread (never block closing)
+    try {
+      if (window.gf && gf.isOpen) {
+        if (gf.mode === 'text' && gf.current) {
+          gf.mode = 'unread';
+          gf.timer = Math.max(4, gf.timer || 15);
+          gf.closeThread();
+        } else if (gf.mode === 'waiting' || gf.mode === 'note') {
+          gf.endThread();
+        }
       }
-    }
+    } catch (_) {}
     state.isOpen = false;
     state.unlocked = false;
     state.activeApp = null;
+    if (typeof isPhoneRmbLooking !== 'undefined') isPhoneRmbLooking = false;
+    if (document.activeElement && shell && shell.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (_) {}
+    }
     if (overlay) {
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
     }
     if (appView) appView.classList.remove('active');
-    if (homeEl) homeEl.classList.remove('app-behind');
+    if (homeEl) { homeEl.classList.remove('app-behind'); homeEl.style.visibility = 'hidden'; }
     syncPigeonBodyClass();
-    if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(420, 'sine', 0.04, 0.09);
+    try { if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(420, 'sine', 0.04, 0.09); } catch (_) {}
     if (typeof syncRightDockUI === 'function') syncRightDockUI();
   }
 
   function unlockToHome() {
     if (!state.isOpen) return;
     state.unlocked = true;
+    if (homeEl) homeEl.style.visibility = 'visible';
     if (lockEl) {
       lockEl.style.transform = '';
       lockEl.style.opacity = '';
@@ -32151,7 +32257,7 @@ window.mobilePhoneUI = (() => {
     state.unlocked = false;
     state.activeApp = null;
     if (appView) appView.classList.remove('active');
-    if (homeEl) homeEl.classList.remove('app-behind');
+    if (homeEl) { homeEl.classList.remove('app-behind'); homeEl.style.visibility = 'hidden'; }
     if (lockEl) {
       lockEl.style.transform = '';
       lockEl.style.opacity = '';
@@ -32682,8 +32788,11 @@ window.mobilePhoneUI = (() => {
     });
     lockEl.addEventListener('pointermove', (e) => {
       if (dragStartY === null) return;
-      dragDeltaY = Math.min(0, e.clientY - dragStartY);
-      if (Math.abs(dragDeltaY) > 6) moved = true;
+      dragDeltaY = Math.min(0, (e.clientY - dragStartY) / Math.max(0.35, _curScale));
+      if (Math.abs(dragDeltaY) > 6) {
+        moved = true;
+        if (homeEl) homeEl.style.visibility = 'visible';
+      }
       lockEl.style.transform = `translateY(${dragDeltaY}px)`;
       lockEl.style.opacity = String(Math.max(0.15, 1 + dragDeltaY / 280));
     });
@@ -32697,6 +32806,7 @@ window.mobilePhoneUI = (() => {
       } else {
         lockEl.style.transform = '';
         lockEl.style.opacity = '';
+        if (homeEl && !state.unlocked) homeEl.style.visibility = 'hidden';
       }
     };
     lockEl.addEventListener('pointerup', finishSwipe);
@@ -43925,21 +44035,29 @@ phoneStandG.rotation.y = PHONE_STAND_YAW;
     cradleG.add(hPad);
   });
 }
+const phoneStandHitMat = new THREE.MeshBasicMaterial({ visible: false });
+const phoneStandHitBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.36, 0.24), phoneStandHitMat);
+phoneStandHitBox.position.set(0, 0.16, 0.02);
+phoneStandG.add(phoneStandHitBox);
 scene.add(phoneStandG);
+tagObj(phoneStandG, 'phoneStand', () => {
+  if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) return 'E / Click / H: Place phone back on holder';
+  return '';
+});
 
 const phoneG = new THREE.Group();
 phoneG.position.set(PHONE_REST_X, PHONE_REST_Y, PHONE_REST_Z);
 phoneG.rotation.set(PHONE_TILT_X, PHONE_STAND_YAW, 0, 'YXZ');
-addBox(0.17,0.024,0.34,new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.35, metalness:0.45 }),0,0,0,phoneG);
+addBox(0.175,0.024,0.340,new THREE.MeshStandardMaterial({ color:'#0f172a', roughness:0.35, metalness:0.45 }),0,0,0,phoneG);
 // Subtle rear camera bump (visible when held to ear on call)
 addBox(0.048,0.005,0.064,new THREE.MeshStandardMaterial({ color:'#020617', roughness:0.3, metalness:0.6 }),-0.042,-0.0135,-0.115,phoneG,false,false);
-const PHONE_SCR_W = 256, PHONE_SCR_H = 524;
+const PHONE_SCR_W = 270, PHONE_SCR_H = 524;
 const phoneScrC = document.createElement('canvas'); phoneScrC.width = PHONE_SCR_W; phoneScrC.height = PHONE_SCR_H;
 const phoneScrCtx = phoneScrC.getContext('2d');
 const phoneScrTex = new THREE.CanvasTexture(phoneScrC); phoneScrTex.colorSpace = THREE.SRGBColorSpace;
 phoneScrTex.generateMipmaps = false; phoneScrTex.minFilter = THREE.LinearFilter; phoneScrTex.magFilter = THREE.LinearFilter; phoneScrTex.anisotropy = 1;
 const phoneScrMat = new THREE.MeshBasicMaterial({ map: phoneScrTex });
-const phoneScrMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.162, 0.332), phoneScrMat);
+const phoneScrMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.168, 0.326), phoneScrMat);
 phoneScrMesh.rotation.x = -Math.PI / 2;
 phoneScrMesh.position.set(0, 0.0126, 0);
 phoneG.add(phoneScrMesh);
@@ -44671,7 +44789,7 @@ const CHAIR_POS = { x: 1.48, z: -1.22 };
 const CHAIR_RADII = { r1: 0.44, r2: 0.68, r3: 0.92, r4: 1.15 };
 let chairAutoSitArmed = false;
 let chairOpacity = 0.0;
-const chair = new THREE.Group(); chair.position.set(CHAIR_POS.x, 0, CHAIR_POS.z);
+const chair = new THREE.Group(); chair.position.set(CHAIR_POS.x, 0, CHAIR_POS.z); chair.scale.setScalar(1.3);
 const chairMat = new THREE.MeshStandardMaterial({ color:'#1a202c', roughness:0.54, metalness:0.06 });
 const chairBolsterMat = new THREE.MeshStandardMaterial({ color:'#0f141e', roughness:0.62, metalness:0.08 });
 const chairAcc = new THREE.MeshStandardMaterial({ color:'#2d3748', emissive:'#000000', emissiveIntensity:0.0, roughness:0.52, metalness:0.14 });
@@ -46070,6 +46188,10 @@ tagObj(catG, 'cat', () => {
       ? `🥺 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s)! Grab from Left Desk Drawer`
       : `😿 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s) — No treats left!`;
   }
+  if (window.cat && cat.state === 'ON_CHAIR') {
+    if (catCareState.heldTreatIdx >= 0) return 'E / Click: Give Cat Treat to reclaim your chair! 😻';
+    return `E / Click: Boop Mochi off your chair (${cat.chairBoops || 0}/${cat.chairBoopsRequired || 5})! 🪑`;
+  }
   if (window.cat && cat.state === 'ON_CASING') return `E / Click: Boop Cat off PC (${game.cat.boops}/${cat.casingBoopsRequired || 5})!`;
   if (window.cat && cat.state === 'ON_KEYBOARD') return 'E / Click: Shoo Cat • Drag Swipe / P: Pet';
   if (window.cat && cat.isShooable()) return 'E / Click: Shoo Mochi!';
@@ -46358,6 +46480,11 @@ function triggerCat(kind) {
   else if (kind === 'PLAYING_MULTIPLUG') cat.goToMultiplug();
   else if (kind === 'MONITOR_ATTACK') cat.goMonitorAttack();
   else if (kind === 'BEGGING_TREAT') cat.goToBegTreat();
+  else if (kind === 'ON_CHAIR') {
+    if (game.seated) setSeated(false, false);
+    cat.chairStealCooldown = 0;
+    cat.goToChair();
+  }
   else cat.returnToSleep();
   bridge3d.syncSourceTo3d();
 }
@@ -47454,6 +47581,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'catTreatPack') return typeof ref === 'number' && catCareState.treatPacks[ref] === 'DRAWER' && deskLeftDrawer.prog > 0.25 && (game.seated || isNearRoomPoint(0.19, -2.05, 2.6));
   if (kind === 'catFoodBowl' || kind === 'catWaterBowl' || kind === 'catWaterSlot') return !game.seated && isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45);
   if (kind === 'bathFaucet') return !game.seated && window._bathFaucetPos && isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35);
+  if (kind === 'phoneStand') return !!(window.mobilePhoneUI && window.mobilePhoneUI.isOpen);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
     return game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.6);
   }
@@ -47889,6 +48017,15 @@ function triggerInteract(kind, ref) {
       toast('Walk closer to reach Mochi!', 'warn');
       return;
     }
+    if (cat.state === 'ON_CHAIR' && catCareState.heldTreatIdx >= 0 && catCareState.treatPacks[catCareState.heldTreatIdx] === 'HELD') {
+      const tIdx = catCareState.heldTreatIdx;
+      catCareState.treatPacks[tIdx] = 'USED';
+      catCareState.heldTreatIdx = -1;
+      if (catTreatPackMeshes[tIdx]) catTreatPackMeshes[tIdx].visible = false;
+      cat.giveTreat();
+      bridge3d.syncSourceTo3d();
+      return;
+    }
     if (cat.state === 'BEGGING_TREAT') {
       const tIdx = catCareState.heldTreatIdx;
       if (tIdx >= 0 && catCareState.treatPacks[tIdx] === 'HELD') {
@@ -47913,6 +48050,8 @@ function triggerInteract(kind, ref) {
   } else if (kind === 'phone') {
     if (window.mobilePhoneUI) window.mobilePhoneUI.open();
     else if (window.gf) gf.openPhone();
+  } else if (kind === 'phoneStand') {
+    if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) window.mobilePhoneUI.close();
   } else if (kind === 'store') {
     openModal('store');
   } else if (kind === 'inventory') {
@@ -48177,6 +48316,10 @@ function closeModals() {
 }
 
 function setSeated(sit, keepPos = false) {
+  if (sit && window.cat && cat.state === 'ON_CHAIR') {
+    toast('🪑😼 Mochi stole your chair! Boop her 5× or give her a Cat Treat!', 'warn');
+    return;
+  }
   game.seated = sit;
   if (sit) {
     chairAutoSitArmed = false;
@@ -48593,6 +48736,20 @@ function resolveCol() {
       else { player.z = b.maxZ + r; }
     }
   }
+  if (window.cat && cat.state === 'ON_CHAIR' && typeof CHAIR_POS !== 'undefined') {
+    const cr = 0.50 + r;
+    const cdx = player.x - CHAIR_POS.x, cdz = player.z - CHAIR_POS.z;
+    const cd2 = cdx * cdx + cdz * cdz;
+    if (cd2 < cr * cr) {
+      if (cd2 > 1e-6) {
+        const cd = Math.sqrt(cd2);
+        player.x = CHAIR_POS.x + (cdx / cd) * cr;
+        player.z = CHAIR_POS.z + (cdz / cd) * cr;
+      } else {
+        player.z = CHAIR_POS.z + cr;
+      }
+    }
+  }
 }
 
 // Input listeners
@@ -48781,7 +48938,7 @@ function tryStartSwitchPress(source, clientX, clientY) {
     isLightTarget = (lookKind === 'light');
   } else {
     raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => (h.distance <= (window.mobilePhoneUI && window.mobilePhoneUI.isOpen && h.object.userData.iKind === 'phoneStand' ? 5.5 : 3.2)) && isHitInInteractRange(h));
     isLightTarget = !!(hits.length && hits[0].object.userData.iKind === 'light');
   }
   if (!isLightTarget) return false;
@@ -49024,7 +49181,7 @@ window.addEventListener('pointerup', e => {
       return;
     }
     raycaster.setFromCamera(isLocked ? centerVec : cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => (h.distance <= (window.mobilePhoneUI && window.mobilePhoneUI.isOpen && h.object.userData.iKind === 'phoneStand' ? 5.5 : 3.2)) && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
     } else if (heldTennisBalls.length > 0 && !juggleState.active) {
@@ -49158,7 +49315,7 @@ function endLookTouch(e) {
   if (!game.paused && !game.over && dist <= 14 && elapsed <= 320) {
     updateTouchCursorNdc(touch);
     raycaster.setFromCamera(cursorNdc, camera);
-    const hits = raycaster.intersectObjects(interactables, false).filter(h => h.distance <= 3.2 && isHitInInteractRange(h));
+    const hits = raycaster.intersectObjects(interactables, false).filter(h => (h.distance <= (window.mobilePhoneUI && window.mobilePhoneUI.isOpen && h.object.userData.iKind === 'phoneStand' ? 5.5 : 3.2)) && isHitInInteractRange(h));
     if (hits.length) {
       triggerInteract(hits[0].object.userData.iKind, hits[0].object.userData.iRef);
     }
@@ -49427,6 +49584,12 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
+  if (e.code === 'KeyH' && !e.repeat && window.mobilePhoneUI && window.mobilePhoneUI.isOpen &&
+      !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) {
+    e.preventDefault();
+    window.mobilePhoneUI.close();
+    return;
+  }
   if (e.code === 'KeyF' && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) {
     toggleFullScreen();
     return;
@@ -49442,7 +49605,6 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (game.paused || game.over || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
-  if (e.code==='KeyB' && game.started && !game.over && !e.repeat && !swBal.balancing) { storeManager.toggle(); return; }
   if (e.code==='KeyI' && game.started && !game.over && !e.repeat && !swBal.balancing) { storeManager.toggleInventory(); return; }
   if (donationManager.active && /^Digit[123]$/.test(e.code)) {
     donationManager.answer(Number(e.code.slice(-1)) - 1);
@@ -49467,6 +49629,10 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyH' && game.started && !game.paused && !e.repeat) {
+    if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) {
+      window.mobilePhoneUI.close();
+      return;
+    }
     toggleControllerPlacement();
     return;
   }
@@ -49588,9 +49754,6 @@ startMenu.addEventListener('cancel', event => {
   if (!tutorialView.hidden) showStartMenu();
   else if (game.started && !game.over) resumeRun();
 });
-document.getElementById('storeToggleBtn').onclick = () => {
-  if (game.started && !game.over && !game.paused) storeManager.toggle();
-};
 document.getElementById('invToggleBtn').onclick = () => {
   if (game.started && !game.over && !game.paused) storeManager.toggleInventory();
 };
@@ -49746,6 +49909,7 @@ if (DEV_MODE) {
   document.getElementById('devCatPlug').onclick = () => triggerCat('PLAYING_MULTIPLUG');
   document.getElementById('devCatMon').onclick = () => triggerCat('MONITOR_ATTACK');
   document.getElementById('devCatBegTreat').onclick = () => { triggerCat('BEGGING_TREAT'); toast('[DEV] Ginger is begging for a treat with sparkling eyes (10s)! Grab a Cat Treat from the left desk drawer.', 'warn'); };
+  document.getElementById('devCatChair').onclick = () => { triggerCat('ON_CHAIR'); toast('[DEV] Mochi is stealing your chair! Boop her 5× or give a Cat Treat.', 'warn'); };
   document.getElementById('devFishSplashCat').onclick = () => {
     if (!window.cat || typeof miniAquariumState === 'undefined') return;
     if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
@@ -50357,7 +50521,7 @@ function animate() {
     let firstHit = null;
     for (let i = 0; i < _rayHits.length; i++) {
       const h = _rayHits[i];
-      if (h.distance > 3.2) break;
+      if (h.distance > (window.mobilePhoneUI && window.mobilePhoneUI.isOpen && h.object.userData.iKind === 'phoneStand' ? 5.5 : 3.2)) continue;
       if (isHitInInteractRange(h)) { firstHit = h; break; }
     }
     let nextPromptText = '';
@@ -50602,10 +50766,14 @@ function animate() {
 
   // ---- VISUAL UPDATES ----
   const distChairVis = Math.hypot(player.x - CHAIR_POS.x, player.z - CHAIR_POS.z);
-  const targetChairAlpha = (game.seated || distChairVis <= 0.85)
-    ? 0.0
-    : (distChairVis >= 1.75 ? 1.0 : (distChairVis - 0.85) / 0.90);
-  chairOpacity += (targetChairAlpha - chairOpacity) * Math.min(1, dt * 10);
+  const catOccupyingChair = !!(window.cat && cat.state === 'ON_CHAIR');
+  const targetChairAlpha = catOccupyingChair
+    ? 1.0
+    : ((game.seated || distChairVis <= 0.85)
+        ? 0.0
+        : (distChairVis >= 1.75 ? 1.0 : (distChairVis - 0.85) / 0.90));
+  if (catOccupyingChair) chairOpacity = 1.0;
+  else chairOpacity += (targetChairAlpha - chairOpacity) * Math.min(1, dt * 10);
   const isChairHidden = chairOpacity <= 0.015;
   const isChairFaded = chairOpacity < 0.99;
   chair.visible = !isChairHidden;
@@ -52753,6 +52921,7 @@ const actorAnimState = {
 
 function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_CASING') return DESK_Y + (PC_H + 0.04) * PC_SCALE;
+  if (state === 'ON_CHAIR') return 0.702;
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'OIIA_DANCE') return DESK_Y + 0.025;
   if (state === 'STARING' || state === 'SHAKING' || state === 'BEGGING_TREAT') return DESK_Y + 0.015;
@@ -52958,6 +53127,10 @@ function updateActorVisuals3d(t, dt) {
       wantYaw = Math.atan2(-0.88 - game.cat.x, -3.28 - game.cat.z);
     } else if (cat.state === 'STARING') {
       wantYaw = Math.PI; // Facing monitors
+    } else if (cat.state === 'ON_CHAIR') {
+      catRenderX = CHAIR_POS.x;
+      catRenderZ = CHAIR_POS.z;
+      wantYaw = -Math.PI / 2;
     } else if (cat.state === 'ON_CASING') {
       // Face the angled PC casing front panel direction (+X local), no player billboard tracking
       wantYaw = pcGroup.rotation.y + Math.PI / 2;
@@ -53014,14 +53187,14 @@ function updateActorVisuals3d(t, dt) {
       catG.scale.set(oiiaScale, oiiaScale, oiiaScale);
     } else if (cat.isJumping) {
       catG.scale.set(0.92, 1.08, 1.12);
-    } else if (cat.state === 'SLEEPING' || (cat.state === 'ON_CASING' && window.pcHeatState && pcHeatState.catSleepingHot)) {
+    } else if (cat.state === 'SLEEPING' || cat.state === 'ON_CHAIR' || (cat.state === 'ON_CASING' && window.pcHeatState && pcHeatState.catSleepingHot)) {
       const breath = 1 + Math.sin(t * 2.2) * 0.03;
       catG.scale.set(1.03, breath, 0.98);
     } else {
       catG.scale.set(1, 1, 1);
     }
 
-    const catAsleep = cat.state === 'SLEEPING' || (cat.state === 'ON_CASING' && !!(window.pcHeatState && pcHeatState.catSleepingHot));
+    const catAsleep = cat.state === 'SLEEPING' || cat.state === 'ON_CHAIR' || (cat.state === 'ON_CASING' && !!(window.pcHeatState && pcHeatState.catSleepingHot));
     const tailRate = catAsleep ? 1.8 : (cat.isPanic ? 15 : 5.2);
     catTail.rotation.y = Math.sin(t * tailRate) * (cat.isPanic ? 0.65 : 0.38);
     catTail.rotation.x = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
