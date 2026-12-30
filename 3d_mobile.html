@@ -152,21 +152,75 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
-- Edited By: Antigravity (auditing uploaded zip)
-- Previous Edit Time: 2026-12-29 10:15 UTC
-- Edit Time: 2026-12-29 13:14 UTC
+- Edited By: Antigravity (auditing Gemini zip upload)
+- Previous Edit Time: 2026-12-30 03:52 UTC
+- Edit Time: 2026-12-30 04:33 UTC
 - User Request: Extract and apply automatic handoff workflow on uploaded zip
-  3d_mobile_(2)-y3fegd.zip.
-- What Changed: Applied verified bugfixes vs 564f086: (1) pc_model_3d.js
-  (Script #18): fixed discoPcMult check (mode -> rgbMode) and toggled
-  bloomSp.sChamber/sUnder visibility with RGB state; (2) Main 3D (Script #19):
-  exposed window.makeRgbBloomTex, fixed devStopSister -> devOptStopSister DOM
-  ID, added Number.isFinite(dYaw) guards in all 5 aquarium fish yaw-wrap loops,
-  cleared idle stressHeat fallback (game.pcHeat -> 0), and toggled
-  heatGlowMat.visible when opacity > 0.001. Verified all 19 scripts, parity,
-  and perf rules; regenerated 3d_standalone.html.
+  3d_mobile_(16)-s4bob3.zip.
+- What Changed: Verified all 19 scripts, invariants, startRun() resets, and
+  perf rules for Gemini EDIT 1-3 (Pet Store tab + 4-refill cat/fish food,
+  Puss-in-Boots cat treat begging hurdle + 2 treat packs + #devCatBegTreat,
+  connected cursive neon rope sign "Spare Time Foundry", and the rebuilt 2-row
+  L-shaped corner floating display shelves with original collectibles and
+  RGB-synced under-LED accent). Confirmed all 0304992 bugfixes remain intact
+  despite EDIT 3 citing 10:15 UTC as Previous Edit Time. Regenerated
+  3d_standalone.html with exact code parity.
 
 [EDIT 2]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-30 03:48 UTC
+- Edit Time: 2026-12-30 03:52 UTC
+- User Request: Add a Pet Store tab (toggled via the same store switcher) with
+  Cat Food ($4), Cat Treat ($2), and Fish Food ($5); give Cat Food 4 refills
+  and Fish Food 4 refills before needing to reorder from the Pet Store; also
+  add the Puss-in-Boots treat-begging hurdle to the Dev Kit for testing.
+- What Changed: (1) store.js: added PET_STORE_ITEMS (pet_cat_food $4,
+  pet_cat_treat $2, pet_fish_food $5) with SVG icons, updated switchStore() to
+  cycle food -> gamers -> pet, updated renderStoreItems()/updateStoreUI() for
+  "🐾 PET STORE", added _applyPetStoreItem(), and wired pet items into
+  deliverItemsToPlayer() & instantEquipFromStore(). (2) Main 3D scene: updated
+  catCareState.foodPackUses to 4 (removed drawer auto-refill, updated labels &
+  empty-pack checks), exposed window.miniAquariumState and added feedUses = 4
+  with depletion, empty-canister checks, and startRun/restartRun resets.
+  (3) Dev Kit: added devCatBegTreat ("Cat -> Beg Treat") button in Orange Cat
+  section, wired BEGGING_TREAT in triggerCat() and onclick handler.
+
+[EDIT 3]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-29 14:42 UTC
+- Edit Time: 2026-12-30 03:48 UTC
+- User Request: Add a 10% chance when the cat jumps on the desk to stare (only
+  while the player is active at the desk) for it to come in front of the main
+  monitor and beg for a treat for 10s with Puss-in-Boots sparkling eyes; add 2
+  single-use treat packs in the left desk drawer (2 uses total); giving a treat
+  purrs, grants +8 Sanity, and sends it back to sleep; ignoring it causes it to
+  flip the monitor or sit on the PC casing requiring 15 boops.
+- What Changed: (1) OrangeCat (cat.js): added BEGGING_TREAT state, goToBegTreat(),
+  giveTreat(), 10% seated check in goToDesk(), 10s countdown -> 50% monitor flip
+  or 50% goToCasing(15), and dynamic casingBoopsRequired in goToCasing() & shoo().
+  (2) Main 3D scene: added 2 single-use catTreatPackMeshes in deskLeftDrawerG +
+  treatPacks/heldTreatIdx in catCareState, grab/return/give-treat interactions
+  (with desktop Q/RMB and mobile Drop parity), reset in startRun/restartRun,
+  'puss' dilated sparkling eye mode in updateCatEyes3d(), scaled eyes, and
+  twinkling catSparkleG star sprites during BEGGING_TREAT.
+
+[EDIT 4]
+- Edited By: Gemini
+- Previous Edit Time: 2026-12-29 10:15 UTC
+- Edit Time: 2026-12-29 14:42 UTC
+- User Request: Remove the old Spare Time Foundry neon sign and replace it with a
+  beautiful, fully connected cursive Spare Time Foundry sign using thin, high-poly
+  3D neon rope tubes.
+- What Changed: Replaced the neonSignG block inside pcShelfG (STF_ROPE_DATA and
+  TubeGeometry builder): removed the old 84-fragment Italian Chancery skeleton and
+  built 5 continuous, fully connected calligraphic cursive neon ropes ("Spare",
+  "Time", i-dot, "Foundry", and collision-free underline flourish) with subtle 3D
+  Z-layering at crossings, thin high-poly tubes (ROPE_R=0.0037, 16 radial segs,
+  centripetal Catmull-Rom curves, rounded endcaps), dual additive halo + outer
+  bloom layers (stfNeonHaloMat + stfNeonBloomMat), and an inline _mergeNeonGeos
+  merger reducing the entire sign from ~336 draw calls to 3 static draw calls.
+
+[EDIT 5]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-29 09:35 UTC
 - Edit Time: 2026-12-29 10:15 UTC
@@ -184,7 +238,7 @@ Rules for ALL agents when editing this file:
   and Ball Climb ball. Verified all 19 scripts, invariants, and perf rules;
   regenerated 3d_standalone.html.
 
-[EDIT 3]
+[EDIT 6]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-29 05:41 UTC
 - Edit Time: 2026-12-29 09:35 UTC
@@ -203,7 +257,7 @@ Rules for ALL agents when editing this file:
   DROPPING splash animation into tank. Verified all 19 scripts, invariants,
   startRun() resets, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 4]
+[EDIT 7]
 - Edited By: Antigravity (auditing Gemini zip upload)
 - Previous Edit Time: 2026-12-28 15:23 UTC
 - Edit Time: 2026-12-29 05:41 UTC
@@ -222,7 +276,7 @@ Rules for ALL agents when editing this file:
   socket with 3-pin plug & draped power cable. Verified all 19 scripts,
   invariants, startRun() resets, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 5]
+[EDIT 8]
 - Edited By: Antigravity (auditing Gemini upload)
 - Previous Edit Time: 2026-12-28 12:51 UTC
 - Edit Time: 2026-12-28 15:23 UTC
@@ -242,7 +296,7 @@ Rules for ALL agents when editing this file:
   19 scripts, invariants, startRun() resets, and perf rules; regenerated
   3d_standalone.html.
 
-[EDIT 6]
+[EDIT 9]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:38 UTC
 - Edit Time: 2026-12-28 12:51 UTC
@@ -253,7 +307,7 @@ Rules for ALL agents when editing this file:
   curved end-caps inside chestLidPivot in miniAquariumG so the open chest lid is
   solid from all angles.
 
-[EDIT 7]
+[EDIT 10]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:30 UTC
 - Edit Time: 2026-12-28 12:38 UTC
@@ -270,7 +324,7 @@ Rules for ALL agents when editing this file:
   chestBubbles, and chestLidPivot when shattered; assigned distinct sand-bed
   resting positions for Marlin, Dory, and Nemo when shattered.
 
-[EDIT 8]
+[EDIT 11]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:12 UTC
 - Edit Time: 2026-12-28 12:30 UTC
@@ -289,7 +343,7 @@ Rules for ALL agents when editing this file:
   the staged bayPuddle/baySpillDrops/floor puddle rig over 7.0s into multiplug
   short-circuit Game Over; added #devFishBreakTank ("💥 Fish Break Tank") button.
 
-[EDIT 9]
+[EDIT 12]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 12:05 UTC
 - Edit Time: 2026-12-28 12:12 UTC
@@ -307,7 +361,7 @@ Rules for ALL agents when editing this file:
   animation + 12 pooled falling pourKibbles for catFoodPackG; disabled
   auto-return so both items stay held until returned to the left desk drawer.
 
-[EDIT 10]
+[EDIT 13]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:49 UTC
 - Edit Time: 2026-12-28 12:05 UTC
@@ -324,7 +378,7 @@ Rules for ALL agents when editing this file:
   cel-shaded water splash canvas #fishSplashOverlay + renderFishSplashOverlay();
   added #devFishSplashPlayer ("💦 Fish Jet-Wash Me") Dev Menu test button.
 
-[EDIT 11]
+[EDIT 14]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:23 UTC
 - Edit Time: 2026-12-28 11:49 UTC
@@ -344,7 +398,7 @@ Rules for ALL agents when editing this file:
   desk shake-off routine; added the #devFishSplashCat ("🐠 Fish Splash Cat")
   button in #dev-card under Orange Cat.
 
-[EDIT 12]
+[EDIT 15]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:12 UTC
 - Edit Time: 2026-12-28 11:23 UTC
@@ -359,7 +413,7 @@ Rules for ALL agents when editing this file:
   exponential horizontal drag so they never clip the lid; tuned fish baseSpd,
   steerLerp, sway, pauseTimer, and wagPhase for calmer, more natural roaming.
 
-[EDIT 13]
+[EDIT 16]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 11:01 UTC
 - Edit Time: 2026-12-28 11:12 UTC
@@ -373,7 +427,7 @@ Rules for ALL agents when editing this file:
   chest lid to an animated hinged chestLidPivot on a 1.0s open/close cycle, and
   added a 6-sprite chestBubbles pool releasing 1 plump cartoony bubble per second.
 
-[EDIT 14]
+[EDIT 17]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:08 UTC
 - Edit Time: 2026-12-28 11:01 UTC
@@ -387,7 +441,7 @@ Rules for ALL agents when editing this file:
   animated roaming fish with wagging tails, and 16 rising cel-shaded cartoon
   watery bubble sprites (makeCartoonBubbleTex) animated in animate().
 
-[EDIT 15]
+[EDIT 18]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:02 UTC
 - Edit Time: 2026-12-28 10:08 UTC
@@ -398,7 +452,7 @@ Rules for ALL agents when editing this file:
   CAT_WATER_BOWL_HOME, returnCatWaterBowlToMat(), resetGame(), and Ginger's
   eating spot (-4.82, -0.68) in Cat.goToEatBowls() / syncSourceActorsTo3d().
 
-[EDIT 16]
+[EDIT 19]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 10:00 UTC
 - Edit Time: 2026-12-28 10:02 UTC
@@ -407,7 +461,7 @@ Rules for ALL agents when editing this file:
 - What Changed: Moved const faucetStreamMesh declaration outside the bathG IIFE
   so animate() no longer throws a ReferenceError before renderer.render().
 
-[EDIT 17]
+[EDIT 20]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:50 UTC
 - Edit Time: 2026-12-28 10:00 UTC
@@ -427,7 +481,7 @@ Rules for ALL agents when editing this file:
   faucetStreamMesh and wired all interactions, viewmodels, Q/RMB drops, and
   resetGame().
 
-[EDIT 18]
+[EDIT 21]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:40 UTC
 - Edit Time: 2026-12-28 09:50 UTC
@@ -440,7 +494,7 @@ Rules for ALL agents when editing this file:
   makeBowlCartoonWaterTex() MeshBasicMaterial matching the rain puddle palette
   (#0c4a6e, #0284c7, #38bdf8, #7dd3fc, glossy white highlight arcs/bubbles).
 
-[EDIT 19]
+[EDIT 22]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:20 UTC
 - Edit Time: 2026-12-28 09:40 UTC
@@ -455,7 +509,7 @@ Rules for ALL agents when editing this file:
   (-2.58, -1.10) and sleeping spot 1 centers on the widened bed pillow
   (-4.41, -3.46).
 
-[EDIT 20]
+[EDIT 23]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:10 UTC
 - Edit Time: 2026-12-28 09:20 UTC
@@ -469,7 +523,7 @@ Rules for ALL agents when editing this file:
   face, red neck ribbon with bow tails, and pleated cloth skirt in the
   upper-left bay window at (-2.26, BAY_Y1, -4.64), gently swaying in animate().
 
-[EDIT 21]
+[EDIT 24]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 09:00 UTC
 - Edit Time: 2026-12-28 09:10 UTC
@@ -487,7 +541,7 @@ Rules for ALL agents when editing this file:
   electric guitar; resized and relocated the smart thermostat (thScr) to
   (-3.30, 1.88, -3.97) with zero overlap.
 
-[EDIT 22]
+[EDIT 25]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:32 UTC
 - Edit Time: 2026-12-28 09:00 UTC
@@ -497,7 +551,7 @@ Rules for ALL agents when editing this file:
   starry sky band above the skyline, and increased moon/halo sprite scales for
   clear visibility through the bay window.
 
-[EDIT 23]
+[EDIT 26]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:21 UTC
 - Edit Time: 2026-12-28 08:32 UTC
@@ -516,7 +570,7 @@ Rules for ALL agents when editing this file:
   saucers/pebbles, tiered succulent rosettes, trailing pothos vines, and
   multi-tuft feathery pampas plumes.
 
-[EDIT 24]
+[EDIT 27]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 08:10 UTC
 - Edit Time: 2026-12-28 08:21 UTC
@@ -533,7 +587,7 @@ Rules for ALL agents when editing this file:
   rotation.y = -1.02 and updated its PC uplink cable; wired deskDrawer into
   isHitInInteractRange(), triggerInteract(), startRun(), and animate().
 
-[EDIT 25]
+[EDIT 28]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:58 UTC
 - Edit Time: 2026-12-28 08:10 UTC
@@ -546,7 +600,7 @@ Rules for ALL agents when editing this file:
   (2.34, ..., -2.62) and spareControllerG to (2.26, DESK_Y + 0.075, -2.20) so
   the docked controllers no longer overlap.
 
-[EDIT 26]
+[EDIT 29]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 07:45 UTC
 - Edit Time: 2026-12-28 07:58 UTC
@@ -562,7 +616,7 @@ Rules for ALL agents when editing this file:
   updated phoneG initial placement, startRun() reset, freezeStatic list, and
   animate() resting/ring-vibration/on-ear orientation logic.
 
-[EDIT 27]
+[EDIT 30]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:45 UTC
@@ -572,7 +626,7 @@ Rules for ALL agents when editing this file:
   10-entry log seeded with the last 10 verified edits; updated AGENTS.md.
   No game code modified beyond the audited upload below.
 
-[EDIT 28]
+[EDIT 31]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:48 UTC
 - Edit Time: 2026-12-28 07:40 UTC (timestamp inferred; entry replaced old log)
@@ -587,7 +641,7 @@ Rules for ALL agents when editing this file:
   (bathLight, castShadow=false); updated resolveCol(), isHitInInteractRange(),
   triggerInteract(), startRun(), freezeStatic, and animate().
 
-[EDIT 29]
+[EDIT 32]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 06:38 UTC
 - Edit Time: 2026-12-28 06:48 UTC
@@ -599,7 +653,7 @@ Rules for ALL agents when editing this file:
   on vase mini tree, books/game cases/console/clock, headset/trophy/cans,
   bottle/hoodie, hamper handles, leaning mirror, and corduroy beanbag.
 
-[EDIT 30]
+[EDIT 33]
 - Edited By: Gemini
 - Previous Edit Time: 2026-12-28 05:53 UTC
 - Edit Time: 2026-12-28 06:02 UTC
@@ -608,21 +662,21 @@ Rules for ALL agents when editing this file:
 - What Changed: Replaced populateClosetBottomDrawer() to remove t-shirts and
   build sculpted ExtrudeGeometry underwear and socks with shared geometries.
 
-[EDIT 31]
+[EDIT 34]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:53 UTC
 - Edit Time: 2026-12-28 04:57 UTC
 - User Request: Add PART 3 handoff log to 3d_mobile.html header comment.
 - What Changed: Top HTML comment block in 3d_mobile.html only.
 
-[EDIT 32]
+[EDIT 35]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-28 04:40 UTC
 - Edit Time: 2026-12-28 04:53 UTC
 - User Request: Embed AGENTS.md rules & repo-only workflow in 3d_mobile.html.
 - What Changed: Added PART 1 & PART 2 top HTML comment in 3d_mobile.html.
 
-[EDIT 33]
+[EDIT 36]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 14:26 UTC
 - Edit Time: 2026-12-28 04:40 UTC
@@ -632,7 +686,7 @@ Rules for ALL agents when editing this file:
   fallback; syncStoreObjectsTo3d bayKey; anisotropy=1 on live CanvasTextures;
   _mergeStaticMeshesByMaterial hidden-node & matKey guards; Neon v1+v2 opts.
 
-[EDIT 34]
+[EDIT 37]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:44 UTC
 - Edit Time: 2026-12-27 14:26 UTC
@@ -641,7 +695,7 @@ Rules for ALL agents when editing this file:
 - What Changed: animateCurtain sweep/billow, curtainState left/right toggles,
   triggerWeather windowState.isRightHalfOpen fix, outsideLightPass dimming.
 
-[EDIT 35]
+[EDIT 38]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 13:16 UTC
 - Edit Time: 2026-12-27 13:44 UTC
@@ -649,7 +703,7 @@ Rules for ALL agents when editing this file:
   vaporizing splash.
 - What Changed: getWetFromRain resets, catWaterG sprites, drawMonitorCartoonDroplets.
 
-[EDIT 36]
+[EDIT 39]
 - Edited By: Antigravity
 - Previous Edit Time: 2026-12-27 12:49 UTC
 - Edit Time: 2026-12-27 13:16 UTC
@@ -3409,6 +3463,7 @@ Rules for ALL agents when editing this file:
         <button class="devb" id="devCatPcBurn">Cat PC → 100° Burn</button>
         <button class="devb" id="devCatPlug">Cat → Multiplug</button>
         <button class="devb" id="devCatMon">Cat → Monitor</button>
+        <button class="devb" id="devCatBegTreat">🥺 Cat → Beg Treat</button>
         <button class="devb" id="devFishSplashCat">🐠 Fish Splash Cat</button>
         <button class="devb" id="devFishSplashPlayer">💦 Fish Jet-Wash Me</button>
         <button class="devb" id="devFishBreakTank">💥 Fish Break Tank</button>
@@ -20581,6 +20636,9 @@ class OrangeCat {
     this.tailTimer = 0;
     this.napTimer = 16.0 + Math.random() * 12.0; // 16-28s until next wake up
     this.stareTimer = 0;
+    this.treatBegTimer = 0;
+    this.treatBegMeowTimer = 0;
+    this.casingBoopsRequired = 5;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -20645,6 +20703,9 @@ class OrangeCat {
     this.tailTimer = 0;
     this.napTimer = 16.0 + Math.random() * 12.0;
     this.stareTimer = 0;
+    this.treatBegTimer = 0;
+    this.treatBegMeowTimer = 0;
+    this.casingBoopsRequired = 5;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -20875,6 +20936,11 @@ class OrangeCat {
     this.talkTimer = 1.8;
     this.startPath(waypoints, 'STARING', {
       onComplete: () => {
+        const playerAtDesk = !!(typeof window !== 'undefined' && window.game && window.game.seated);
+        if (playerAtDesk && Math.random() < 0.10) {
+          this.goToBegTreat();
+          return;
+        }
         this.stareTimer = 4.5; // Stares at screen for 4.5 seconds
         this.angle = -Math.PI / 2; // Facing upward towards monitors
         this.talkBubble = '👀 *stares*';
@@ -21242,9 +21308,66 @@ class OrangeCat {
     this.talkTimer = 20.0;
   }
 
+  // Hop right in front of the main monitor and stare at the player with Puss-in-Boots sparkling eyes for a treat (10s)
+  goToBegTreat() {
+    this.routeSpec = { gen: 'goToBegTreat', args: [] };
+    const begSpot = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window.bridge3d && typeof window.bridge3d.worldToRoom === 'function')
+      ? window.bridge3d.worldToRoom(1.52, -2.90)
+      : {
+          x: (typeof POS !== 'undefined' && POS.monitorMain) ? POS.monitorMain.x + POS.monitorMain.w * 0.5 : this.x,
+          y: (typeof POS !== 'undefined' && POS.monitorMain) ? POS.monitorMain.y + POS.monitorMain.h + 18 : this.y
+        };
+    this.startPath([{ x: begSpot.x, y: begSpot.y, isJump: true, speed: 195 }], 'BEGGING_TREAT', {
+      onComplete: () => {
+        this.state = 'BEGGING_TREAT';
+        this.treatBegTimer = 10.0;
+        this.treatBegMeowTimer = 3.2;
+        this.angle = Math.PI / 2;
+        this.talkBubble = '🥺✨ Treat pls?';
+        this.talkTimer = 10.0;
+        if (typeof sfx !== 'undefined') sfx.catMeow();
+        if (typeof donationManager !== 'undefined' && donationManager) {
+          donationManager.showToast('<span style="color:#f472b6;font-weight:bold;">🥺✨ Mochi is hypnotizing you with sparkling eyes for a treat! Grab a treat pack from the left desk drawer (10s)!</span>', 'neutral');
+        }
+        if (typeof chatManager !== 'undefined' && chatManager) {
+          chatManager.messages.push({
+            user: 'Cat',
+            text: '🥺✨ Mochi walked in front of the monitor with Puss-in-Boots eyes! Give a treat from the left drawer within 10s!',
+            color: '#f472b6'
+          });
+        }
+      }
+    });
+  }
+
+  // Called when player hands Mochi a cat treat while begging
+  giveTreat() {
+    if (this.state !== 'BEGGING_TREAT') return false;
+    this.treatBegTimer = 0;
+    this.treatBegMeowTimer = 0;
+    this.wobbleTimer = 0.55;
+    if (typeof sfx !== 'undefined') sfx.catPurr();
+    gameState.sanity = Math.min(100, gameState.sanity + 8);
+    if (typeof window !== 'undefined' && window.game) window.game.sanity = gameState.sanity;
+    this.talkBubble = 'Purrr~ 💖✨';
+    this.talkTimer = 2.6;
+    if (typeof donationManager !== 'undefined' && donationManager) {
+      donationManager.showToast('<span style="color:#34d399;font-weight:bold;">😻✨ Mochi purred happily after the treat! +8 SANITY</span>', 'bonus');
+    }
+    if (typeof chatManager !== 'undefined' && chatManager) {
+      chatManager.messages.push({
+        user: 'Cat',
+        text: '😻 Purrr~ Mochi got a treat (+8 Sanity) and went back to sleep!',
+        color: '#34d399'
+      });
+    }
+    this.returnToSleep(null, 1.0, 22.0);
+    return true;
+  }
+
   // Sit on top of the sideway PC casing, resting squarely over the top exhaust roof
-  goToCasing() {
-    this.routeSpec = { gen: 'goToCasing', args: [] };
+  goToCasing(boopsRequired = 5) {
+    this.routeSpec = { gen: 'goToCasing', args: [boopsRequired] };
     const pcX = POS.pcCase ? POS.pcCase.x + POS.pcCase.w * 0.48 : POS.desk.x + POS.desk.w - 35;
     const pcY = POS.pcCase ? POS.pcCase.y - Math.max(4, Math.round(this.bodyH * 0.72)) : POS.desk.y + 2;
     const wps = [];
@@ -21258,7 +21381,8 @@ class OrangeCat {
     wps.push({ x: pcX, y: pcY, isJump: true, speed: 180 });
     this.startPath(wps, 'ON_CASING', {
       onComplete: () => {
-        this.casingBoops = 0; // Fresh 5 boops required to shoo!
+        this.casingBoops = 0;
+        this.casingBoopsRequired = boopsRequired || 5;
         this.talkBubble = 'Purr... fans warm! 🔥';
         this.talkTimer = 2.5;
         if (typeof chatManager !== 'undefined' && chatManager) {
@@ -21341,7 +21465,7 @@ class OrangeCat {
     let anchor = null;
     if (this.state === 'SLEEPING' || this.state === 'AQ_CURIOUS' || this.state === 'AQ_FISHING' || this.state === 'AQ_HAS_NEMO' || this.state === 'POTTY_MEOW' || this.state === 'POTTY_SCRATCH') {
       anchor = this.getSpotCoords(this.state === 'SLEEPING' ? this.spotIndex : 2);
-    } else if (this.state === 'STARING' || this.state === 'SHAKING') {
+    } else if (this.state === 'STARING' || this.state === 'SHAKING' || this.state === 'BEGGING_TREAT') {
       anchor = POS.catStareDesk;
     } else if (this.state === 'ON_KEYBOARD' && POS.keyboard) {
       anchor = { x: POS.keyboard.x + POS.keyboard.w / 2, y: POS.keyboard.y + POS.keyboard.h / 2 };
@@ -21446,19 +21570,21 @@ class OrangeCat {
       this.wobbleTimer = 0.55; // SQUASH & STRETCH WOBBLE ON EVERY BOOP!
       if (typeof sfx !== 'undefined') sfx.catMeow();
 
-      if (this.casingBoops < 5) {
-        this.talkBubble = `*boop!* (${this.casingBoops}/5)`;
+      const reqBoops = this.casingBoopsRequired || 5;
+      if (this.casingBoops < reqBoops) {
+        this.talkBubble = `*boop!* (${this.casingBoops}/${reqBoops})`;
         this.talkTimer = 1.2;
         if (typeof chatManager !== 'undefined' && chatManager) {
           chatManager.messages.push({
             user: "Cat",
-            text: `Booped cat on casing (${this.casingBoops}/5)! Needs ${5 - this.casingBoops} more boops to leave!`,
+            text: `Booped cat on casing (${this.casingBoops}/${reqBoops})! Needs ${reqBoops - this.casingBoops} more boop${reqBoops - this.casingBoops === 1 ? '' : 's'} to leave!`,
             color: "#f59e0b"
           });
         }
         return true;
       } else {
         this.casingBoops = 0;
+        this.casingBoopsRequired = 5;
         const wasBurned = !!(this.burnStage > 0 || this.bellyBurned || this.burnLevel > 0.05 || (typeof pcHeatState !== 'undefined' && pcHeatState && pcHeatState.catBellyBurned));
         if (typeof pcHeatState !== 'undefined' && pcHeatState) {
           pcHeatState.catOnTop = false;
@@ -22232,6 +22358,43 @@ class OrangeCat {
           this.angle = -Math.PI / 2;
           this.talkBubble = wasSoot ? 'All clean!' : '💧👀 *stares*';
           this.talkTimer = 2.5;
+        }
+        break;
+      }
+
+      case 'BEGGING_TREAT': {
+        this.treatBegTimer = Math.max(0, (this.treatBegTimer || 0) - dt);
+        this.treatBegMeowTimer = (this.treatBegMeowTimer || 0) - dt;
+        if (this.treatBegMeowTimer <= 0 && this.treatBegTimer > 0.5) {
+          this.treatBegMeowTimer = 3.2;
+          if (typeof sfx !== 'undefined') sfx.catMeow();
+        }
+        this.talkBubble = `🥺✨ Treat pls? (${Math.ceil(this.treatBegTimer)}s)`;
+        this.talkTimer = 0.4;
+        if (this.treatBegTimer <= 0) {
+          if (typeof sfx !== 'undefined') sfx.catMeow();
+          if (Math.random() < 0.5) {
+            this.talkBubble = 'NO TREAT?! 😾💥';
+            this.talkTimer = 2.0;
+            if (typeof donationManager !== 'undefined' && donationManager) {
+              donationManager.showToast('<span style="color:#ef4444;font-weight:bold;">😾 You ignored Mochi\'s sparkling eyes! She\'s flipping the monitor!</span>', 'toxic');
+            }
+            this.goMonitorAttack();
+          } else {
+            this.talkBubble = 'FINE! PC NAP! 😾🔥';
+            this.talkTimer = 2.4;
+            if (typeof donationManager !== 'undefined' && donationManager) {
+              donationManager.showToast('<span style="color:#ef4444;font-weight:bold;">😾 Mochi is furious! She sat on your PC casing — needs 15 boops to get off!</span>', 'toxic');
+            }
+            if (typeof chatManager !== 'undefined' && chatManager) {
+              chatManager.messages.push({
+                user: 'Cat',
+                text: '😾 Treat ignored! Angry Mochi parked on the PC casing (needs 15 boops to shoo)!',
+                color: '#ef4444'
+              });
+            }
+            this.goToCasing(15);
+          }
         }
         break;
       }
@@ -26274,7 +26437,70 @@ const PC_PART_ITEMS = [
 
 const PC_STORE_ITEMS = PC_PART_ITEMS.filter(it => it.price > 0);
 const ALL_GAMING_STORE_ITEMS = [...GAMER_STORE_ITEMS, ...PC_STORE_ITEMS];
-const ALL_STORE_ITEMS = [...STORE_ITEMS, ...ALL_GAMING_STORE_ITEMS];
+
+function makePetCatFoodSVG() {
+  return `<svg viewBox="0 0 36 36" width="32" height="32">
+    <rect x="7" y="5" width="22" height="26" rx="3" fill="#ea580c" stroke="#9a3412" stroke-width="1.6"/>
+    <rect x="7" y="8" width="22" height="3" fill="#fbbf24"/>
+    <rect x="10" y="13" width="16" height="14" rx="2" fill="#fff7ed"/>
+    <circle cx="18" cy="20" r="4.5" fill="#f97316"/>
+    <polygon points="14,17 15,13 17,16" fill="#f97316"/>
+    <polygon points="22,17 21,13 19,16" fill="#f97316"/>
+    <circle cx="16.5" cy="19.5" r="0.8" fill="#1e293b"/>
+    <circle cx="19.5" cy="19.5" r="0.8" fill="#1e293b"/>
+  </svg>`;
+}
+function makePetCatTreatSVG() {
+  return `<svg viewBox="0 0 36 36" width="32" height="32">
+    <rect x="8" y="6" width="20" height="24" rx="3" fill="#db2777" stroke="#9d174d" stroke-width="1.6"/>
+    <rect x="8" y="9" width="20" height="2.6" fill="#fde047"/>
+    <rect x="11" y="13.5" width="14" height="13" rx="2" fill="#fdf2f8"/>
+    <ellipse cx="19" cy="20" rx="4.5" ry="2.6" fill="#f59e0b"/>
+    <polygon points="14.5,20 12,17.8 12,22.2" fill="#f59e0b"/>
+    <circle cx="21" cy="19.4" r="0.7" fill="#fffbeb"/>
+  </svg>`;
+}
+function makePetFishFoodSVG() {
+  return `<svg viewBox="0 0 36 36" width="32" height="32">
+    <rect x="9" y="10" width="18" height="20" rx="3" fill="#0891b2" stroke="#0c4a6e" stroke-width="1.6"/>
+    <rect x="8" y="6" width="20" height="5" rx="1.5" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
+    <ellipse cx="19" cy="20" rx="5" ry="3.2" fill="#f97316"/>
+    <polygon points="14,20 11,17.2 11,22.8" fill="#f97316"/>
+    <rect x="17.5" y="17" width="1.8" height="6" fill="#ffffff"/>
+    <circle cx="21.5" cy="19.2" r="0.8" fill="#0f172a"/>
+  </svg>`;
+}
+
+const PET_STORE_ITEMS = [
+  {
+    id: 'pet_cat_food',
+    name: 'Cat Food',
+    svg: makePetCatFoodSVG(),
+    cat: 'pet',
+    petItem: 'catFood',
+    price: 4.00,
+    desc: 'Crunchy Salmon Cat Food pack (4 refills) restocked in your left desk drawer.'
+  },
+  {
+    id: 'pet_cat_treat',
+    name: 'Cat Treat',
+    svg: makePetCatTreatSVG(),
+    cat: 'pet',
+    petItem: 'catTreat',
+    price: 2.00,
+    desc: '2 single-use Tuna Bites treat packs restocked in your left desk drawer.'
+  },
+  {
+    id: 'pet_fish_food',
+    name: 'Fish Food',
+    svg: makePetFishFoodSVG(),
+    cat: 'pet',
+    petItem: 'fishFood',
+    price: 5.00,
+    desc: 'Tropical Flakes fish feed canister (4 refills) restocked in your left desk drawer.'
+  }
+];
+const ALL_STORE_ITEMS = [...STORE_ITEMS, ...ALL_GAMING_STORE_ITEMS, ...PET_STORE_ITEMS];
 
 const HUNGER_THRESHOLD_SEC = 300; // 5 minutes
 const ORDER_BATCH_WINDOW_SEC = 5; // 5 seconds to add more items to the same drone package
@@ -26602,7 +26828,10 @@ class StoreManager {
   }
 
   switchStore(direction = 1) {
-    this.storeType = this.storeType === 'food' ? 'gamers' : 'food';
+    const stores = ['food', 'gamers', 'pet'];
+    const idx = stores.indexOf(this.storeType);
+    const nextIdx = ((idx < 0 ? 0 : idx) + (direction >= 0 ? 1 : -1) + stores.length) % stores.length;
+    this.storeType = stores[nextIdx];
     this.renderStoreItems();
     this.updateStoreUI();
   }
@@ -26685,6 +26914,9 @@ class StoreManager {
         ? ALL_GAMING_STORE_ITEMS
         : ALL_GAMING_STORE_ITEMS.filter(it => it.pcCat === this.pcSubFilter);
       title = '🎮 GAMERS ACCESSORIES';
+    } else if (this.storeType === 'pet') {
+      items = PET_STORE_ITEMS;
+      title = '🐾 PET STORE';
     }
     if (this.domTitle) this.domTitle.textContent = title;
 
@@ -26745,7 +26977,7 @@ class StoreManager {
     if (this.domTitle) {
       this.domTitle.textContent = this.storeType === 'gamers'
         ? '🎮 GAMERS ACCESSORIES'
-        : '🛒 FOOD STORE';
+        : (this.storeType === 'pet' ? '🐾 PET STORE' : '🛒 FOOD STORE');
     }
     if (this.domDroneStatus) {
       if (this.orderBatchTimer > 0) {
@@ -27330,12 +27562,37 @@ class StoreManager {
       this.toggleFanEquip(uid);
     } else if (item.pcSlot) {
       this._applyPcBuildItem(item, true);
+    } else if (item.petItem) {
+      this._applyPetStoreItem(item.petItem, true);
     } else if (item.cat === 'food' || item.cat === 'drink') {
       this.inventory[itemId] = (this.inventory[itemId] || 0) + 1;
       this.consume(itemId);
     }
     this.renderStoreItems();
     this.updateStoreUI();
+  }
+
+  _applyPetStoreItem(petItem, isInstant = false) {
+    const tag = isInstant ? '[DEV] ' : '';
+    if (petItem === 'catFood' && window.catCareState) {
+      window.catCareState.foodPackUses = 4;
+      if (window.catCareState.foodPackLoc !== 'HELD') window.catCareState.foodPackLoc = 'DRAWER';
+      if (typeof donationManager !== 'undefined' && donationManager) {
+        donationManager.showToast(`<span style="color:#34d399;font-weight:bold;">🐱 ${tag}Cat Food restocked in left desk drawer (4/4 refills)!</span>`, 'bonus');
+      }
+    } else if (petItem === 'catTreat' && window.catCareState) {
+      window.catCareState.treatPacks = ['DRAWER', 'DRAWER'];
+      window.catCareState.heldTreatIdx = -1;
+      if (typeof donationManager !== 'undefined' && donationManager) {
+        donationManager.showToast(`<span style="color:#34d399;font-weight:bold;">🍬 ${tag}Cat Treats restocked in left desk drawer (2/2 packs)!</span>`, 'bonus');
+      }
+    } else if (petItem === 'fishFood' && window.miniAquariumState) {
+      window.miniAquariumState.feedUses = 4;
+      if (window.miniAquariumState.feedLoc !== 'HELD') window.miniAquariumState.feedLoc = 'DRAWER';
+      if (typeof donationManager !== 'undefined' && donationManager) {
+        donationManager.showToast(`<span style="color:#34d399;font-weight:bold;">🐠 ${tag}Fish Food restocked in left desk drawer (4/4 refills)!</span>`, 'bonus');
+      }
+    }
   }
 
   maxBuildPc() {
@@ -28200,10 +28457,17 @@ class StoreManager {
     const counts = {};
     let wirelessControllerDelivered = false;
     let wiredControllerDelivered = false;
+    let petSupplyDelivered = false;
     items.forEach(id => {
+      const item = this.getItem(id);
+      if (item && item.petItem) {
+        counts[id] = (counts[id] || 0) + 1;
+        petSupplyDelivered = true;
+        this._applyPetStoreItem(item.petItem, false);
+        return;
+      }
       this.inventory[id] = (this.inventory[id] || 0) + 1;
       counts[id] = (counts[id] || 0) + 1;
-      const item = this.getItem(id);
       if (item && item.accessory === 'wirelessController') {
         wirelessControllerDelivered = true;
       } else if (item && item.accessory === 'monitorRgbBacklight') {
@@ -28239,6 +28503,8 @@ class StoreManager {
           ? '<span style="color:#34d399;font-weight:bold;">🎮 Wireless Controller delivered! Open Inventory (🎒) → Gaming Accessories to equip it.</span>'
           : wiredControllerDelivered
             ? '<span style="color:#34d399;font-weight:bold;">🎮 Wired Controller delivered! Click the spare beside the PC case after your current controller snaps.</span>'
+          : petSupplyDelivered
+            ? '<span style="color:#34d399;font-weight:bold;">🐾 Pet Store supplies restocked in your left desk drawer!</span>'
           : '<span style="color:#34d399;font-weight:bold;">📦 Delivery unpacked! Click items below to eat/drink!</span>'),
         'bonus'
       );
@@ -34340,11 +34606,11 @@ miniAquariumG.position.set(-2.08, BAY_Y0, -4.52);
 miniAquariumG.rotation.y = 0.06;
 const miniAquariumStaticG = new THREE.Group();
 miniAquariumG.add(miniAquariumStaticG);
-const miniAquariumState = {
+const miniAquariumState = window.miniAquariumState = {
   fish: [], bubbles: [], chestBubbles: [], chestLidPivot: null,
   chestTimer: 0, chestBubbleIdx: 0, chestPopped: false, waterSurf: null, playCooldown: 4.5,
   feedInterval: 360, hungerTimer: 0, hungry: false, hungryWarned: false,
-  feedLoc: 'DRAWER', feedPourTimer: 0, feedAutoReturn: false, feedingFrenzyTimer: 0,
+  feedLoc: 'DRAWER', feedUses: 4, feedPourTimer: 0, feedAutoReturn: false, feedingFrenzyTimer: 0,
   feedFlakes: [],
   teasePhase: 'IDLE', teaseTarget: 'CAT', teaseTimer: 0, teaseCooldown: 0, teaseCatWarned: false, teaseSfxTimer: 0,
   catDrenchedAtHunger: false, playerSplashCooldown: 0,
@@ -35430,8 +35696,10 @@ cbPad.position.set(-2.58,0.045,-1.10); cbPad.castShadow = true; cbPad.receiveSha
 const catCareState = window.catCareState = {
   foodServings: 2,
   waterServings: 4,
-  foodPackUses: 2,
+  foodPackUses: 4,         // 4 refills per pack in left desk drawer (order more from Pet Store)
   foodPackLoc: 'DRAWER',   // 'DRAWER' | 'HELD'
+  treatPacks: ['DRAWER', 'DRAWER'], // 2 single-use treat packs ('DRAWER' | 'HELD' | 'USED')
+  heldTreatIdx: -1,
   waterBowlLoc: 'MAT',     // 'MAT' | 'HELD'
   eatTimer: 0,
   checkedHalfway: false,
@@ -41016,7 +41284,7 @@ deskSpareDrawerG.position.set(3.07, DESK_Y - 0.18, DESK_DRAWER_BASE_Z);
 scene.add(deskApronG, deskLeftDrawerG, deskCenterDrawerG, deskSpareDrawerG);
 tagObj(deskLeftDrawerG, 'deskDrawerLeft', () => deskLeftDrawer.open
   ? 'E / Click: Close Left Desk Drawer'
-  : 'E / Click: Open Left Desk Drawer (Cat & Fish Food)');
+  : 'E / Click: Open Left Desk Drawer (Cat Food, Treats & Fish Feed)');
 tagObj(deskCenterDrawerG, 'deskDrawerCenter', () => deskCenterDrawer.open
   ? 'E / Click: Close Center Desk Drawer'
   : 'E / Click: Open Center Desk Drawer');
@@ -41049,7 +41317,7 @@ const catFoodPackG = new THREE.Group();
     ctx.fillStyle = '#ea580c'; ctx.font = 'bold 16px sans-serif';
     ctx.fillText('CRUNCHY SALMON', 128, 246);
     ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('2x REFILL PACK', 128, 308);
+    ctx.fillText('4x REFILL PACK', 128, 308);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -41071,9 +41339,66 @@ const catFoodPackG = new THREE.Group();
 }
 catFoodPackG.position.set(0.26, DESK_Y - 0.205, -2.30);
 scene.add(catFoodPackG);
-tagObj(catFoodPackG, 'catFoodPack', () => catCareState.foodPackLoc === 'HELD'
-  ? ''
-  : `E / Click: Grab Cat Food Pack (${catCareState.foodPackUses}/2 refills)`);
+tagObj(catFoodPackG, 'catFoodPack', () => {
+  if (catCareState.foodPackLoc === 'HELD') return '';
+  return catCareState.foodPackUses > 0
+    ? `E / Click: Grab Cat Food Pack (${catCareState.foodPackUses}/4 refills)`
+    : 'Cat Food Pack Empty (0/4) — Order Cat Food ($4) in Pet Store (B)';
+});
+
+// 2 Grabbable single-use Cat Treat Packs stored inside the leftmost desk drawer (2 uses total)
+const catTreatPackMeshes = [];
+{
+  const makeCatTreatLabelTex = (packNum) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 320;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#db2777'; ctx.fillRect(0, 0, 256, 320);
+    ctx.fillStyle = '#9d174d'; ctx.fillRect(0, 0, 256, 34); ctx.fillRect(0, 286, 256, 34);
+    ctx.fillStyle = '#fdf2f8'; ctx.fillRect(16, 46, 224, 226);
+    // Cute golden fish treat emblem + sparkles
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.ellipse(134, 128, 44, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(86, 128); ctx.lineTo(62, 108); ctx.lineTo(62, 148); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(154, 122, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f472b6'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('✨', 64, 88); ctx.fillText('✨', 194, 88);
+    ctx.fillStyle = '#9d174d'; ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('CAT TREAT', 128, 206);
+    ctx.fillStyle = '#db2777'; ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('TUNA BITES', 128, 236);
+    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`SINGLE TREAT #${packNum}`, 128, 308);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const treatSideMat = new THREE.MeshStandardMaterial({ color: '#9d174d', roughness: 0.42, metalness: 0.20 });
+  const treatZipMat  = new THREE.MeshStandardMaterial({ color: '#fde047', roughness: 0.35, metalness: 0.28 });
+  const treatGeo = new THREE.BoxGeometry(0.115, 0.044, 0.165);
+  const treatSealGeo = new THREE.BoxGeometry(0.118, 0.009, 0.015);
+  const treatZipGeo  = new THREE.BoxGeometry(0.118, 0.008, 0.012);
+  [0.50, 0.65].forEach((tx, idx) => {
+    const grp = new THREE.Group();
+    const frontMat = new THREE.MeshStandardMaterial({ map: makeCatTreatLabelTex(idx + 1), roughness: 0.40, metalness: 0.16 });
+    const pouch = new THREE.Mesh(treatGeo, [treatSideMat, treatSideMat, frontMat, frontMat, treatSideMat, treatSideMat]);
+    pouch.castShadow = true; pouch.receiveShadow = true;
+    grp.add(pouch);
+    const sTop = new THREE.Mesh(treatSealGeo, treatSideMat); sTop.position.set(0, 0, -0.088); grp.add(sTop);
+    const sZip = new THREE.Mesh(treatZipGeo,  treatZipMat);  sZip.position.set(0, 0.006, -0.074); grp.add(sZip);
+    const sBot = new THREE.Mesh(treatSealGeo, treatSideMat); sBot.position.set(0, 0,  0.088); grp.add(sBot);
+    grp.position.set(tx, DESK_Y - 0.214, -2.30);
+    grp.userData.drawerX = tx;
+    scene.add(grp);
+    tagObj(grp, 'catTreatPack', () => {
+      if (catCareState.treatPacks[idx] !== 'DRAWER') return '';
+      const rem = catCareState.treatPacks.filter(s => s !== 'USED').length;
+      return `E / Click: Grab Cat Treat Pack (${rem}/2 left)`;
+    }, idx);
+    catTreatPackMeshes.push(grp);
+  });
+}
 
 // Grabbable Fish Feed Canister stored inside the center desk drawer (feed aquarium fish every 6 min)
 const fishFeedG = new THREE.Group();
@@ -41119,9 +41444,12 @@ const fishFeedG = new THREE.Group();
 }
 fishFeedG.position.set(-0.14, DESK_Y - 0.194, -2.30);
 scene.add(fishFeedG);
-tagObj(fishFeedG, 'fishFeed', () => miniAquariumState.feedLoc === 'HELD'
-  ? ''
-  : 'E / Click: Grab Fish Feed');
+tagObj(fishFeedG, 'fishFeed', () => {
+  if (miniAquariumState.feedLoc === 'HELD') return '';
+  return miniAquariumState.feedUses > 0
+    ? `E / Click: Grab Fish Feed (${miniAquariumState.feedUses}/4 refills)`
+    : 'Fish Feed Empty (0/4) — Order Fish Food ($5) in Pet Store (B)';
+});
 
 // Recessed aluminum LED bar tucked cleanly underneath the broadened front & rear desk apron
 addBox(4.06, 0.018, 0.048, deskUnderChannelMat, 1.63, DESK_Y - 0.276, -2.18, deskUnderglowG, false, false);
@@ -41381,6 +41709,671 @@ const hexWallLight = new THREE.PointLight('#22d3ee', 0, 6.2, 2.0);
 hexWallLight.position.set(1.52, 2.74, -3.55);
 scene.add(hexWallLight);
 scene.add(hexWallG);
+
+// 2-Row L-Shaped Corner Floating Display Shelves (100% original collectibles) + Stylish Neon Rope Sign
+const pcShelfG = new THREE.Group();
+const pcShelfLedMat = new THREE.MeshStandardMaterial({
+  color: '#fbbf24', emissive: '#fbbf24', emissiveIntensity: 0.75,
+  roughness: 0.25, metalness: 0.05, toneMapped: false
+});
+const _stfWhiteCol = new THREE.Color('#ffffff');
+let stfNeonHaloMat = null, stfNeonBloomMat = null, stfNeonRopeMat = null, stfNeonTextMat = null;
+(() => {
+  const SHELF_H = 0.042, SHELF_D = 0.26;
+  const TOP_OFF = SHELF_H * 0.5;
+  const ROW1_Y = 2.46, ROW2_Y = 2.94;
+  const FRONT_X0 = 2.62, FRONT_X1 = ROOM_MAX_X - 0.01;
+  const FRONT_W = FRONT_X1 - FRONT_X0;
+  const FRONT_CX = (FRONT_X0 + FRONT_X1) * 0.5;
+  const FRONT_Z = ROOM_MIN_Z + SHELF_D * 0.5 + 0.01; // -3.86
+  const RIGHT_Z0 = FRONT_Z + SHELF_D * 0.5; // -3.73
+  const RIGHT_Z1 = -1.66;
+  const RIGHT_L = RIGHT_Z1 - RIGHT_Z0;
+  const RIGHT_CZ = (RIGHT_Z0 + RIGHT_Z1) * 0.5;
+  const RIGHT_X = ROOM_MAX_X - SHELF_D * 0.5 - 0.01; // 3.96
+
+  // Shared materials (mobile-safe, zero extra PointLights)
+  const bracketMat    = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.45, metalness: 0.72 });
+  const baseDarkMat   = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.35 });
+  const whiteArmorMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.38, metalness: 0.18 });
+  const slateArmorMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.46, metalness: 0.42 });
+  const goldMat       = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.28, metalness: 0.82 });
+  const silverMat     = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.26, metalness: 0.84 });
+  const eyeDarkMat    = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.14, metalness: 0.15 });
+  const whiteMat      = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45, metalness: 0.04 });
+  const creamMat      = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.65, metalness: 0.02 });
+  const redMat        = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.36, metalness: 0.08 });
+  const pinkMat       = new THREE.MeshStandardMaterial({ color: '#f472b6', roughness: 0.52, metalness: 0.04 });
+  const yellowMat     = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.44, metalness: 0.04 });
+  const orangeMat     = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.52, metalness: 0.04 });
+  const cobaltMat     = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.46, metalness: 0.08 });
+  const indigoMat     = new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.58, metalness: 0.08 });
+  const slimeMat      = new THREE.MeshStandardMaterial({
+    color: '#2dd4bf', emissive: '#0d9488', emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.88
+  });
+  const cyanGlowMat   = new THREE.MeshStandardMaterial({
+    color: '#38bdf8', emissive: '#22d3ee', emissiveIntensity: 1.4, roughness: 0.2, metalness: 0.1, toneMapped: false
+  });
+  const orbGlowMat    = new THREE.MeshStandardMaterial({
+    color: '#6366f1', emissive: '#38bdf8', emissiveIntensity: 1.15, roughness: 0.18, metalness: 0.25, toneMapped: false
+  });
+  const amberGlowMat  = new THREE.MeshStandardMaterial({
+    color: '#fde047', emissive: '#f59e0b', emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.0, toneMapped: false
+  });
+  const pinkGlowMat   = new THREE.MeshStandardMaterial({
+    color: '#f472b6', emissive: '#ec4899', emissiveIntensity: 1.35, roughness: 0.2, metalness: 0.0, toneMapped: false
+  });
+
+  function makeSharpTex(c) {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearFilter;
+    t.anisotropy = 1;
+    return t;
+  }
+
+  // Build both L-shaped floating shelf rows (Row 1 = 2.46, Row 2 = 2.94)
+  [ROW1_Y, ROW2_Y].forEach((sy) => {
+    addBox(FRONT_W, SHELF_H, SHELF_D, swDoorMat, FRONT_CX, sy, FRONT_Z, pcShelfG, true, true);
+    addBox(FRONT_W - SHELF_D, 0.010, 0.010, deskTrimMat, FRONT_X0 + (FRONT_W - SHELF_D) * 0.5, sy, FRONT_Z + SHELF_D * 0.5 + 0.002, pcShelfG, false, false);
+    [FRONT_X0 + 0.22, FRONT_X1 - 0.34].forEach((bx) => {
+      addBox(0.026, 0.080, 0.012, bracketMat, bx, sy - 0.060, ROOM_MIN_Z + 0.016, pcShelfG, false, true);
+      addBox(0.026, 0.012, 0.145, bracketMat, bx, sy - 0.026, FRONT_Z - 0.048, pcShelfG, false, false);
+    });
+    addBox(FRONT_W - 0.14, 0.008, 0.014, pcShelfLedMat, FRONT_CX - 0.02, sy - TOP_OFF - 0.004, ROOM_MIN_Z + 0.045, pcShelfG, false, false);
+
+    addBox(SHELF_D, SHELF_H, RIGHT_L, swDoorMat, RIGHT_X, sy, RIGHT_CZ, pcShelfG, true, true);
+    addBox(0.010, 0.010, RIGHT_L, deskTrimMat, RIGHT_X - SHELF_D * 0.5 - 0.002, sy, RIGHT_CZ, pcShelfG, false, false);
+    [RIGHT_Z0 + 0.36, RIGHT_Z1 - 0.28].forEach((bz) => {
+      addBox(0.012, 0.080, 0.026, bracketMat, ROOM_MAX_X - 0.016, sy - 0.060, bz, pcShelfG, false, true);
+      addBox(0.145, 0.012, 0.026, bracketMat, RIGHT_X + 0.048, sy - 0.026, bz, pcShelfG, false, false);
+    });
+    addBox(0.014, 0.008, RIGHT_L - 0.12, pcShelfLedMat, ROOM_MAX_X - 0.045, sy - TOP_OFF - 0.004, RIGHT_CZ, pcShelfG, false, false);
+  });
+
+  function buildTrailingPlant(potMat, rimMat, dropDirX, dropDirZ, dropLen = 0.18) {
+    const g = new THREE.Group();
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.046, 0.094, 14), potMat);
+    pot.position.y = 0.047; pot.receiveShadow = true; g.add(pot);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.056, 0.016, 14), rimMat);
+    rim.position.y = 0.086; g.add(rim);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.050, 12), soilMat);
+    soil.rotation.x = -Math.PI / 2; soil.position.y = 0.094; g.add(soil);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.35;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      const isTrailing = (dx * dropDirX + dz * dropDirZ) > 0.18;
+      const c = new THREE.CatmullRomCurve3(isTrailing ? [
+        new THREE.Vector3(dx * 0.012, 0.092, dz * 0.012),
+        new THREE.Vector3(dx * 0.068, 0.132, dz * 0.068),
+        new THREE.Vector3(dx * 0.122, 0.008, dz * 0.122),
+        new THREE.Vector3(dx * 0.136, -dropLen - (i % 2) * 0.045, dz * 0.136)
+      ] : [
+        new THREE.Vector3(dx * 0.010, 0.092, dz * 0.010),
+        new THREE.Vector3(dx * 0.056, 0.158, dz * 0.056),
+        new THREE.Vector3(dx * 0.092, 0.122, dz * 0.092)
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, 0.0028, 4, false), stemMat));
+      (isTrailing ? [0.42, 0.68, 0.96] : [0.55, 0.95]).forEach((u, li) => {
+        const pt = c.getPoint(u);
+        const lf = new THREE.Mesh(baySmallLeafGeo, (i + li) % 2 ? leafMatB : leafYoungMat);
+        lf.scale.setScalar(0.64 + (li === 1 ? 0.16 : 0));
+        lf.position.copy(pt);
+        lf.rotation.order = 'YXZ';
+        lf.rotation.y = Math.atan2(dx, dz) + (li - 1) * 0.42;
+        lf.rotation.x = isTrailing ? 0.72 : 0.25;
+        g.add(lf);
+      });
+    }
+    return g;
+  }
+
+  // ==================== FRONT WALL — LOWER ROW (y = 2.46) ====================
+  const Y1 = ROW1_Y + TOP_OFF;
+
+  // F1-1: Chibi Cyber-Mecha Figurine
+  const mechG = new THREE.Group();
+  mechG.position.set(2.79, Y1, FRONT_Z + 0.01); mechG.rotation.y = 0.22;
+  const mechBase = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.070, 0.012, 16), baseDarkMat);
+  mechBase.position.y = 0.006; mechBase.receiveShadow = true; mechG.add(mechBase);
+  [-0.024, 0.024].forEach((lx) => {
+    addBox(0.028, 0.018, 0.040, slateArmorMat, lx, 0.021, 0.004, mechG, false, true);
+    addBox(0.024, 0.046, 0.026, whiteArmorMat, lx, 0.052, 0, mechG, false, true);
+  });
+  addBox(0.072, 0.064, 0.046, whiteArmorMat, 0, 0.106, 0, mechG, false, true);
+  addBox(0.048, 0.024, 0.050, slateArmorMat, 0, 0.112, 0.002, mechG, false, false);
+  addBox(0.020, 0.014, 0.008, cyanGlowMat, 0, 0.112, 0.028, mechG, false, false);
+  [-0.050, 0.050].forEach((sx) => {
+    addBox(0.028, 0.030, 0.038, slateArmorMat, sx, 0.126, 0, mechG, false, true);
+    addBox(0.020, 0.044, 0.022, whiteArmorMat, sx * 1.04, 0.092, 0.006, mechG, false, true);
+  });
+  addBox(0.088, 0.076, 0.078, whiteArmorMat, 0, 0.178, 0, mechG, false, true);
+  addBox(0.092, 0.022, 0.082, slateArmorMat, 0, 0.208, 0, mechG, false, false);
+  addBox(0.066, 0.018, 0.010, cyanGlowMat, 0, 0.174, 0.038, mechG, false, false);
+  [-1, 1].forEach((dir) => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.007, 0.006), goldMat);
+    fin.position.set(dir * 0.017, 0.224, 0.040); fin.rotation.z = dir * 0.42; mechG.add(fin);
+  });
+  pcShelfG.add(mechG);
+
+  // F1-2: Mini Orange Cat Figurine (Mochi Tribute w/ Gamer Headset)
+  const catFigG = new THREE.Group();
+  catFigG.position.set(3.07, Y1, FRONT_Z + 0.02); catFigG.rotation.y = 0.14;
+  const catOrangeMat = new THREE.MeshStandardMaterial({ color: '#ea8c3c', roughness: 0.62, metalness: 0.04 });
+  const catBase = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.064, 0.010, 16), swDoorMat);
+  catBase.position.y = 0.005; catBase.receiveShadow = true; catFigG.add(catBase);
+  const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 12), catOrangeMat);
+  cBody.scale.set(1.0, 1.12, 0.96); cBody.position.set(0, 0.056, -0.004); catFigG.add(cBody);
+  const cBelly = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), creamMat);
+  cBelly.scale.set(0.95, 1.05, 0.65); cBelly.position.set(0, 0.054, 0.024); catFigG.add(cBelly);
+  [-0.020, 0.020].forEach((px) => {
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), creamMat);
+    paw.scale.set(1.0, 0.72, 1.25); paw.position.set(px, 0.018, 0.032); catFigG.add(paw);
+  });
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.012, 0.026, -0.038), new THREE.Vector3(0.046, 0.024, -0.020),
+    new THREE.Vector3(0.048, 0.026, 0.018), new THREE.Vector3(0.034, 0.036, 0.034)
+  ]);
+  catFigG.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 10, 0.009, 6, false), catOrangeMat));
+  const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 12), catOrangeMat);
+  cHead.scale.set(1.08, 0.96, 1.0); cHead.position.set(0, 0.132, 0.004); catFigG.add(cHead);
+  [-1, 1].forEach((dir) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.032, 4), catOrangeMat);
+    ear.position.set(dir * 0.031, 0.176, 0.004); ear.rotation.z = -dir * 0.24; ear.rotation.y = Math.PI * 0.25; catFigG.add(ear);
+    const inEar = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.018, 4), pinkMat);
+    inEar.position.set(dir * 0.030, 0.174, 0.011); inEar.rotation.z = -dir * 0.24; inEar.rotation.y = Math.PI * 0.25; catFigG.add(inEar);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 8, 8), eyeDarkMat);
+    eye.position.set(dir * 0.019, 0.134, 0.046); catFigG.add(eye);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), pinkMat);
+  nose.position.set(0, 0.123, 0.050); catFigG.add(nose);
+  const cBand = new THREE.Mesh(new THREE.TorusGeometry(0.053, 0.0055, 6, 16, Math.PI), baseDarkMat);
+  cBand.position.set(0, 0.136, 0.004); catFigG.add(cBand);
+  [-0.053, 0.053].forEach((ex) => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12), baseDarkMat);
+    cup.rotation.z = Math.PI * 0.5; cup.position.set(ex, 0.132, 0.004); catFigG.add(cup);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0022, 6, 12), cyanGlowMat);
+    ring.rotation.y = Math.PI * 0.5; ring.position.set(ex + (ex > 0 ? 0.007 : -0.007), 0.132, 0.004); catFigG.add(ring);
+  });
+  pcShelfG.add(catFigG);
+
+  // F1-3: Ball Climb Speedrun Orb Trophy
+  const orbG = new THREE.Group();
+  orbG.position.set(3.35, Y1, FRONT_Z); orbG.rotation.y = -0.06;
+  addBox(0.106, 0.018, 0.106, baseDarkMat, 0, 0.009, 0, orbG, false, true);
+  addBox(0.086, 0.024, 0.086, slateArmorMat, 0, 0.030, 0, orbG, false, true);
+  addBox(0.052, 0.012, 0.004, goldMat, 0, 0.030, 0.044, orbG, false, false);
+  const orbStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 0.034, 10), goldMat);
+  orbStem.position.y = 0.058; orbG.add(orbStem);
+  const orbSphere = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 14), orbGlowMat);
+  orbSphere.position.y = 0.122; orbG.add(orbSphere);
+  const orbRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.0042, 6, 20), goldMat);
+  orbRing1.position.y = 0.122; orbRing1.rotation.set(0.95, 0.35, 0.25); orbG.add(orbRing1);
+  const orbRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.0032, 6, 20), cyanGlowMat);
+  orbRing2.position.y = 0.122; orbRing2.rotation.set(-0.85, -0.45, 0.60); orbG.add(orbRing2);
+  pcShelfG.add(orbG);
+
+  // F1-4: Collector's In-Universe GPU Box ("STF 9090") + Mini Retro Handheld
+  const boxC = document.createElement('canvas'); boxC.width = 128; boxC.height = 192;
+  const bg = boxC.getContext('2d');
+  bg.fillStyle = '#0f172a'; bg.fillRect(0, 0, 128, 192);
+  bg.fillStyle = '#10b981'; bg.beginPath(); bg.moveTo(0, 132); bg.lineTo(128, 96); bg.lineTo(128, 146); bg.lineTo(0, 174); bg.closePath(); bg.fill();
+  bg.fillStyle = '#22d3ee'; bg.fillRect(10, 14, 108, 6);
+  bg.fillStyle = '#f8fafc'; bg.font = 'bold 17px sans-serif'; bg.fillText('TURBO', 14, 48);
+  bg.fillStyle = '#34d399'; bg.font = 'bold 22px sans-serif'; bg.fillText('STF 9090', 14, 74);
+  bg.strokeStyle = '#38bdf8'; bg.lineWidth = 4;
+  bg.beginPath(); bg.arc(44, 134, 20, 0, Math.PI * 2); bg.stroke();
+  bg.beginPath(); bg.arc(88, 124, 16, 0, Math.PI * 2); bg.stroke();
+  const boxSideMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.45, metalness: 0.25 });
+  const boxFrontMat = new THREE.MeshStandardMaterial({ map: makeSharpTex(boxC), roughness: 0.36, metalness: 0.12 });
+  const gpuBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.132, 0.184, 0.052),
+    [boxSideMat, boxSideMat, boxSideMat, boxSideMat, boxFrontMat, boxSideMat]
+  );
+  gpuBox.position.set(3.62, Y1 + 0.092, FRONT_Z - 0.032); gpuBox.rotation.y = -0.22; gpuBox.receiveShadow = true;
+  pcShelfG.add(gpuBox);
+
+  const hhG = new THREE.Group();
+  hhG.position.set(3.55, Y1, FRONT_Z + 0.062); hhG.rotation.y = -0.18;
+  addBox(0.052, 0.008, 0.044, baseDarkMat, 0, 0.004, 0, hhG, false, true);
+  const hhBodyG = new THREE.Group(); hhBodyG.position.set(0, 0.052, 0.002); hhBodyG.rotation.x = -0.24;
+  const hhShellMat = new THREE.MeshStandardMaterial({ color: '#4f46e5', roughness: 0.42, metalness: 0.15 });
+  const hhScrMat   = new THREE.MeshStandardMaterial({ color: '#86efac', emissive: '#22c55e', emissiveIntensity: 0.55, roughness: 0.22 });
+  addBox(0.056, 0.092, 0.014, hhShellMat, 0, 0, 0, hhBodyG, false, false);
+  addBox(0.044, 0.040, 0.004, baseDarkMat, 0, 0.018, 0.007, hhBodyG, false, false);
+  addBox(0.036, 0.032, 0.004, hhScrMat, 0, 0.018, 0.008, hhBodyG, false, false);
+  addBox(0.014, 0.005, 0.004, baseDarkMat, -0.014, -0.020, 0.008, hhBodyG, false, false);
+  addBox(0.005, 0.014, 0.004, baseDarkMat, -0.014, -0.020, 0.008, hhBodyG, false, false);
+  addBox(0.006, 0.006, 0.004, redMat, 0.010, -0.023, 0.008, hhBodyG, false, false);
+  addBox(0.006, 0.006, 0.004, redMat, 0.018, -0.017, 0.008, hhBodyG, false, false);
+  hhG.add(hhBodyG); pcShelfG.add(hhG);
+
+  // F1-5: Inner-Corner Trailing Pothos Plant
+  const cornerPlant1 = buildTrailingPlant(potStoneMat, potCreamMat, -0.7, 0.7, 0.17);
+  cornerPlant1.position.set(3.92, Y1, FRONT_Z + 0.02);
+  pcShelfG.add(cornerPlant1);
+
+  // ==================== FRONT WALL — UPPER ROW (y = 2.94, 100% original collectibles) ====================
+  const Y2 = ROW2_Y + TOP_OFF;
+
+  // F2-1: Crowned Mint Slime Figurine
+  const slimeG = new THREE.Group();
+  slimeG.position.set(2.84, Y2, FRONT_Z + 0.015); slimeG.rotation.y = 0.22;
+  const slBase = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.010, 14), baseDarkMat);
+  slBase.position.y = 0.005; slimeG.add(slBase);
+  const slBody = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), slimeMat);
+  slBody.scale.set(1.08, 1.15, 1.02); slBody.position.y = 0.030; slimeG.add(slBody);
+  const slTop = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.042, 12), slimeMat);
+  slTop.position.y = 0.100; slimeG.add(slTop);
+  [-1, 1].forEach((dir) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 8, 8), eyeDarkMat);
+    eye.position.set(dir * 0.020, 0.058, 0.050); slimeG.add(eye);
+    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 8, 6), pinkMat);
+    blush.scale.set(1.2, 0.7, 0.4); blush.position.set(dir * 0.034, 0.048, 0.046); slimeG.add(blush);
+  });
+  // Tiny tilted gold crown perched on the slime
+  const crRing = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.019, 0.016, 10), goldMat);
+  crRing.position.set(0.012, 0.124, 0); crRing.rotation.z = -0.24; slimeG.add(crRing);
+  pcShelfG.add(slimeG);
+
+  // F2-2: Floating Neon Crystal Gem on Pedestal
+  const gemG = new THREE.Group();
+  gemG.position.set(3.11, Y2, FRONT_Z + 0.02); gemG.rotation.y = 0.15;
+  const gStand = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.046, 0.022, 14), baseDarkMat);
+  gStand.position.y = 0.011; gemG.add(gStand);
+  const gCollar = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.004, 6, 16), goldMat);
+  gCollar.rotation.x = Math.PI * 0.5; gCollar.position.y = 0.024; gemG.add(gCollar);
+  const gemMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), orbGlowMat);
+  gemMesh.scale.set(0.85, 1.28, 0.85); gemMesh.position.y = 0.088; gemMesh.rotation.set(0.18, 0.55, 0.12);
+  gemG.add(gemMesh);
+  pcShelfG.add(gemG);
+
+  // F2-3: Cute Red-Cap Mushroom Sprite Figurine
+  const mushG = new THREE.Group();
+  mushG.position.set(3.38, Y2, FRONT_Z + 0.015); mushG.rotation.y = -0.10;
+  const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.010, 14), baseDarkMat);
+  mBase.position.y = 0.005; mushG.add(mBase);
+  const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.078, 14), creamMat);
+  mStem.position.y = 0.049; mushG.add(mStem);
+  [-0.020, 0.020].forEach((fx) => {
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), orangeMat);
+    foot.scale.set(0.95, 0.72, 1.35); foot.position.set(fx, 0.017, 0.026); mushG.add(foot);
+  });
+  [-1, 1].forEach((dir) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 8, 8), eyeDarkMat);
+    eye.position.set(dir * 0.014, 0.062, 0.035); mushG.add(eye);
+  });
+  const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), redMat);
+  mCap.scale.set(1.06, 0.85, 1.06); mCap.position.y = 0.084; mushG.add(mCap);
+  [[0, 0.132, 0.022], [-0.036, 0.114, 0.034], [0.038, 0.112, 0.030], [-0.024, 0.126, -0.028], [0.026, 0.124, -0.026]].forEach(([sx, sy, sz]) => {
+    const spot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), whiteMat);
+    spot.scale.set(1.0, 0.55, 1.0); spot.position.set(sx, sy, sz); mushG.add(spot);
+  });
+  pcShelfG.add(mushG);
+
+  // F2-4: Stacked Game Artbooks + Mini Terracotta Succulent (corner)
+  const bookG = new THREE.Group();
+  bookG.position.set(3.77, Y2, FRONT_Z + 0.01); bookG.rotation.y = -0.14;
+  ['#1d4ed8', '#be123c', '#0f766e'].forEach((col, bi) => {
+    const bm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, metalness: 0.05 });
+    const by = 0.013 + bi * 0.027;
+    const rot = (bi - 1) * 0.06;
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.20 - bi * 0.014, 0.024, 0.15 - bi * 0.008), bm);
+    bk.position.set(0, by, 0); bk.rotation.y = rot; bookG.add(bk);
+    const pgs = new THREE.Mesh(new THREE.BoxGeometry(0.19 - bi * 0.014, 0.019, 0.144 - bi * 0.008), creamMat);
+    pgs.position.set(0.004, by, 0.003); pgs.rotation.y = rot; bookG.add(pgs);
+  });
+  const sucPot = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.052, 12), potTerracottaMat);
+  sucPot.position.set(0.01, 0.081 + 0.026, 0); bookG.add(sucPot);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), i % 2 ? leafSageMat : leafSageLightMat);
+    lf.scale.set(1.3, 0.45, 0.85);
+    lf.position.set(0.01 + Math.cos(a) * 0.022, 0.136, Math.sin(a) * 0.022);
+    lf.rotation.y = -a; lf.rotation.z = 0.35; bookG.add(lf);
+  }
+  pcShelfG.add(bookG);
+
+  // ==================== RIGHT WALL — LOWER ROW (y = 2.46, facing -X) ====================
+
+  // R1-1: Classic Retro Falling-Blocks Handheld Console ("BRICKS") on Stand
+  const tetG = new THREE.Group();
+  tetG.position.set(RIGHT_X - 0.01, Y1, -3.34); tetG.rotation.y = -Math.PI / 2 - 0.16;
+  addBox(0.11, 0.014, 0.085, baseDarkMat, 0, 0.007, 0, tetG, false, true);
+  const tetBody = new THREE.Group(); tetBody.position.set(0, 0.118, -0.006); tetBody.rotation.x = -0.18;
+  const tetShellMat = new THREE.MeshStandardMaterial({ color: '#d1d5db', roughness: 0.42, metalness: 0.12 });
+  addBox(0.126, 0.212, 0.032, tetShellMat, 0, 0, 0, tetBody, false, true);
+  addBox(0.110, 0.104, 0.006, slateArmorMat, 0, 0.044, 0.015, tetBody, false, false);
+  const tetC = document.createElement('canvas'); tetC.width = 128; tetC.height = 128;
+  const tg = tetC.getContext('2d');
+  tg.fillStyle = '#0b1320'; tg.fillRect(0, 0, 128, 128);
+  tg.fillStyle = '#38bdf8'; tg.font = 'bold 15px monospace'; tg.fillText('BRICKS', 34, 18);
+  const cell = 10;
+  const blocks = [
+    [0,8,'#ef4444'],[1,8,'#ef4444'],[2,8,'#22d3ee'],[3,8,'#22d3ee'],[4,8,'#22d3ee'],[5,8,'#22d3ee'],[6,8,'#facc15'],[7,8,'#facc15'],[8,8,'#a855f7'],
+    [0,7,'#3b82f6'],[1,7,'#ef4444'],[2,7,'#ef4444'],[6,7,'#facc15'],[7,7,'#facc15'],[8,7,'#a855f7'],[9,7,'#a855f7'],
+    [0,6,'#3b82f6'],[1,6,'#3b82f6'],[2,6,'#3b82f6'],[8,6,'#a855f7'],
+    [4,2,'#f97316'],[5,2,'#f97316'],[6,2,'#f97316'],[5,3,'#f97316'],
+    [2,4,'#22c55e'],[3,4,'#22c55e'],[3,5,'#22c55e'],[4,5,'#22c55e']
+  ];
+  blocks.forEach(([cx, cy, col]) => {
+    tg.fillStyle = col; tg.fillRect(14 + cx * cell + 1, 26 + cy * cell + 1, cell - 2, cell - 2);
+  });
+  const tetTex = makeSharpTex(tetC);
+  const tetScrMat = new THREE.MeshStandardMaterial({
+    map: tetTex, emissiveMap: tetTex, emissive: '#ffffff', emissiveIntensity: 0.72, roughness: 0.22
+  });
+  const tetScr = new THREE.Mesh(new THREE.PlaneGeometry(0.092, 0.088), tetScrMat);
+  tetScr.position.set(0, 0.044, 0.019); tetBody.add(tetScr);
+  addBox(0.032, 0.010, 0.008, baseDarkMat, -0.034, -0.042, 0.017, tetBody, false, false);
+  addBox(0.010, 0.032, 0.008, baseDarkMat, -0.034, -0.042, 0.017, tetBody, false, false);
+  const btnA = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12), redMat);
+  btnA.rotation.x = Math.PI * 0.5; btnA.position.set(0.038, -0.034, 0.017); tetBody.add(btnA);
+  const btnB = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12), redMat);
+  btnB.rotation.x = Math.PI * 0.5; btnB.position.set(0.016, -0.048, 0.017); tetBody.add(btnB);
+  addBox(0.016, 0.006, 0.006, yellowMat, -0.010, -0.078, 0.017, tetBody, false, false);
+  addBox(0.016, 0.006, 0.006, yellowMat,  0.014, -0.078, 0.017, tetBody, false, false);
+  tetG.add(tetBody);
+  pcShelfG.add(tetG);
+
+  // R1-2: Tiny Astronaut Duck Figurine
+  const duckG = new THREE.Group();
+  duckG.position.set(RIGHT_X - 0.015, Y1, -2.98); duckG.rotation.y = -Math.PI / 2 - 0.08;
+  const dkBase = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.060, 0.010, 14), baseDarkMat);
+  dkBase.position.y = 0.005; duckG.add(dkBase);
+  const dkSuit = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 12), whiteMat);
+  dkSuit.scale.set(1.0, 1.12, 0.96); dkSuit.position.set(0, 0.060, 0); duckG.add(dkSuit);
+  addBox(0.042, 0.048, 0.024, slateArmorMat, 0, 0.066, -0.044, duckG, false, false); // mini jetpack
+  addBox(0.024, 0.014, 0.008, cyanGlowMat, 0, 0.068, 0.040, duckG, false, false); // suit chest panel
+  [-0.020, 0.020].forEach((fx) => {
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), orangeMat);
+    foot.scale.set(1.0, 0.65, 1.4); foot.position.set(fx, 0.017, 0.022); duckG.add(foot);
+  });
+  const dkHead = new THREE.Mesh(new THREE.SphereGeometry(0.040, 14, 12), yellowMat);
+  dkHead.position.set(0, 0.132, 0.004); duckG.add(dkHead);
+  const dkBill = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), orangeMat);
+  dkBill.scale.set(1.25, 0.55, 1.15); dkBill.position.set(0, 0.125, 0.042); duckG.add(dkBill);
+  [-1, 1].forEach((dir) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), eyeDarkMat);
+    eye.position.set(dir * 0.016, 0.138, 0.036); duckG.add(eye);
+  });
+  const dkRing = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0055, 6, 16), silverMat);
+  dkRing.rotation.x = Math.PI * 0.5; dkRing.position.set(0, 0.104, 0.002); duckG.add(dkRing);
+  pcShelfG.add(duckG);
+
+  // R1-3: Mini Glowing Lava Lamp
+  const lavaG = new THREE.Group();
+  lavaG.position.set(RIGHT_X - 0.01, Y1, -2.66);
+  const lavaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.044, 0.052, 14), silverMat);
+  lavaBase.position.y = 0.026; lavaG.add(lavaBase);
+  const lavaGlassMat = new THREE.MeshStandardMaterial({
+    color: '#4c1d95', emissive: '#7c3aed', emissiveIntensity: 0.45, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.72
+  });
+  const lavaGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.038, 0.145, 14), lavaGlassMat);
+  lavaGlass.position.y = 0.124; lavaG.add(lavaGlass);
+  const lavaCap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.023, 0.030, 14), silverMat);
+  lavaCap.position.y = 0.211; lavaG.add(lavaCap);
+  [[0.004, 0.088, 0.002, 0.018, pinkGlowMat], [-0.006, 0.132, 0.004, 0.014, cyanGlowMat], [0.005, 0.166, -0.003, 0.011, pinkGlowMat]].forEach(([bx, by, bz, r, m]) => {
+    const blob = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), m);
+    blob.scale.set(1.0, 1.35, 1.0); blob.position.set(bx, by, bz); lavaG.add(blob);
+  });
+  pcShelfG.add(lavaG);
+
+  // R1-4: Mini Crystal Fox Figurine (cobalt & white low-poly fox)
+  const foxG = new THREE.Group();
+  foxG.position.set(RIGHT_X - 0.015, Y1, -2.35); foxG.rotation.y = -Math.PI / 2 + 0.10;
+  const fxBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.010, 14), baseDarkMat);
+  fxBase.position.y = 0.005; foxG.add(fxBase);
+  const fxBody = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.092, 6), cobaltMat);
+  fxBody.position.set(0, 0.056, -0.004); foxG.add(fxBody);
+  const fxChest = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.060, 6), whiteMat);
+  fxChest.position.set(0, 0.052, 0.022); foxG.add(fxChest);
+  const fxHead = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 1), cobaltMat);
+  fxHead.scale.set(1.12, 0.90, 1.15); fxHead.position.set(0, 0.122, 0.010); foxG.add(fxHead);
+  const fxSnout = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.032, 6), whiteMat);
+  fxSnout.rotation.x = Math.PI * 0.5; fxSnout.position.set(0, 0.114, 0.048); foxG.add(fxSnout);
+  [-1, 1].forEach((dir) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.044, 4), cobaltMat);
+    ear.position.set(dir * 0.028, 0.160, 0.004); ear.rotation.z = -dir * 0.25; foxG.add(ear);
+    const earTip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.018, 4), cyanGlowMat);
+    earTip.position.set(dir * 0.033, 0.178, 0.004); earTip.rotation.z = -dir * 0.25; foxG.add(earTip);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 8, 8), eyeDarkMat);
+    eye.position.set(dir * 0.016, 0.126, 0.042); foxG.add(eye);
+  });
+  const fxTail = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.088, 6), cobaltMat);
+  fxTail.position.set(0.036, 0.056, -0.036); fxTail.rotation.set(-0.55, 0, -0.52); foxG.add(fxTail);
+  const fxTailTip = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.032, 6), whiteMat);
+  fxTailTip.position.set(0.054, 0.082, -0.056); fxTailTip.rotation.set(-0.55, 0, -0.52); foxG.add(fxTailTip);
+  pcShelfG.add(foxG);
+
+  // R1-5: Color Puzzle Cube + 3 Retro Game Cartridges
+  const rubC = document.createElement('canvas'); rubC.width = 64; rubC.height = 64;
+  const rg = rubC.getContext('2d');
+  rg.fillStyle = '#0f172a'; rg.fillRect(0, 0, 64, 64);
+  const rCols = ['#ef4444','#3b82f6','#facc15','#22c55e','#f97316','#f8fafc','#3b82f6','#ef4444','#facc15'];
+  for (let i = 0; i < 9; i++) {
+    rg.fillStyle = rCols[i];
+    rg.fillRect(4 + (i % 3) * 19, 4 + Math.floor(i / 3) * 19, 16, 16);
+  }
+  const rubMat = new THREE.MeshStandardMaterial({ map: makeSharpTex(rubC), roughness: 0.32, metalness: 0.06 });
+  const rubCube = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.064, 0.064), rubMat);
+  rubCube.position.set(RIGHT_X - 0.02, Y1 + 0.032, -2.06); rubCube.rotation.y = 0.42;
+  pcShelfG.add(rubCube);
+  [['#f59e0b', 0], ['#dc2626', 1], ['#2563eb', 2]].forEach(([col, ci]) => {
+    const cm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.46, metalness: 0.12 });
+    const cart = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.098, 0.078), cm);
+    cart.position.set(RIGHT_X + 0.055 - ci * 0.024, Y1 + 0.049, -1.96 + ci * 0.012);
+    cart.rotation.z = 0.14; pcShelfG.add(cart);
+  });
+
+  // R1-6: Front-End Trailing Sage Plant
+  const endPlant1 = buildTrailingPlant(potSageMat, potCreamMat, -0.85, 0.45, 0.20);
+  endPlant1.position.set(RIGHT_X - 0.01, Y1, -1.78);
+  pcShelfG.add(endPlant1);
+
+  // ==================== RIGHT WALL — UPPER ROW (y = 2.94, facing -X) ====================
+
+  // R2-1: Chibi Seated Panda Figurine with Mini Bamboo
+  const panG = new THREE.Group();
+  panG.position.set(RIGHT_X - 0.015, Y2, -3.38); panG.rotation.y = -Math.PI / 2 - 0.14;
+  const pnBody = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), whiteMat);
+  pnBody.scale.set(1.05, 1.06, 0.94); pnBody.position.set(0, 0.068, 0); panG.add(pnBody);
+  const pnBand = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.036, 14), eyeDarkMat);
+  pnBand.position.set(0, 0.102, 0); panG.add(pnBand);
+  [-0.036, 0.036].forEach((fx) => {
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), eyeDarkMat);
+    foot.scale.set(0.9, 0.9, 0.72); foot.position.set(fx, 0.024, 0.050); panG.add(foot);
+    const arm = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), eyeDarkMat);
+    arm.scale.set(0.8, 1.3, 0.9); arm.position.set(fx * 1.65, 0.088, 0.022); arm.rotation.z = fx > 0 ? 0.35 : -0.35; panG.add(arm);
+  });
+  const pnHead = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 12), whiteMat);
+  pnHead.scale.set(1.10, 0.96, 0.98); pnHead.position.set(0, 0.158, 0.006); panG.add(pnHead);
+  [-1, 1].forEach((dir) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), eyeDarkMat);
+    ear.position.set(dir * 0.040, 0.196, 0.004); panG.add(ear);
+    const patch = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), eyeDarkMat);
+    patch.scale.set(0.95, 1.2, 0.45); patch.position.set(dir * 0.020, 0.160, 0.044); panG.add(patch);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 6, 6), whiteMat);
+    pup.position.set(dir * 0.019, 0.163, 0.051); panG.add(pup);
+  });
+  const bamboo = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.12, 8), leafYoungMat);
+  bamboo.position.set(0.048, 0.095, 0.042); bamboo.rotation.z = -0.28; panG.add(bamboo);
+  pcShelfG.add(panG);
+
+  // R2-2: Mini Retro Tabletop Arcade Cabinet
+  const arcG = new THREE.Group();
+  arcG.position.set(RIGHT_X - 0.01, Y2, -2.96); arcG.rotation.y = -Math.PI / 2 - 0.06;
+  const arcBodyMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.45, metalness: 0.22 });
+  addBox(0.118, 0.225, 0.112, arcBodyMat, 0, 0.1125, -0.012, arcG, false, true);
+  addBox(0.118, 0.048, 0.046, arcBodyMat, 0, 0.088, 0.056, arcG, false, true);
+  const marqC = document.createElement('canvas'); marqC.width = 128; marqC.height = 32;
+  const mg = marqC.getContext('2d');
+  mg.fillStyle = '#312e81'; mg.fillRect(0, 0, 128, 32);
+  mg.fillStyle = '#facc15'; mg.font = 'bold 20px sans-serif'; mg.fillText('ARCADE', 20, 23);
+  const marqTex = makeSharpTex(marqC);
+  const marqMat = new THREE.MeshStandardMaterial({ map: marqTex, emissiveMap: marqTex, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.2 });
+  const marq = new THREE.Mesh(new THREE.PlaneGeometry(0.104, 0.028), marqMat);
+  marq.position.set(0, 0.205, 0.045); arcG.add(marq);
+  const crtScr = new THREE.Mesh(new THREE.PlaneGeometry(0.094, 0.072), tetScrMat);
+  crtScr.position.set(0, 0.148, 0.045); crtScr.rotation.x = -0.14; arcG.add(crtScr);
+  const joyStick = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.018, 6), silverMat);
+  joyStick.position.set(-0.028, 0.118, 0.064); arcG.add(joyStick);
+  const joyTop = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), redMat);
+  joyTop.position.set(-0.028, 0.129, 0.064); arcG.add(joyTop);
+  addBox(0.009, 0.005, 0.009, cyanGlowMat, 0.014, 0.114, 0.064, arcG, false, false);
+  addBox(0.009, 0.005, 0.009, yellowMat,   0.030, 0.114, 0.062, arcG, false, false);
+  pcShelfG.add(arcG);
+
+  // R2-3: Cozy Hooded Mini Mage Figurine (glowing amber eyes under oversized wizard hat)
+  const wizG = new THREE.Group();
+  wizG.position.set(RIGHT_X - 0.015, Y2, -2.56); wizG.rotation.y = -Math.PI / 2 + 0.06;
+  const wBase = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.060, 0.010, 14), baseDarkMat);
+  wBase.position.y = 0.005; wizG.add(wBase);
+  const wCloak = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.108, 12), indigoMat);
+  wCloak.position.y = 0.064; wizG.add(wCloak);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), eyeDarkMat);
+  wHead.position.y = 0.118; wizG.add(wHead);
+  [-1, 1].forEach((dir) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), amberGlowMat);
+    eye.position.set(dir * 0.013, 0.118, 0.030); wizG.add(eye);
+  });
+  const wBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.068, 0.008, 16), indigoMat);
+  wBrim.position.y = 0.142; wBrim.rotation.x = -0.10; wizG.add(wBrim);
+  const wBand = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.012, 14), goldMat);
+  wBand.position.y = 0.150; wizG.add(wBand);
+  const wCone = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.088, 12), indigoMat);
+  wCone.position.set(-0.004, 0.194, -0.008); wCone.rotation.set(-0.18, 0, 0.14); wizG.add(wCone);
+  pcShelfG.add(wizG);
+
+  // R2-4: Ribbed Mini Cactus with Pink Bloom in Cream Planter
+  const cacG = new THREE.Group();
+  cacG.position.set(RIGHT_X - 0.01, Y2, -2.20);
+  const cPot = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.036, 0.068, 14), potCreamMat);
+  cPot.position.y = 0.034; cacG.add(cPot);
+  const cStem = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.024, 0.108, 10), leafMatB);
+  cStem.position.y = 0.116; cacG.add(cStem);
+  const cTop = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), leafMatB);
+  cTop.position.y = 0.170; cacG.add(cTop);
+  const cArm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.048, 8), leafMatB);
+  cArm.position.set(0.030, 0.128, 0); cArm.rotation.z = -0.35; cacG.add(cArm);
+  const cBloom = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), pinkMat);
+  cBloom.position.set(0, 0.196, 0); cacG.add(cBloom);
+  pcShelfG.add(cacG);
+
+  // R2-5: Upright Potted Snake Plant at AC-side end
+  const snkG = new THREE.Group();
+  snkG.position.set(RIGHT_X - 0.01, Y2, -1.84);
+  const sPot = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.088, 14), potSlateMat);
+  sPot.position.y = 0.044; snkG.add(sPot);
+  const sSoil = new THREE.Mesh(new THREE.CircleGeometry(0.046, 12), soilMat);
+  sSoil.rotation.x = -Math.PI / 2; sSoil.position.y = 0.088; snkG.add(sSoil);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.2;
+    const h = 0.14 + (i % 3) * 0.035;
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.018, h, 4), i % 2 ? leafMatA : leafYoungMat);
+    blade.scale.set(1.0, 1.0, 0.28);
+    blade.position.set(Math.cos(a) * 0.018, 0.088 + h * 0.48, Math.sin(a) * 0.018);
+    blade.rotation.y = -a; blade.rotation.z = (i % 2 ? 0.08 : -0.08);
+    snkG.add(blade);
+  }
+  pcShelfG.add(snkG);
+
+  // ==================== HIGH-POLY CONNECTED CURSIVE NEON ROPE SIGN: "Spare Time Foundry" (thin tubes, merged, RGB-synced) ====================
+  const neonSignG = new THREE.Group();
+  neonSignG.position.set(ROOM_MAX_X - 0.015, 1.96, -0.66);
+  neonSignG.rotation.y = -Math.PI / 2;
+
+  stfNeonRopeMat = new THREE.MeshStandardMaterial({
+    color: '#e0f2fe', emissive: '#22d3ee', emissiveIntensity: 2.1,
+    roughness: 0.12, metalness: 0.04, toneMapped: false
+  });
+  stfNeonHaloMat = new THREE.MeshBasicMaterial({
+    color: '#22d3ee', transparent: true, opacity: 0.22,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+  });
+  stfNeonBloomMat = new THREE.MeshBasicMaterial({
+    color: '#06b6d4', transparent: true, opacity: 0.12,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+  });
+  stfNeonTextMat = null;
+
+  const ROPE_R  = 0.0037;
+  const GLOW_R  = 0.0078;
+  const BLOOM_R = 0.0148;
+
+  const _mergeNeonGeos = (geos) => {
+    let totalVerts = 0, totalIdx = 0;
+    for (let i = 0; i < geos.length; i++) {
+      totalVerts += geos[i].attributes.position.count;
+      totalIdx += geos[i].index ? geos[i].index.count : geos[i].attributes.position.count;
+    }
+    const pos = new Float32Array(totalVerts * 3);
+    const nrm = new Float32Array(totalVerts * 3);
+    const idx = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
+    let vOff = 0, iOff = 0;
+    for (let i = 0; i < geos.length; i++) {
+      const g = geos[i];
+      const pAttr = g.attributes.position;
+      const nAttr = g.attributes.normal;
+      pos.set(pAttr.array, vOff * 3);
+      if (nAttr) nrm.set(nAttr.array, vOff * 3);
+      if (g.index) {
+        const arr = g.index.array;
+        for (let k = 0; k < arr.length; k++) idx[iOff++] = arr[k] + vOff;
+      } else {
+        for (let k = 0; k < pAttr.count; k++) idx[iOff++] = k + vOff;
+      }
+      vOff += pAttr.count;
+      g.dispose();
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    merged.setIndex(new THREE.BufferAttribute(idx, 1));
+    return merged;
+  };
+
+  // Continuous, fully connected calligraphic cursive neon rope paths for "Spare Time Foundry"
+  const STF_ROPE_DATA = [{"name":"Spare","r":1.0,"p":[[-0.5325,0.3807,0.0],[-0.5313,0.3936,0.0],[-0.5326,0.4065,0.0],[-0.5404,0.4164,0.0],[-0.5529,0.4197,0.0],[-0.5659,0.4204,0.0],[-0.5789,0.4203,0.0],[-0.5917,0.4186,0.0],[-0.6039,0.4144,0.0],[-0.6143,0.4067,0.0],[-0.622,0.3962,0.0],[-0.6272,0.3843,0.0],[-0.6309,0.3719,0.0],[-0.6338,0.3592,0.0],[-0.6355,0.3464,0.0],[-0.6347,0.3335,0.0],[-0.6302,0.3214,0.0],[-0.623,0.3106,0.0],[-0.6149,0.3004,0.0],[-0.6068,0.2902,0.0],[-0.5984,0.2804,0.0],[-0.5902,0.2703,0.0],[-0.583,0.2595,0.0],[-0.5785,0.2473,0.0],[-0.5777,0.2344,0.0],[-0.5792,0.2215,0.0],[-0.5817,0.2088,0.0],[-0.5849,0.1962,0.0],[-0.5892,0.184,0.0],[-0.5952,0.1724,0.0],[-0.6032,0.1623,0.0],[-0.6134,0.1543,0.0],[-0.6253,0.149,0.0],[-0.6379,0.1462,0.0],[-0.6508,0.1451,0.0],[-0.6638,0.1451,0.0],[-0.6767,0.1463,0.0],[-0.6891,0.1499,0.0],[-0.6971,0.1597,0.0],[-0.6974,0.1726,0.0],[-0.6939,0.185,0.0002],[-0.6869,0.1957,0.0008],[-0.6745,0.1958,0.0017],[-0.6628,0.1903,0.0021],[-0.6543,0.1806,0.0023],[-0.6481,0.1692,0.0024],[-0.6415,0.158,0.0026],[-0.6311,0.1507,0.0029],[-0.6183,0.1512,0.003],[-0.606,0.1554,0.0028],[-0.5945,0.1614,0.0027],[-0.5838,0.1688,0.0025],[-0.5739,0.1772,0.0024],[-0.5644,0.186,0.0022],[-0.5548,0.1948,0.0021],[-0.5453,0.2036,0.0019],[-0.5368,0.2134,0.0016],[-0.5289,0.2237,0.0014],[-0.5215,0.2344,0.0012],[-0.5145,0.2453,0.0009],[-0.5077,0.2564,0.0007],[-0.501,0.2675,0.0004],[-0.4942,0.2786,0.0002],[-0.4874,0.2896,0.0],[-0.4899,0.2774,0.0],[-0.4927,0.2648,0.0],[-0.4955,0.2521,0.0],[-0.4983,0.2394,0.0],[-0.5011,0.2267,0.0],[-0.5039,0.214,0.0],[-0.5067,0.2013,0.0],[-0.5095,0.1887,0.0],[-0.5123,0.176,0.0],[-0.5151,0.1633,0.0],[-0.5178,0.1506,0.0],[-0.5206,0.1379,0.0],[-0.5234,0.1252,0.0],[-0.5262,0.1126,0.0],[-0.529,0.0999,0.0],[-0.5318,0.0872,0.0],[-0.5346,0.0745,0.0],[-0.5377,0.0619,0.0003],[-0.5465,0.054,0.0012],[-0.559,0.0573,0.002],[-0.5644,0.0681,0.0024],[-0.561,0.0807,0.0027],[-0.5566,0.0929,0.0029],[-0.5523,0.1051,0.003],[-0.5478,0.1173,0.003],[-0.5431,0.1294,0.003],[-0.5383,0.1415,0.003],[-0.5334,0.1535,0.003],[-0.5283,0.1654,0.003],[-0.5231,0.1773,0.003],[-0.5178,0.1892,0.003],[-0.5124,0.201,0.003],[-0.507,0.2128,0.003],[-0.5015,0.2246,0.003],[-0.496,0.2363,0.003],[-0.4903,0.248,0.0029],[-0.484,0.2594,0.0027],[-0.4766,0.27,0.0026],[-0.4674,0.2791,0.0024],[-0.4559,0.2851,0.0022],[-0.4431,0.287,0.002],[-0.4304,0.2851,0.0017],[-0.4204,0.2772,0.0013],[-0.4161,0.265,0.0009],[-0.4156,0.2521,0.0006],[-0.4168,0.2392,0.0004],[-0.419,0.2264,0.0002],[-0.4216,0.2137,0.0],[-0.425,0.2011,0.0],[-0.4292,0.1888,0.0],[-0.4347,0.1771,0.0],[-0.4418,0.1662,0.0],[-0.4507,0.1569,0.0],[-0.4617,0.1499,0.0],[-0.474,0.146,0.0],[-0.4869,0.145,0.0],[-0.4997,0.1471,0.0],[-0.5111,0.1532,0.0],[-0.5134,0.1646,0.0],[-0.5056,0.1613,0.0002],[-0.4971,0.1516,0.0007],[-0.4852,0.1467,0.0012],[-0.4723,0.1458,0.0016],[-0.4594,0.1472,0.0019],[-0.4469,0.1507,0.0018],[-0.4359,0.1575,0.0016],[-0.4262,0.1661,0.0014],[-0.4175,0.1757,0.0012],[-0.4093,0.1858,0.001],[-0.4016,0.1963,0.0008],[-0.394,0.2068,0.0006],[-0.3864,0.2173,0.0004],[-0.3786,0.2277,0.0003],[-0.3704,0.2378,0.0001],[-0.3619,0.2476,0.0],[-0.3528,0.2569,0.0],[-0.3431,0.2655,0.0],[-0.3326,0.2731,0.0],[-0.321,0.2788,0.0],[-0.3082,0.2806,0.0],[-0.2969,0.2749,0.0],[-0.3029,0.2792,0.0],[-0.3135,0.2863,0.0],[-0.3263,0.2842,0.0],[-0.3389,0.2815,0.0],[-0.3497,0.2744,0.0],[-0.3586,0.265,0.0],[-0.3658,0.2542,0.0],[-0.3717,0.2427,0.0],[-0.3766,0.2306,0.0],[-0.3805,0.2182,0.0],[-0.3836,0.2056,0.0],[-0.3859,0.1929,0.0],[-0.3871,0.1799,0.0],[-0.3863,0.167,0.0],[-0.3815,0.155,0.0],[-0.3713,0.1473,0.0],[-0.3586,0.145,0.0],[-0.3463,0.1485,0.0002],[-0.3363,0.1567,0.0005],[-0.3281,0.1667,0.0007],[-0.3209,0.1776,0.0008],[-0.3146,0.1889,0.001],[-0.3089,0.2005,0.0012],[-0.3038,0.2125,0.0013],[-0.2991,0.2246,0.0014],[-0.295,0.2369,0.0016],[-0.2915,0.2494,0.0018],[-0.2886,0.2621,0.0019],[-0.286,0.2748,0.002],[-0.2868,0.2713,0.0019],[-0.2896,0.2586,0.0017],[-0.2923,0.2459,0.0014],[-0.295,0.2332,0.0012],[-0.2977,0.2205,0.001],[-0.3002,0.2078,0.0008],[-0.3027,0.195,0.0006],[-0.3051,0.1823,0.0004],[-0.3073,0.1695,0.0002],[-0.3094,0.1567,0.0],[-0.3042,0.1459,0.0],[-0.2915,0.1456,0.0],[-0.2795,0.1506,0.0],[-0.2694,0.1586,0.0],[-0.2616,0.1689,0.0],[-0.2551,0.1802,0.0],[-0.2492,0.1917,0.0],[-0.2438,0.2035,0.0],[-0.2386,0.2154,0.0],[-0.2336,0.2274,0.0],[-0.2286,0.2394,0.0],[-0.2236,0.2514,0.0],[-0.2184,0.2633,0.0],[-0.2131,0.2752,0.0],[-0.2075,0.2869,0.0],[-0.1979,0.2945,0.0],[-0.1955,0.2831,0.0],[-0.1897,0.2755,0.0],[-0.1768,0.2743,0.0],[-0.1641,0.2769,0.0],[-0.1609,0.2697,0.0],[-0.1635,0.257,0.0],[-0.167,0.2445,0.0],[-0.1709,0.2321,0.0],[-0.1749,0.2197,0.0],[-0.179,0.2074,0.0],[-0.1832,0.1951,0.0],[-0.1872,0.1828,0.0],[-0.1912,0.1704,0.0],[-0.195,0.158,0.0],[-0.1927,0.1464,0.0],[-0.18,0.1451,0.0],[-0.1676,0.1487,0.0],[-0.156,0.1546,0.0],[-0.1456,0.1623,0.0],[-0.1357,0.1707,0.0],[-0.1261,0.1795,0.0],[-0.1168,0.1885,0.0],[-0.1077,0.1978,0.0],[-0.0987,0.2071,0.0],[-0.0898,0.2166,0.0],[-0.081,0.2262,0.0],[-0.0723,0.2358,0.0],[-0.0636,0.2455,0.0],[-0.055,0.2552,0.0],[-0.0465,0.265,0.0],[-0.0417,0.277,0.0],[-0.0491,0.2859,0.0],[-0.062,0.287,0.0],[-0.0749,0.286,0.0002],[-0.0861,0.2796,0.0006],[-0.0945,0.2698,0.0009],[-0.1008,0.2584,0.0011],[-0.1057,0.2464,0.0014],[-0.1096,0.2341,0.0016],[-0.113,0.2215,0.0018],[-0.1159,0.2089,0.002],[-0.1181,0.1961,0.002],[-0.1189,0.1831,0.002],[-0.1175,0.1702,0.002],[-0.1123,0.1584,0.002],[-0.1027,0.1499,0.002],[-0.0904,0.1459,0.002],[-0.0774,0.145,0.002],[-0.0646,0.1464,0.0017],[-0.0524,0.1508,0.0013],[-0.0417,0.1581,0.001],[-0.0322,0.1669,0.0006],[-0.023,0.1761,0.0003],[-0.0133,0.1848,0.0]]},{"name":"Time","r":1.0,"p":[[0.3332,0.4233,0.0],[0.3215,0.4177,0.0],[0.3091,0.4137,0.0],[0.2964,0.4114,0.0],[0.2834,0.4105,0.0],[0.2704,0.4107,0.0],[0.2574,0.4117,0.0],[0.2446,0.4136,0.0],[0.2317,0.4158,0.0],[0.2188,0.4165,0.0],[0.206,0.4142,0.0],[0.1939,0.4094,0.0],[0.1823,0.4036,0.0],[0.1715,0.3963,0.0],[0.1656,0.385,0.0],[0.1636,0.3722,0.0001],[0.1725,0.3667,0.001],[0.1847,0.3713,0.0016],[0.1967,0.376,0.002],[0.2079,0.3827,0.002],[0.2185,0.3902,0.002],[0.2289,0.3981,0.002],[0.2396,0.4054,0.002],[0.2516,0.4104,0.002],[0.2614,0.4068,0.002],[0.2586,0.3941,0.002],[0.2558,0.3814,0.002],[0.2529,0.3687,0.002],[0.25,0.356,0.002],[0.247,0.3434,0.002],[0.244,0.3307,0.002],[0.241,0.3181,0.002],[0.2379,0.3054,0.002],[0.2347,0.2928,0.002],[0.2315,0.2802,0.002],[0.2281,0.2676,0.002],[0.2248,0.2551,0.002],[0.2213,0.2425,0.002],[0.2177,0.23,0.002],[0.2141,0.2176,0.002],[0.2103,0.2051,0.002],[0.2064,0.1927,0.002],[0.2018,0.1805,0.002],[0.196,0.1689,0.002],[0.1885,0.1583,0.002],[0.1784,0.1502,0.002],[0.1661,0.1461,0.002],[0.1532,0.145,0.002],[0.1402,0.146,0.0016],[0.1296,0.1526,0.0009],[0.1289,0.1654,0.0002],[0.1335,0.1774,0.0],[0.1445,0.1835,0.0],[0.1572,0.1811,0.0],[0.169,0.1757,0.0003],[0.1796,0.1682,0.0008],[0.1898,0.1602,0.0013],[0.2006,0.153,0.0018],[0.2126,0.1481,0.0023],[0.2255,0.1472,0.0028],[0.2378,0.1511,0.0028],[0.2481,0.159,0.0025],[0.257,0.1685,0.0022],[0.2649,0.1788,0.002],[0.2723,0.1895,0.0017],[0.2793,0.2005,0.0015],[0.286,0.2116,0.0013],[0.2925,0.2229,0.0011],[0.2989,0.2342,0.0009],[0.3053,0.2455,0.0007],[0.3117,0.2568,0.0005],[0.3182,0.2681,0.0003],[0.325,0.2792,0.0001],[0.3267,0.2772,0.0],[0.3239,0.2645,0.0],[0.3211,0.2518,0.0],[0.3183,0.2391,0.0],[0.3155,0.2264,0.0],[0.3127,0.2137,0.0],[0.3099,0.201,0.0],[0.3071,0.1883,0.0],[0.3043,0.1756,0.0],[0.3015,0.1629,0.0],[0.3001,0.1502,0.0],[0.311,0.1446,0.0],[0.3238,0.1468,0.0],[0.3354,0.1525,0.0],[0.3436,0.1625,0.0],[0.3499,0.1739,0.0],[0.3553,0.1857,0.0],[0.3603,0.1978,0.0],[0.3651,0.2098,0.0],[0.3699,0.2219,0.0],[0.3748,0.234,0.0],[0.38,0.2459,0.0],[0.3856,0.2576,0.0],[0.3918,0.2691,0.0],[0.3989,0.28,0.0],[0.409,0.2813,0.0],[0.4146,0.2697,0.0],[0.4162,0.2568,0.0],[0.4163,0.2438,0.0],[0.4154,0.2308,0.0],[0.4139,0.2179,0.0],[0.4118,0.2051,0.0],[0.4094,0.1923,0.0],[0.4065,0.1796,0.0],[0.4032,0.167,0.0],[0.3995,0.1546,0.0],[0.4007,0.1592,0.0],[0.4047,0.1716,0.0],[0.409,0.1839,0.0],[0.4135,0.1961,0.0],[0.4184,0.2081,0.0],[0.4235,0.2201,0.0],[0.429,0.2319,0.0],[0.4348,0.2435,0.0],[0.4411,0.2549,0.0],[0.4481,0.2658,0.0],[0.4563,0.276,0.0],[0.4667,0.2835,0.0],[0.4783,0.28,0.0],[0.4831,0.268,0.0],[0.4845,0.2551,0.0],[0.4844,0.2421,0.0],[0.4834,0.2291,0.0],[0.4818,0.2162,0.0],[0.4797,0.2034,0.0],[0.4772,0.1906,0.0],[0.4742,0.178,0.0],[0.4709,0.1654,0.0],[0.4671,0.153,0.0],[0.4694,0.1609,0.0],[0.4734,0.1732,0.0],[0.4777,0.1855,0.0],[0.4823,0.1977,0.0],[0.4872,0.2097,0.0],[0.4924,0.2216,0.0],[0.4979,0.2334,0.0],[0.5038,0.245,0.0],[0.5102,0.2563,0.0],[0.5173,0.2672,0.0],[0.5256,0.2772,0.0],[0.5365,0.2839,0.0],[0.5474,0.2786,0.0],[0.5513,0.2663,0.0],[0.5521,0.2533,0.0],[0.5516,0.2403,0.0],[0.5504,0.2274,0.0],[0.5486,0.2145,0.0],[0.5464,0.2017,0.0],[0.5438,0.1889,0.0],[0.541,0.1762,0.0],[0.5379,0.1636,0.0],[0.536,0.1511,0.0],[0.5465,0.1446,0.0],[0.5592,0.1469,0.0],[0.5711,0.152,0.0],[0.5819,0.1593,0.0],[0.5919,0.1676,0.0],[0.6014,0.1765,0.0],[0.6107,0.1856,0.0],[0.6197,0.1949,0.0],[0.6286,0.2044,0.0],[0.6374,0.214,0.0],[0.6461,0.2237,0.0],[0.6547,0.2335,0.0],[0.6632,0.2433,0.0],[0.6718,0.2531,0.0],[0.6804,0.2628,0.0],[0.6863,0.2743,0.0],[0.6821,0.2851,0.0],[0.6693,0.2869,0.0],[0.6563,0.2866,0.0001],[0.6445,0.2813,0.0005],[0.6356,0.272,0.0008],[0.629,0.2608,0.0011],[0.6238,0.2488,0.0013],[0.6197,0.2365,0.0016],[0.6162,0.224,0.0018],[0.6132,0.2113,0.002],[0.6108,0.1986,0.002],[0.6097,0.1856,0.002],[0.6106,0.1727,0.002],[0.6149,0.1605,0.002],[0.6238,0.1512,0.002],[0.6359,0.1464,0.002],[0.6488,0.145,0.002],[0.6617,0.146,0.0017],[0.674,0.15,0.0014],[0.6847,0.1574,0.001],[0.6939,0.1666,0.0006],[0.7028,0.176,0.0003],[0.7124,0.1848,0.0]]},{"name":"iDot","r":1.05,"p":[[0.3391,0.3339,0.0],[0.3449,0.341,0.0]]},{"name":"Foundry","r":1.0,"p":[[-0.3077,0.0626,0.0],[-0.3195,0.057,0.0],[-0.3317,0.0527,0.0],[-0.3445,0.05,0.0],[-0.3574,0.0487,0.0],[-0.3704,0.0486,0.0],[-0.3834,0.0492,0.0],[-0.3964,0.0504,0.0],[-0.4092,0.0528,0.0],[-0.422,0.0548,0.0],[-0.435,0.0549,0.0],[-0.4475,0.0516,0.0],[-0.4595,0.0465,0.0],[-0.4711,0.0406,0.0],[-0.4819,0.0334,0.0],[-0.4883,0.0223,0.0],[-0.491,0.0096,0.0],[-0.4854,-0.0003,0.0008],[-0.473,0.0034,0.0014],[-0.461,0.0082,0.0019],[-0.4493,0.0137,0.002],[-0.4385,0.0211,0.002],[-0.4284,0.0293,0.002],[-0.4185,0.0377,0.002],[-0.4079,0.0452,0.002],[-0.3956,0.0487,0.002],[-0.391,0.041,0.002],[-0.3946,0.0285,0.002],[-0.3981,0.0159,0.002],[-0.4017,0.0034,0.002],[-0.4052,-0.0091,0.002],[-0.4087,-0.0216,0.002],[-0.4122,-0.0342,0.002],[-0.4157,-0.0467,0.002],[-0.4192,-0.0592,0.002],[-0.4228,-0.0717,0.002],[-0.4263,-0.0843,0.002],[-0.4298,-0.0968,0.002],[-0.4333,-0.1093,0.002],[-0.4369,-0.1218,0.002],[-0.4404,-0.1344,0.002],[-0.444,-0.1469,0.002],[-0.4476,-0.1594,0.002],[-0.4512,-0.1719,0.002],[-0.4548,-0.1844,0.002],[-0.4585,-0.1968,0.002],[-0.464,-0.2086,0.002],[-0.4709,-0.2196,0.002],[-0.4798,-0.2291,0.002],[-0.4909,-0.2358,0.002],[-0.5034,-0.2392,0.002],[-0.5164,-0.24,0.002],[-0.5292,-0.2379,0.0016],[-0.5384,-0.2293,0.001],[-0.5398,-0.2164,0.0005],[-0.5379,-0.2036,0.0001],[-0.5348,-0.1909,0.0002],[-0.5306,-0.1786,0.0006],[-0.5253,-0.1668,0.001],[-0.5188,-0.1555,0.0013],[-0.5115,-0.1447,0.0017],[-0.5036,-0.1345,0.002],[-0.4952,-0.1245,0.0023],[-0.4865,-0.1148,0.0026],[-0.4776,-0.1053,0.0029],[-0.4662,-0.0998,0.003],[-0.4535,-0.097,0.003],[-0.4406,-0.0953,0.003],[-0.4276,-0.0946,0.003],[-0.4146,-0.0944,0.003],[-0.4016,-0.0944,0.003],[-0.3886,-0.0942,0.003],[-0.3756,-0.0935,0.003],[-0.3626,-0.0931,0.0027],[-0.3496,-0.0925,0.0024],[-0.3366,-0.0918,0.0022],[-0.3236,-0.0911,0.0019],[-0.3106,-0.0905,0.0017],[-0.2976,-0.0901,0.0014],[-0.2846,-0.09,0.0011],[-0.2716,-0.0903,0.0009],[-0.2586,-0.0914,0.0006],[-0.2458,-0.0935,0.0003],[-0.2395,-0.0947,0.0],[-0.2501,-0.0871,0.0],[-0.2622,-0.086,0.0],[-0.2751,-0.0877,0.0],[-0.2871,-0.0926,0.0],[-0.2967,-0.1013,0.0],[-0.3043,-0.1118,0.0],[-0.3102,-0.1234,0.0],[-0.3151,-0.1355,0.0],[-0.319,-0.1479,0.0],[-0.3224,-0.1604,0.0],[-0.3252,-0.1731,0.0],[-0.3273,-0.186,0.0],[-0.3283,-0.1989,0.0],[-0.3275,-0.2119,0.0],[-0.3234,-0.2242,0.0],[-0.3148,-0.2338,0.0],[-0.3029,-0.2387,0.0],[-0.29,-0.24,0.0],[-0.2771,-0.2385,0.0002],[-0.2648,-0.2341,0.0005],[-0.2539,-0.2272,0.0007],[-0.2445,-0.2182,0.001],[-0.2368,-0.2077,0.0012],[-0.2305,-0.1963,0.0014],[-0.2256,-0.1843,0.0016],[-0.2218,-0.1718,0.0018],[-0.2191,-0.1591,0.002],[-0.2172,-0.1463,0.002],[-0.2158,-0.1333,0.002],[-0.2152,-0.1203,0.002],[-0.2165,-0.1074,0.002],[-0.2234,-0.0969,0.002],[-0.2361,-0.0963,0.002],[-0.2424,-0.1074,0.0022],[-0.2409,-0.1199,0.0024],[-0.2305,-0.127,0.0027],[-0.218,-0.1246,0.003],[-0.2059,-0.12,0.0025],[-0.194,-0.1146,0.002],[-0.1826,-0.1084,0.0015],[-0.1715,-0.1017,0.0009],[-0.1606,-0.0946,0.0003],[-0.1556,-0.0953,0.0],[-0.1592,-0.1078,0.0],[-0.1626,-0.1204,0.0],[-0.166,-0.1329,0.0],[-0.1692,-0.1455,0.0],[-0.1722,-0.1582,0.0],[-0.1749,-0.1709,0.0],[-0.1773,-0.1837,0.0],[-0.1791,-0.1966,0.0],[-0.1803,-0.2096,0.0],[-0.1801,-0.2226,0.0],[-0.1768,-0.235,0.0],[-0.166,-0.239,0.0001],[-0.1547,-0.2327,0.0003],[-0.1452,-0.2239,0.0005],[-0.1368,-0.214,0.0007],[-0.1292,-0.2034,0.0008],[-0.1223,-0.1924,0.0009],[-0.1158,-0.1811,0.0011],[-0.1098,-0.1696,0.0012],[-0.1042,-0.1578,0.0013],[-0.099,-0.1459,0.0014],[-0.0943,-0.1338,0.0016],[-0.0901,-0.1214,0.0017],[-0.0865,-0.1089,0.0018],[-0.0836,-0.0963,0.002],[-0.0852,-0.1032,0.0019],[-0.0879,-0.1159,0.0017],[-0.0904,-0.1287,0.0015],[-0.0929,-0.1415,0.0013],[-0.0953,-0.1543,0.0011],[-0.0976,-0.1671,0.0009],[-0.1,-0.1798,0.0007],[-0.1024,-0.1926,0.0006],[-0.1049,-0.2054,0.0004],[-0.1075,-0.2181,0.0002],[-0.1101,-0.2309,0.0],[-0.1016,-0.2399,0.0],[-0.0887,-0.2393,0.0],[-0.0764,-0.2351,0.0],[-0.0663,-0.2272,0.0],[-0.059,-0.2164,0.0],[-0.0531,-0.2049,0.0],[-0.0478,-0.193,0.0],[-0.0429,-0.1809,0.0],[-0.0381,-0.1688,0.0],[-0.0333,-0.1567,0.0],[-0.0284,-0.1447,0.0],[-0.0233,-0.1327,0.0],[-0.0178,-0.1209,0.0],[-0.0119,-0.1093,0.0],[-0.0053,-0.0981,0.0],[0.0022,-0.0875,0.0],[0.0127,-0.0934,0.0],[0.0168,-0.1057,0.0],[0.0182,-0.1186,0.0],[0.0182,-0.1316,0.0],[0.0173,-0.1446,0.0],[0.0159,-0.1575,0.0],[0.0139,-0.1704,0.0],[0.0116,-0.1832,0.0],[0.0088,-0.1959,0.0],[0.0058,-0.2086,0.0],[0.0023,-0.2211,0.0],[-0.0016,-0.2335,0.0],[0.002,-0.2215,0.0],[0.006,-0.2092,0.0],[0.0103,-0.1969,0.0],[0.0149,-0.1847,0.0],[0.0197,-0.1726,0.0],[0.0248,-0.1606,0.0],[0.0301,-0.1488,0.0],[0.0358,-0.1371,0.0],[0.0419,-0.1256,0.0],[0.0485,-0.1144,0.0],[0.0558,-0.1036,0.0],[0.0644,-0.0939,0.0],[0.0755,-0.0874,0.0],[0.0867,-0.0922,0.0],[0.0912,-0.1043,0.0],[0.0925,-0.1172,0.0],[0.0923,-0.1302,0.0],[0.0913,-0.1432,0.0],[0.0898,-0.1561,0.0],[0.0878,-0.169,0.0],[0.0854,-0.1818,0.0],[0.0828,-0.1945,0.0],[0.0799,-0.2072,0.0],[0.0768,-0.2199,0.0],[0.0745,-0.2324,0.0],[0.0841,-0.2402,0.0],[0.0969,-0.2389,0.0],[0.1091,-0.2344,0.0],[0.1195,-0.2267,0.0],[0.1282,-0.2171,0.0],[0.1364,-0.2069,0.0],[0.1441,-0.1964,0.0],[0.1516,-0.1858,0.0],[0.159,-0.1751,0.0],[0.1663,-0.1643,0.0],[0.1737,-0.1536,0.0],[0.1811,-0.1429,0.0],[0.1887,-0.1324,0.0],[0.1966,-0.122,0.0],[0.2049,-0.112,0.0],[0.2142,-0.1029,0.0],[0.2256,-0.0973,0.0],[0.2249,-0.095,0.0],[0.215,-0.0866,0.0],[0.2026,-0.0861,0.0],[0.1897,-0.0878,0.0],[0.1778,-0.0928,0.0],[0.1679,-0.1012,0.0],[0.1599,-0.1115,0.0],[0.1534,-0.1227,0.0],[0.148,-0.1346,0.0],[0.1435,-0.1468,0.0],[0.1398,-0.1592,0.0],[0.1368,-0.1719,0.0],[0.1343,-0.1847,0.0],[0.1328,-0.1976,0.0],[0.1328,-0.2106,0.0],[0.1356,-0.2232,0.0],[0.1431,-0.2337,0.0],[0.1549,-0.239,0.0],[0.1678,-0.2398,0.0],[0.1798,-0.235,0.0003],[0.1896,-0.2265,0.0005],[0.1978,-0.2164,0.0006],[0.2049,-0.2055,0.0008],[0.2112,-0.1942,0.0009],[0.2169,-0.1825,0.0011],[0.2221,-0.1706,0.0012],[0.2269,-0.1585,0.0013],[0.2312,-0.1462,0.0015],[0.2351,-0.1338,0.0016],[0.2385,-0.1212,0.0017],[0.2415,-0.1086,0.0019],[0.244,-0.0958,0.002],[0.2479,-0.0834,0.002],[0.2524,-0.0712,0.002],[0.2574,-0.0592,0.002],[0.2629,-0.0473,0.002],[0.2685,-0.0356,0.002],[0.2742,-0.0239,0.002],[0.2797,-0.0122,0.002],[0.285,-0.0003,0.002],[0.2898,0.0118,0.002],[0.2938,0.0242,0.002],[0.2968,0.0369,0.002],[0.2984,0.0498,0.002],[0.2977,0.0627,0.002],[0.2894,0.0693,0.002],[0.2767,0.0673,0.0016],[0.2678,0.0581,0.001],[0.2633,0.046,0.0005],[0.2619,0.0331,0.0001],[0.2602,0.0202,0.0],[0.2576,0.0075,0.0],[0.2552,-0.0053,0.0],[0.2529,-0.0181,0.0],[0.2507,-0.0309,0.0],[0.2485,-0.0438,0.0],[0.2464,-0.0566,0.0],[0.2442,-0.0694,0.0],[0.2422,-0.0823,0.0],[0.2401,-0.0951,0.0],[0.238,-0.108,0.0],[0.236,-0.1208,0.0],[0.2339,-0.1337,0.0],[0.2318,-0.1465,0.0],[0.2297,-0.1593,0.0],[0.2276,-0.1722,0.0],[0.2254,-0.185,0.0],[0.2232,-0.1978,0.0],[0.221,-0.2107,0.0],[0.2187,-0.2235,0.0],[0.2199,-0.2358,0.0],[0.2315,-0.2404,0.0],[0.2441,-0.2378,0.0],[0.2561,-0.2327,0.0],[0.2659,-0.2242,0.0],[0.2735,-0.2137,0.0],[0.2801,-0.2025,0.0],[0.2861,-0.1909,0.0],[0.2916,-0.1791,0.0],[0.2969,-0.1672,0.0],[0.302,-0.1553,0.0],[0.307,-0.1432,0.0],[0.312,-0.1312,0.0],[0.317,-0.1192,0.0],[0.3222,-0.1073,0.0],[0.3275,-0.0954,0.0],[0.3332,-0.0837,0.0],[0.3428,-0.0757,0.0],[0.3467,-0.0864,0.0],[0.3494,-0.0957,0.0],[0.3621,-0.098,0.0],[0.3749,-0.096,0.0],[0.3816,-0.099,0.0],[0.3794,-0.1119,0.0],[0.3762,-0.1245,0.0],[0.3725,-0.1369,0.0],[0.3685,-0.1493,0.0],[0.3644,-0.1617,0.0],[0.3603,-0.174,0.0],[0.3562,-0.1863,0.0],[0.3521,-0.1987,0.0],[0.3481,-0.2111,0.0],[0.3443,-0.2235,0.0],[0.3437,-0.236,0.0],[0.3553,-0.2404,0.0],[0.3681,-0.238,0.0],[0.38,-0.2329,0.0],[0.3889,-0.2235,0.0],[0.396,-0.2126,0.0],[0.4021,-0.2011,0.0],[0.4077,-0.1894,0.0],[0.413,-0.1775,0.0],[0.4182,-0.1656,0.0],[0.4233,-0.1536,0.0],[0.4284,-0.1416,0.0],[0.4336,-0.1297,0.0],[0.4391,-0.1179,0.0],[0.4449,-0.1063,0.0],[0.4513,-0.0949,0.0],[0.4525,-0.0975,0.0],[0.4495,-0.1102,0.0],[0.4463,-0.1228,0.0],[0.4431,-0.1354,0.0],[0.44,-0.148,0.0],[0.437,-0.1607,0.0],[0.4343,-0.1734,0.0],[0.4318,-0.1862,0.0],[0.4298,-0.1991,0.0],[0.4286,-0.212,0.0],[0.4289,-0.225,0.0],[0.4331,-0.2371,0.0],[0.4448,-0.2381,0.0],[0.4557,-0.231,0.0],[0.4648,-0.2217,0.0],[0.4729,-0.2116,0.0],[0.4803,-0.2009,0.0],[0.4872,-0.1898,0.0],[0.4935,-0.1785,0.0],[0.4994,-0.1669,0.0],[0.5049,-0.1551,0.0],[0.51,-0.1431,0.0],[0.5147,-0.131,0.0],[0.5189,-0.1187,0.0],[0.5225,-0.1062,0.0],[0.5254,-0.0935,0.0],[0.5239,-0.0997,0.0],[0.5211,-0.1124,0.0],[0.5183,-0.1251,0.0],[0.5155,-0.1378,0.0],[0.5126,-0.1505,0.0],[0.5098,-0.1632,0.0],[0.5069,-0.1759,0.0],[0.5041,-0.1886,0.0],[0.5012,-0.2013,0.0],[0.4982,-0.214,0.0],[0.4953,-0.2267,0.0],[0.4923,-0.2393,0.0],[0.4892,-0.252,0.0],[0.4862,-0.2646,0.0],[0.4831,-0.2773,0.0],[0.4799,-0.2899,0.0],[0.4767,-0.3025,0.0],[0.4734,-0.3151,0.0],[0.4686,-0.3272,0.0],[0.4618,-0.3382,0.0],[0.4524,-0.3471,0.0],[0.4407,-0.3528,0.0],[0.4279,-0.3552,0.0],[0.4149,-0.3552,0.0002],[0.4025,-0.3517,0.0009],[0.395,-0.3416,0.0017],[0.3949,-0.3287,0.0024],[0.3981,-0.3161,0.0029],[0.4046,-0.3049,0.003],[0.413,-0.295,0.003],[0.4229,-0.2866,0.003],[0.4337,-0.2793,0.003],[0.4448,-0.2725,0.003],[0.456,-0.2659,0.003],[0.4671,-0.2591,0.003],[0.4779,-0.2518,0.003],[0.4882,-0.2439,0.003],[0.4989,-0.2365,0.0027],[0.5097,-0.2292,0.0024],[0.5207,-0.2222,0.0019],[0.5319,-0.2157,0.0012],[0.5432,-0.2092,0.0005],[0.5543,-0.2026,0.0]]},{"name":"Underline","r":0.86,"p":[[-0.56,-0.3874,0.0],[-0.5351,-0.3852,0.0],[-0.5101,-0.3832,0.0],[-0.4852,-0.3814,0.0],[-0.4602,-0.3798,0.0],[-0.4352,-0.3785,0.0],[-0.4102,-0.3775,0.0],[-0.3852,-0.3769,0.0],[-0.3602,-0.3765,0.0],[-0.3351,-0.3766,0.0],[-0.3101,-0.3769,0.0],[-0.2851,-0.3775,0.0],[-0.2601,-0.3783,0.0],[-0.2351,-0.3791,0.0],[-0.21,-0.38,0.0],[-0.185,-0.3808,0.0],[-0.16,-0.3816,0.0],[-0.135,-0.3822,0.0],[-0.11,-0.3827,0.0],[-0.085,-0.383,0.0],[-0.0599,-0.3833,0.0],[-0.0349,-0.3834,0.0],[-0.0099,-0.3834,0.0],[0.0151,-0.3834,0.0],[0.0402,-0.3834,0.0],[0.0652,-0.3833,0.0],[0.0902,-0.3831,0.0],[0.1152,-0.3829,0.0],[0.1403,-0.3826,0.0],[0.1653,-0.3823,0.0],[0.1903,-0.3819,0.0],[0.2153,-0.3813,0.0],[0.2404,-0.3806,0.0],[0.2654,-0.3798,0.0],[0.2904,-0.3789,0.0],[0.3154,-0.3778,0.0],[0.3404,-0.3765,0.0],[0.3654,-0.375,0.0],[0.3903,-0.3734,0.0],[0.4153,-0.3717,0.0],[0.4403,-0.3698,0.0],[0.4652,-0.3679,0.0],[0.4901,-0.3658,0.0],[0.5151,-0.3637,0.0],[0.54,-0.3614,0.0]]}];
+  const coreGeos = [], haloGeos = [], bloomGeos = [];
+  STF_ROPE_DATA.forEach((item) => {
+    const pts = item.p.map(([x, y, z]) => new THREE.Vector3(x, y + 0.02, 0.012 + (z || 0)));
+    const rScale = item.r || 1.0;
+    const coreR = ROPE_R * rScale;
+    const haloR = GLOW_R * rScale;
+    const bloomR = BLOOM_R * rScale;
+    const isLine = pts.length === 2;
+    const curve = isLine
+      ? new THREE.LineCurve3(pts[0], pts[1])
+      : new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const coreSegs  = isLine ? 6 : Math.max(36, pts.length * 2);
+    const haloSegs  = isLine ? 4 : Math.max(24, Math.round(pts.length * 1.15));
+    const bloomSegs = isLine ? 4 : Math.max(16, Math.round(pts.length * 0.7));
+    coreGeos.push(new THREE.TubeGeometry(curve, coreSegs, coreR, 16, false));
+    haloGeos.push(new THREE.TubeGeometry(curve, haloSegs, haloR, 10, false));
+    bloomGeos.push(new THREE.TubeGeometry(curve, bloomSegs, bloomR, 8, false));
+    [pts[0], pts[pts.length - 1]].forEach((ep) => {
+      const cap = new THREE.SphereGeometry(coreR, 14, 10);
+      cap.translate(ep.x, ep.y, ep.z);
+      coreGeos.push(cap);
+      const hCap = new THREE.SphereGeometry(haloR, 10, 8);
+      hCap.translate(ep.x, ep.y, ep.z);
+      haloGeos.push(hCap);
+    });
+  });
+
+  const stfCoreMesh = new THREE.Mesh(_mergeNeonGeos(coreGeos), stfNeonRopeMat);
+  const stfHaloMesh = new THREE.Mesh(_mergeNeonGeos(haloGeos), stfNeonHaloMat);
+  const stfBloomMesh = new THREE.Mesh(_mergeNeonGeos(bloomGeos), stfNeonBloomMat);
+  stfCoreMesh.castShadow = false; stfCoreMesh.receiveShadow = false;
+  stfHaloMesh.castShadow = false; stfHaloMesh.receiveShadow = false;
+  stfBloomMesh.castShadow = false; stfBloomMesh.receiveShadow = false;
+  neonSignG.add(stfCoreMesh, stfHaloMesh, stfBloomMesh);
+
+  pcShelfG.add(neonSignG);
+})();
+scene.add(pcShelfG);
 
 const mmC = document.createElement('canvas'); mmC.width = 960; mmC.height = 558;
 const mmCtx = mmC.getContext('2d'); const mmTex = new THREE.CanvasTexture(mmC);
@@ -43151,6 +44144,46 @@ function updateCatEyes3d(mode) {
     ctx.beginPath();
     ctx.ellipse(128, 198, 44, 20, 0, 0, Math.PI * 2);
     ctx.fill();
+  } else if (mode === 'puss') {
+    // Huge dilated Puss-in-Boots hypnotizing sparkling eyes!
+    ctx.fillStyle = '#581c0c';
+    ctx.beginPath(); ctx.arc(128, 128, 126, 0, Math.PI * 2); ctx.fill();
+    const rimG = ctx.createRadialGradient(128, 128, 84, 128, 128, 118);
+    rimG.addColorStop(0, '#020617');
+    rimG.addColorStop(0.72, '#065f46');
+    rimG.addColorStop(0.90, '#a3e635');
+    rimG.addColorStop(1, '#fde047');
+    ctx.fillStyle = rimG;
+    ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.fill();
+    // Giant glossy black pupil filling almost the whole eye
+    ctx.fillStyle = '#030712';
+    ctx.beginPath(); ctx.arc(128, 128, 98, 0, Math.PI * 2); ctx.fill();
+    // Soft cyan-white lower water-glisten crescent
+    const glG = ctx.createRadialGradient(128, 186, 6, 128, 186, 56);
+    glG.addColorStop(0, 'rgba(186, 230, 253, 0.85)');
+    glG.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    ctx.fillStyle = glG;
+    ctx.beginPath(); ctx.arc(128, 186, 56, 0, Math.PI * 2); ctx.fill();
+    // Big luminous specular catchlights
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(90, 82, 34, 28, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(166, 162, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(154, 86, 10, 0, Math.PI * 2); ctx.fill();
+    // 4-point star sparkle inside the eye
+    const drawStar = (sx, sy, rOut, rIn) => {
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4;
+        const rr = k % 2 === 0 ? rOut : rIn;
+        const px = sx + Math.cos(ang) * rr, py = sy + Math.sin(ang) * rr;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+    };
+    ctx.fillStyle = '#fef08a';
+    drawStar(158, 114, 22, 6);
+    ctx.fillStyle = '#ffffff';
+    drawStar(96, 154, 15, 4);
   } else if (mode === 'panic') {
     ctx.fillStyle = '#0f172a';
     ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
@@ -43200,12 +44233,53 @@ const catEyeMat = new THREE.MeshBasicMaterial({
   polygonOffsetFactor: -2,
   polygonOffsetUnits: -2
 });
+const catEyeMeshes = [];
 [-1, 1].forEach(side => {
   const eyeMesh = new THREE.Mesh(catEyeGeo, catEyeMat);
   eyeMesh.position.set(side * 0.058, 0.242, 0.342);
   eyeMesh.rotation.set(-0.08, side * 0.38, 0);
   catG.add(eyeMesh);
+  catEyeMeshes.push(eyeMesh);
 });
+
+// Twinkling 4-point star sparkles around Mochi's face during Puss-in-Boots treat begging
+const catSparkleG = new THREE.Group();
+const catSparkleSprites = [];
+{
+  const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64;
+  const sg = sc.getContext('2d');
+  const gr = sg.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(254,240,138,0.85)');
+  gr.addColorStop(1, 'rgba(254,240,138,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
+  sg.fillStyle = '#ffffff';
+  sg.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const ang = (k * Math.PI) / 4;
+    const rr = k % 2 === 0 ? 28 : 6;
+    const px = 32 + Math.cos(ang) * rr, py = 32 + Math.sin(ang) * rr;
+    if (k === 0) sg.moveTo(px, py); else sg.lineTo(px, py);
+  }
+  sg.closePath(); sg.fill();
+  const sTex = new THREE.CanvasTexture(sc); sTex.colorSpace = THREE.SRGBColorSpace;
+  const spOffsets = [
+    { x: -0.105, y: 0.292, z: 0.365, ph: 0.0 },
+    { x:  0.108, y: 0.286, z: 0.365, ph: 1.7 },
+    { x: -0.072, y: 0.195, z: 0.372, ph: 3.1 },
+    { x:  0.075, y: 0.200, z: 0.372, ph: 4.5 }
+  ];
+  spOffsets.forEach((o) => {
+    const mat = new THREE.SpriteMaterial({ map: sTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(o.x, o.y, o.z);
+    sp.scale.set(0.065, 0.065, 1);
+    catSparkleG.add(sp);
+    catSparkleSprites.push({ sp, mat, ox: o.x, oy: o.y, oz: o.z, ph: o.ph });
+  });
+}
+catSparkleG.visible = false;
+catG.add(catSparkleG);
 
 // 5. Front tinkering paws (ONLY shown when PLAYING_MULTIPLUG!)
 const catTinkerPaws = new THREE.Group();
@@ -43525,7 +44599,14 @@ tagObj(catG, 'cat', () => {
   if (window.cat && cat.state === 'AQ_HAS_NEMO') return `E / Click: Boop Mochi to Drop Nemo (${cat.nemoBoops || 0}/3)! 🐠`;
   if (window.cat && cat.state === 'AQ_FISHING') return 'E / Click: Shoo Mochi Away from Aquarium! 🐾';
   if (window.cat && cat.state === 'AQ_CURIOUS') return 'E / Click: Shoo Mochi!';
-  if (window.cat && cat.state === 'ON_CASING') return `E / Click: Boop Cat off PC (${game.cat.boops}/5)!`;
+  if (window.cat && cat.state === 'BEGGING_TREAT') {
+    if (catCareState.heldTreatIdx >= 0) return 'E / Click: Give Cat Treat to Mochi! 🥺✨';
+    const rem = catCareState.treatPacks.filter(s => s !== 'USED').length;
+    return rem > 0
+      ? `🥺 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s)! Grab from Left Desk Drawer`
+      : `😿 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s) — No treats left!`;
+  }
+  if (window.cat && cat.state === 'ON_CASING') return `E / Click: Boop Cat off PC (${game.cat.boops}/${cat.casingBoopsRequired || 5})!`;
   if (window.cat && cat.state === 'ON_KEYBOARD') return 'E / Click: Shoo Cat • Drag Swipe / P: Pet';
   if (window.cat && cat.isShooable()) return 'E / Click: Shoo Mochi!';
   return 'Sleeping Mochi 😺';
@@ -43812,6 +44893,7 @@ function triggerCat(kind) {
   else if (kind === 'ON_CASING') cat.goToCasing();
   else if (kind === 'PLAYING_MULTIPLUG') cat.goToMultiplug();
   else if (kind === 'MONITOR_ATTACK') cat.goMonitorAttack();
+  else if (kind === 'BEGGING_TREAT') cat.goToBegTreat();
   else cat.returnToSleep();
   bridge3d.syncSourceTo3d();
 }
@@ -44509,17 +45591,28 @@ function requireEmptyHandsForPickup(itemName = 'that') {
   return true;
 }
 
+function returnCatTreatPackToDrawer(silent = false) {
+  const idx = catCareState.heldTreatIdx;
+  if (idx < 0 || catCareState.treatPacks[idx] !== 'HELD') return;
+  catCareState.treatPacks[idx] = 'DRAWER';
+  catCareState.heldTreatIdx = -1;
+  if (catTreatPackMeshes[idx]) catTreatPackMeshes[idx].rotation.set(0, 0, 0);
+  if (!silent) {
+    sfx.playBeep(185, 'sine', 0.06, 0.10);
+    toast('Put the cat treat pack back in the left desk drawer.', 'neutral');
+  }
+}
+
 function returnCatFoodPackToDrawer(silent = false) {
   if (catCareState.foodPackLoc !== 'HELD') return;
   catCareState.foodPackLoc = 'DRAWER';
   catCareState.foodPourTimer = 0;
   catFoodPackG.rotation.set(0, 0, 0);
-  const wasEmpty = catCareState.foodPackUses <= 0;
-  if (wasEmpty) catCareState.foodPackUses = 2;
+  const isEmpty = catCareState.foodPackUses <= 0;
   if (!silent) {
     sfx.playBeep(175, 'sine', 0.06, 0.10);
-    toast(wasEmpty
-      ? 'Put empty cat food pack back — fresh 2/2 pack ready in the left desk drawer!'
+    toast(isEmpty
+      ? 'Put empty cat food pack back — order Cat Food ($4) from the Pet Store (B) to refill!'
       : 'Put the cat food pack back in the left desk drawer.', 'neutral');
   }
 }
@@ -44803,6 +45896,7 @@ function dockHeldItemIfAny() {
   if (typeof yogaBall !== 'undefined' && yogaBall.grabbed) { yogaBall.grabbed = false; }
   if (typeof heldTennisBalls !== 'undefined' && heldTennisBalls.length > 0) { returnAllTennisBalls(true); }
   if (typeof catCareState !== 'undefined' && catCareState.foodPackLoc === 'HELD') { returnCatFoodPackToDrawer(true); }
+  if (typeof catCareState !== 'undefined' && catCareState.heldTreatIdx >= 0) { returnCatTreatPackToDrawer(true); }
   if (typeof catCareState !== 'undefined' && catCareState.waterBowlLoc === 'HELD') { returnCatWaterBowlToMat(true); }
   if (typeof miniAquariumState !== 'undefined' && miniAquariumState.feedLoc === 'HELD') { returnFishFeedToDrawer(true); }
 }
@@ -44893,6 +45987,7 @@ function isHitInInteractRange(hit) {
   if (kind === 'deskDrawerCenter') return game.seated || isNearRoomPoint(1.63, -2.01, 2.6);
   if (kind === 'deskDrawerLeft') return game.seated || isNearRoomPoint(0.19, -2.01, 2.6);
   if (kind === 'catFoodPack') return catCareState.foodPackLoc === 'DRAWER' && deskLeftDrawer.prog > 0.25 && (game.seated || isNearRoomPoint(0.19, -2.05, 2.6));
+  if (kind === 'catTreatPack') return typeof ref === 'number' && catCareState.treatPacks[ref] === 'DRAWER' && deskLeftDrawer.prog > 0.25 && (game.seated || isNearRoomPoint(0.19, -2.05, 2.6));
   if (kind === 'catFoodBowl' || kind === 'catWaterBowl' || kind === 'catWaterSlot') return !game.seated && isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45);
   if (kind === 'bathFaucet') return !game.seated && window._bathFaucetPos && isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
@@ -44989,11 +46084,15 @@ function triggerInteract(kind, ref) {
     setTimeout(() => sfx.playBeep(deskCenterDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
   } else if (kind === 'fishFeed') {
     if (miniAquariumState.feedLoc !== 'DRAWER') return;
+    if (miniAquariumState.feedUses <= 0) {
+      toast('🐠 Fish Feed is empty (0/4)! Order Fish Food ($5) from the Pet Store (B).', 'warn');
+      return;
+    }
     if (!requireEmptyHandsForPickup('the fish feed')) return;
     dockHeldItemIfAny();
     miniAquariumState.feedLoc = 'HELD';
     sfx.playBeep(280, 'sine', 0.07, 0.12);
-    toast('🐠 Grabbed Fish Feed — Bring it to the mini aquarium! (Put back in left drawer when done)', 'neutral');
+    toast(`🐠 Grabbed Fish Feed (${miniAquariumState.feedUses}/4 refills left) — Bring to the mini aquarium! (Q / RMB to put back)`, 'neutral');
   } else if (kind === 'miniAquarium') {
     if (game.seated || !isNearRoomPoint(-2.08, -4.10, 2.55)) {
       toast('Walk closer to the mini aquarium!', 'warn');
@@ -45039,10 +46138,15 @@ function triggerInteract(kind, ref) {
     }
     if (miniAquariumState.feedLoc === 'HELD') {
       if (miniAquariumState.feedPourTimer > 0) return;
+      if (miniAquariumState.feedUses <= 0) {
+        toast('🐠 Fish Feed is empty (0/4)! Order Fish Food ($5) from the Pet Store (B).', 'warn');
+        return;
+      }
       if (!miniAquariumState.hungry && miniAquariumState.hungerTimer < 60) {
         toast("🐠 They're already full! Just enough food — wait before feeding again.", "neutral");
         return;
       }
+      miniAquariumState.feedUses = Math.max(0, miniAquariumState.feedUses - 1);
       miniAquariumState.hungerTimer = 0;
       miniAquariumState.hungry = false;
       miniAquariumState.hungryWarned = false;
@@ -45088,7 +46192,9 @@ function triggerInteract(kind, ref) {
         setTimeout(() => sfx.playBeep(660, 'sine', 0.05, 0.08), 160);
         setTimeout(() => sfx.playBeep(780, 'sine', 0.06, 0.08), 340);
       }
-      toast('🐠 Sprinkling fish flakes! Put the Fish Feed back in the left desk drawer when done.', 'bonus');
+      toast(miniAquariumState.feedUses <= 0
+        ? '🐠 Sprinkling last fish flakes (0/4 left)! Order Fish Food ($5) from the Pet Store (B)!'
+        : `🐠 Sprinkling fish flakes! (${miniAquariumState.feedUses}/4 refills left) — Put back in left desk drawer.`, 'bonus');
     } else if (miniAquariumState.hungry) {
       toast('🐠 The fish are hungry! Open the left desk drawer to grab Fish Feed before they splash Ginger!', 'warn');
     } else {
@@ -45104,6 +46210,10 @@ function triggerInteract(kind, ref) {
       returnCatFoodPackToDrawer(false);
       return;
     }
+    if (deskLeftDrawer.open && catCareState.heldTreatIdx >= 0) {
+      returnCatTreatPackToDrawer(false);
+      return;
+    }
     if (deskLeftDrawer.open && miniAquariumState.feedLoc === 'HELD') {
       returnFishFeedToDrawer(false);
       return;
@@ -45113,11 +46223,23 @@ function triggerInteract(kind, ref) {
     setTimeout(() => sfx.playBeep(deskLeftDrawer.open ? 195 : 95, 'sine', 0.07, 0.10), 65);
   } else if (kind === 'catFoodPack') {
     if (catCareState.foodPackLoc !== 'DRAWER') return;
+    if (catCareState.foodPackUses <= 0) {
+      toast('🐱 Cat Food Pack is empty (0/4)! Order Cat Food ($4) from the Pet Store (B).', 'warn');
+      return;
+    }
     if (!requireEmptyHandsForPickup('the cat food pack')) return;
     dockHeldItemIfAny();
     catCareState.foodPackLoc = 'HELD';
     sfx.playBeep(260, 'sine', 0.07, 0.12);
-    toast(`🐟 Grabbed Cat Food Pack (${catCareState.foodPackUses}/2 refills left) — Bring to Ginger's bowl! (Q / RMB to put back)`, 'neutral');
+    toast(`🐟 Grabbed Cat Food Pack (${catCareState.foodPackUses}/4 refills left) — Bring to Ginger's bowl! (Q / RMB to put back)`, 'neutral');
+  } else if (kind === 'catTreatPack' && typeof ref === 'number') {
+    if (catCareState.treatPacks[ref] !== 'DRAWER') return;
+    if (!requireEmptyHandsForPickup('the cat treat pack')) return;
+    dockHeldItemIfAny();
+    catCareState.treatPacks[ref] = 'HELD';
+    catCareState.heldTreatIdx = ref;
+    sfx.playBeep(310, 'sine', 0.07, 0.12);
+    toast('🍬 Grabbed Cat Treat Pack! Click / press E on Mochi to give it! (Q / RMB to put back)', 'neutral');
   } else if (kind === 'catFoodBowl') {
     if (game.seated || !isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45)) {
       toast('Walk closer to Ginger\'s bowls!', 'warn');
@@ -45130,7 +46252,7 @@ function triggerInteract(kind, ref) {
     if (catCareState.foodPackLoc === 'HELD') {
       if (catCareState.foodPourTimer > 0) return;
       if (catCareState.foodPackUses <= 0) {
-        toast('This cat food pack is empty! Put it back in the left desk drawer for a fresh pack.', 'warn');
+        toast('Cat food pack is empty (0/4)! Order Cat Food ($4) from the Pet Store (B).', 'warn');
         return;
       }
       if (catCareState.foodServings >= 2) {
@@ -45155,9 +46277,9 @@ function triggerInteract(kind, ref) {
       updateCatBowlVisuals();
       sfx.kibblePour();
       if (catCareState.foodPackUses <= 0) {
-        toast('🥣 Poured Ginger\'s food! Pack is now empty — put it back in the left desk drawer.', 'bonus');
+        toast('🥣 Poured Ginger\'s food! Pack is now empty (0/4) — order Cat Food ($4) from the Pet Store (B)!', 'bonus');
       } else {
-        toast(`🥣 Poured Ginger's food! (${catCareState.foodPackUses} refill left) — Put pack back in the left desk drawer.`, 'bonus');
+        toast(`🥣 Poured Ginger's food! (${catCareState.foodPackUses}/4 refills left) — Put pack back in the left desk drawer.`, 'bonus');
       }
     } else if (catCareState.foodServings <= 0) {
       toast('Food bowl is empty! Open the leftmost desk drawer to grab the cat food pack.', 'warn');
@@ -45301,6 +46423,22 @@ function triggerInteract(kind, ref) {
     const maxReach = isPlug ? 2.4 : 2.95;
     if ((isPlug && game.seated) || !isNearRoomPoint(game.cat.x, game.cat.z, maxReach)) {
       toast('Walk closer to reach Mochi!', 'warn');
+      return;
+    }
+    if (cat.state === 'BEGGING_TREAT') {
+      const tIdx = catCareState.heldTreatIdx;
+      if (tIdx >= 0 && catCareState.treatPacks[tIdx] === 'HELD') {
+        catCareState.treatPacks[tIdx] = 'USED';
+        catCareState.heldTreatIdx = -1;
+        if (catTreatPackMeshes[tIdx]) catTreatPackMeshes[tIdx].visible = false;
+        cat.giveTreat();
+        bridge3d.syncSourceTo3d();
+      } else {
+        const rem = catCareState.treatPacks.filter(s => s !== 'USED').length;
+        toast(rem > 0
+          ? '🥺 Mochi wants a treat! Open the left desk drawer to grab a Cat Treat pack!'
+          : '😿 No treat packs left in the left desk drawer!', 'warn');
+      }
       return;
     }
     if (cat.isShooable()) cat.shoo('player');
@@ -45720,10 +46858,16 @@ function startRun(mode) {
   deskSpareDrawer.prog = 0;
   deskSpareDrawerG.position.z = DESK_DRAWER_BASE_Z;
   Object.assign(catCareState, {
-    foodServings: 2, waterServings: 4, foodPackUses: 2,
+    foodServings: 2, waterServings: 4, foodPackUses: 4,
     foodPackLoc: 'DRAWER', waterBowlLoc: 'MAT',
+    treatPacks: ['DRAWER', 'DRAWER'], heldTreatIdx: -1,
     eatTimer: 0, checkedHalfway: false, wantsToEat: false,
     loudMeowTimer: 0, faucetStreamTimer: 0
+  });
+  catTreatPackMeshes.forEach((m) => {
+    m.visible = true;
+    m.rotation.set(0, 0, 0);
+    m.position.set(m.userData.drawerX, DESK_Y - 0.214, -2.30);
   });
   catCareState.foodPourTimer = 0;
   for (let pk = 0; pk < catCareState.pourKibbles.length; pk++) {
@@ -45739,6 +46883,7 @@ function startRun(mode) {
     miniAquariumState.hungry = false;
     miniAquariumState.hungryWarned = false;
     miniAquariumState.feedLoc = 'DRAWER';
+    miniAquariumState.feedUses = 4;
     miniAquariumState.feedPourTimer = 0;
     miniAquariumState.feedAutoReturn = false;
     miniAquariumState.feedingFrenzyTimer = 0;
@@ -46267,7 +47412,7 @@ window.addEventListener('mouseup', e => {
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button === 2 && e.pointerType !== 'touch') {
     updateCursorNdc(e);
-    const holdingDroppable = juggleState.active || heldTennisBalls.length > 0 || heldRing || heldDart || bball.grabbed || yogaBall.grabbed || hula.mode !== 'FLOOR' || catCareState.foodPackLoc === 'HELD' || catCareState.waterBowlLoc === 'HELD' || miniAquariumState.feedLoc === 'HELD';
+    const holdingDroppable = juggleState.active || heldTennisBalls.length > 0 || heldRing || heldDart || bball.grabbed || yogaBall.grabbed || hula.mode !== 'FLOOR' || catCareState.foodPackLoc === 'HELD' || catCareState.heldTreatIdx >= 0 || catCareState.waterBowlLoc === 'HELD' || miniAquariumState.feedLoc === 'HELD';
     if (!holdingDroppable && !swBal.balancing && tryStartSwitchPress('rmb', e.clientX, e.clientY)) {
       if (isUrgentOverlayOpen() || isStoreOrInvOpen()) {
         swBal.pressActive = false; swBal.pressSource = null;
@@ -46332,6 +47477,7 @@ window.addEventListener('pointerup', e => {
     else if (yogaBall.grabbed && game.started && !game.paused && !game.over) { yogaBall.grabbed = false; yogaBall.vx = yogaBall.vz = 0; yogaBall.vy = -0.3; }
     else if (hula.mode !== 'FLOOR' && game.started && !game.paused && !game.over) dropHulaHoop('TAKEN OFF');
     else if (catCareState.foodPackLoc === 'HELD' && game.started && !game.paused && !game.over) returnCatFoodPackToDrawer(false);
+    else if (catCareState.heldTreatIdx >= 0 && game.started && !game.paused && !game.over) returnCatTreatPackToDrawer(false);
     else if (catCareState.waterBowlLoc === 'HELD' && game.started && !game.paused && !game.over) returnCatWaterBowlToMat(false);
     else if (miniAquariumState.feedLoc === 'HELD' && game.started && !game.paused && !game.over) returnFishFeedToDrawer(false);
     return;
@@ -46837,6 +47983,7 @@ window.addEventListener('keydown', e => {
     if (heldDart) { dropDart(); return; }
     if (bball.grabbed) { dropBasketball(); return; }
     if (catCareState.foodPackLoc === 'HELD') { returnCatFoodPackToDrawer(false); return; }
+    if (catCareState.heldTreatIdx >= 0) { returnCatTreatPackToDrawer(false); return; }
     if (catCareState.waterBowlLoc === 'HELD') { returnCatWaterBowlToMat(false); return; }
     if (miniAquariumState.feedLoc === 'HELD') { returnFishFeedToDrawer(false); return; }
   }
@@ -47104,6 +48251,7 @@ if (DEV_MODE) {
   document.getElementById('devCatPcBurn').onclick = () => placeCatOnHotPc(105.0, 18.2, true);
   document.getElementById('devCatPlug').onclick = () => triggerCat('PLAYING_MULTIPLUG');
   document.getElementById('devCatMon').onclick = () => triggerCat('MONITOR_ATTACK');
+  document.getElementById('devCatBegTreat').onclick = () => { triggerCat('BEGGING_TREAT'); toast('[DEV] Ginger is begging for a treat with sparkling eyes (10s)! Grab a Cat Treat from the left desk drawer.', 'warn'); };
   document.getElementById('devFishSplashCat').onclick = () => {
     if (!window.cat || typeof miniAquariumState === 'undefined') return;
     if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
@@ -47580,7 +48728,7 @@ function updatePeripheralVisuals(time) {
 [
   bayDecorG, miniAquariumStaticG, bedG, nsG, backWallDecorG, bathG, hoopG, throwSpotGroup,
   dartboardG, dartRackG, ringTossG, floorBarG, ringTrayG,
-  tennisTrayG, wallOutletG, wallPlug, acStaticG, acOutletG, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG
+  tennisTrayG, wallOutletG, wallPlug, acStaticG, acOutletG, deskUnderglowG, hexWallG, rugMesh, phoneStandG, deskApronG, bedWallDecorG, pcShelfG
 ].forEach(freezeStatic);
 
 const _rayHits = [];
@@ -48271,6 +49419,30 @@ function animate() {
         camera.position.z + _ybDir.z * 0.56 + nz * 0.23
       );
       catFoodPackG.rotation.set(0.95, player.yaw + 0.18, -0.15);
+    }
+  }
+  // Sync 2 grabbable Cat Treat Packs (in left drawer, held in hand, or hidden once used)
+  for (let ti = 0; ti < catTreatPackMeshes.length; ti++) {
+    const tm = catTreatPackMeshes[ti];
+    const tLoc = catCareState.treatPacks[ti];
+    if (tLoc === 'USED') {
+      tm.visible = false;
+    } else if (tLoc === 'DRAWER') {
+      tm.visible = true;
+      tm.position.set(tm.userData.drawerX, DESK_Y - 0.214, -2.30 + deskLeftDrawer.prog * deskLeftDrawer.maxSlide);
+      tm.rotation.set(0, 0, 0);
+    } else if (tLoc === 'HELD') {
+      tm.visible = true;
+      camera.getWorldDirection(_ybDir);
+      const rx = -_ybDir.z, rz = _ybDir.x;
+      const rLen = Math.hypot(rx, rz) || 1;
+      const nx = rx / rLen, nz = rz / rLen;
+      tm.position.set(
+        camera.position.x + _ybDir.x * 0.50 + nx * 0.21,
+        camera.position.y + _ybDir.y * 0.50 - 0.19 + Math.sin(t * 3.8) * 0.007,
+        camera.position.z + _ybDir.z * 0.50 + nz * 0.21
+      );
+      tm.rotation.set(0.92, player.yaw + 0.18, -0.14);
     }
   }
   for (let pk = 0; pk < catCareState.pourKibbles.length; pk++) {
@@ -49893,6 +51065,49 @@ function animate() {
     monitorLight.intensity = 0.06;
   }
 
+  // Floating PC Shelf under-LED accent (syncs with room RGB when active, warm ambient glow otherwise; zero extra PointLights)
+  if (typeof pcShelfLedMat !== 'undefined') {
+    if (rgbState.active) {
+      const shRgb = evalRoomRgbColor(t, rgbState, 2.6, _roomRgbTmp);
+      pcShelfLedMat.color.copy(shRgb).multiplyScalar(0.65 + 0.45 * rgbState.effBright);
+      pcShelfLedMat.emissive.copy(shRgb).multiplyScalar(1.65 * rgbState.effBright);
+    } else if (game.lightOn) {
+      pcShelfLedMat.color.set('#fcd34d');
+      pcShelfLedMat.emissive.set('#f59e0b');
+      pcShelfLedMat.emissiveIntensity = 0.55;
+    } else {
+      pcShelfLedMat.color.set('#fbbf24');
+      pcShelfLedMat.emissive.set('#d97706');
+      pcShelfLedMat.emissiveIntensity = 0.35;
+    }
+    if (rgbState.active) pcShelfLedMat.emissiveIntensity = 1.0;
+  }
+  if (stfNeonRopeMat) {
+    if (rgbState.active) {
+      const nRgb = evalRoomRgbColor(t, rgbState, 2.2, _roomRgbTmp);
+      const nHsl = _animSharedHsl;
+      nRgb.getHSL(nHsl);
+      nRgb.setHSL(nHsl.h, Math.min(1.0, nHsl.s * 1.15), Math.max(0.56, Math.min(0.74, nHsl.l)));
+      stfNeonRopeMat.color.copy(nRgb).lerp(_stfWhiteCol, 0.42);
+      stfNeonRopeMat.emissive.copy(nRgb).multiplyScalar(1.85 * rgbState.effBright);
+      stfNeonRopeMat.emissiveIntensity = 1.0;
+      if (stfNeonHaloMat) {
+        stfNeonHaloMat.color.copy(nRgb);
+        stfNeonHaloMat.opacity = Math.min(0.24, 0.10 + 0.14 * rgbState.effBright);
+      }
+      if (stfNeonBloomMat) {
+        stfNeonBloomMat.color.copy(nRgb);
+        stfNeonBloomMat.opacity = Math.min(0.15, 0.06 + 0.09 * rgbState.effBright);
+      }
+    } else {
+      stfNeonRopeMat.color.set('#1e293b');
+      stfNeonRopeMat.emissive.set('#000000');
+      stfNeonRopeMat.emissiveIntensity = 0.0;
+      if (stfNeonHaloMat) stfNeonHaloMat.opacity = 0.0;
+      if (stfNeonBloomMat) stfNeonBloomMat.opacity = 0.0;
+    }
+  }
+
   // RGB Hexagon Wall Panels (above monitor) — hidden until bought & equipped in Gamers Store
   if (typeof hexPanels !== 'undefined' && hexPanels.length) {
     const hasHexWall = !!(game.pcBuild && game.pcBuild.hexWall);
@@ -50046,7 +51261,7 @@ function getCatSurfaceHeightAtPoint(wx, wz, state, spotIdx) {
   if (state === 'ON_CASING') return DESK_Y + (PC_H + 0.04) * PC_SCALE;
   if (state === 'ON_KEYBOARD') return DESK_Y + 0.045;
   if (state === 'OIIA_DANCE') return DESK_Y + 0.025;
-  if (state === 'STARING' || state === 'SHAKING') return DESK_Y + 0.015;
+  if (state === 'STARING' || state === 'SHAKING' || state === 'BEGGING_TREAT') return DESK_Y + 0.015;
   if (state === 'PLAYING_MULTIPLUG') return 0.0;
   if (state === 'CHAD_PREP' || state === 'CHAD_SMUG' || state === 'AQ_CURIOUS' || state === 'AQ_FISHING' || state === 'AQ_HAS_NEMO' || state === 'POTTY_MEOW' || state === 'POTTY_SCRATCH') return 1.09;
   if (state === 'POTTY_POOPING') return 0.48;
@@ -50252,7 +51467,7 @@ function updateActorVisuals3d(t, dt) {
     } else if (cat.state === 'ON_CASING') {
       // Face the angled PC casing front panel direction (+X local), no player billboard tracking
       wantYaw = pcGroup.rotation.y + Math.PI / 2;
-    } else if (cat.state === 'ON_KEYBOARD') {
+    } else if (cat.state === 'ON_KEYBOARD' || cat.state === 'BEGGING_TREAT') {
       wantYaw = Math.atan2(player.x - game.cat.x, player.z - game.cat.z);
     } else if (moveDist > 0.002) {
       wantYaw = Math.atan2(dx, dz);
@@ -50263,7 +51478,8 @@ function updateActorVisuals3d(t, dt) {
     catG.rotation.y = actorAnimState.catYaw + (isChadKick ? (cat.chadSpinAngle || 0) : 0) + (isOiiaDance ? (cat.oiiaSpinAngle || 0) : 0);
 
     // Roll/Pitch tilt for simple floating walk, wet-dog shake, or leap
-    let rollZ = isWalkingFloor ? Math.sin(t * 11.5) * 0.095 : 0;
+    const isBeggingTreat = cat.state === 'BEGGING_TREAT';
+    let rollZ = isWalkingFloor ? Math.sin(t * 11.5) * 0.095 : (isBeggingTreat ? Math.sin(t * 2.4) * 0.13 : 0);
     if (cat.shakeTimer > 0) {
       const swing = Math.min(1, cat.shakeTimer / 0.35);
       rollZ = Math.sin(((cat.shakeDuration || 1.2) - cat.shakeTimer) * 34) * 0.34 * swing;
@@ -50288,7 +51504,9 @@ function updateActorVisuals3d(t, dt) {
                   ? (0.24 + Math.sin(t * 9.5) * 0.11)
                   : (cat.state === 'MEOWING_EMPTY_BOWL'
                       ? (-0.10 + Math.sin(t * 5.2) * 0.06)
-                      : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0))))))));
+                      : (isBeggingTreat
+                          ? (-0.20 + Math.sin(t * 3.8) * 0.04)
+                          : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0)))))))));
     catG.rotation.z = rollZ;
     catG.rotation.x = pitchX;
 
@@ -50314,7 +51532,20 @@ function updateActorVisuals3d(t, dt) {
     catTail.rotation.y = Math.sin(t * tailRate) * (cat.isPanic ? 0.65 : 0.38);
     catTail.rotation.x = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
 
-    updateCatEyes3d(cat.isPanic ? 'panic' : (isAqHasNemo ? 'happy' : (catAsleep ? 'sleep' : 'awake')));
+    updateCatEyes3d(cat.isPanic ? 'panic' : (isBeggingTreat ? 'puss' : (isAqHasNemo ? 'happy' : (catAsleep ? 'sleep' : 'awake'))));
+    const eyeS = isBeggingTreat ? (1.34 + Math.sin(t * 6.0) * 0.05) : 1.0;
+    for (let ei = 0; ei < catEyeMeshes.length; ei++) catEyeMeshes[ei].scale.set(eyeS, eyeS, 1);
+    catSparkleG.visible = isBeggingTreat && !cat.isPanic;
+    if (catSparkleG.visible) {
+      for (let si = 0; si < catSparkleSprites.length; si++) {
+        const sk = catSparkleSprites[si];
+        const tw = 0.5 + 0.5 * Math.sin(t * 7.5 + sk.ph);
+        sk.sp.position.set(sk.ox, sk.oy + Math.sin(t * 3.4 + sk.ph) * 0.012, sk.oz);
+        const ss = 0.036 + tw * 0.048;
+        sk.sp.scale.set(ss, ss, 1);
+        sk.mat.opacity = 0.35 + tw * 0.65;
+      }
+    }
     catZzzG.visible = catAsleep && !cat.isPanic;
     catSunglassesG.visible = isOiiaDance;
 
