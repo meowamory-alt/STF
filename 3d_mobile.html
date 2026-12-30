@@ -151,7 +151,58 @@ Rules for ALL agents when editing this file:
   - User Request: Short summary of what the user asked you to do
   - What Changed: Exact functions/sections modified
 
-[EDIT 1 - LATEST] (2026-12-30 12:07 UTC)
+[EDIT 1 - LATEST]
+- Edited By: Antigravity (auditing Gemini upload)
+- Previous Edit Time: 2026-12-30 13:05+ UTC
+- Edit Time: 2026-12-30 13:40 UTC
+- User Request: Run automatic handoff workflow on uploaded 3d_mobile-atnyao.html.
+- What Changed: Verified all 19 scripts, invariants, resetDrinkSystem(), and
+  perf rules for Gemini mini-fridge/drink-temp/can-tab/cap/mobileDrinkBtn/
+  cat-knock-drink edits. Fixed missing generateMipmaps = false and
+  anisotropy = 1 on live-updated _mfTempTex per AGENTS.md. Regenerated
+  3d_standalone.html with exact code parity.
+
+[EDIT 2] (2026-12-30 13:10 UTC)
+- Task: Fix Mochi knocking with her butt and teleporting away after try 3; make her stare at the player for 3 seconds before resuming her day normally.
+- Files/Sections Modified: drinkKnockState, _cancelCatKnockDrink(), startCatKnockDrink(), updateDrinkSystem(), updateActorVisuals3d().
+- What Changed: Moved _isKnockActive and _isPostKnockStare to the top of the wantYaw priority chain so STARING's Math.PI no longer overwrites catG.rotation.y (she now faces the drink head-first while paw-swatting). Removed instant returnToSleep() teleport on try 3 and added a 3.0s postKnockTimer where Mochi stays on the desk staring at the player before continuing normally.
+
+[EDIT 2] (2026-12-30 13:05 UTC)
+- Task: Fix Mochi not knocking down desk drinks (instant cancel on frame 1).
+- Files/Sections Modified: startCatKnockDrink(), updateDrinkSystem().
+- What Changed: Root cause — startCatKnockDrink() set cat.timer = 14 instead of cat.stareTimer, so OrangeCat.update()'s case 'STARING' saw stareTimer <= 0 on the next frame, transitioned away, and triggered _cancelCatKnockDrink(). Fixed by setting cat.stareTimer = 20, clearing routeSpec/isPanic, and holding stareTimer/kbTimer >= 6.0 while active.
+
+[EDIT 2] (2026-12-30 13:02 UTC)
+- Task: Make Mochi knock desk drinks cleanly off the table in 3 exact tries from any spot, animate her front paw swatting the drink, and add a dev-only "+ FRIDGE" button in Gimme Food.
+- Files/Sections Modified: renderStoreApp() (Gimme Food dev button), drinkKnockState, startCatKnockDrink(), updateDrinkSystem(), updateActorVisuals3d() (catFishPawG swatting).
+- What Changed: (1) Calculated exact stepDist = distance_to_nearest_edge / 3 so any drink anywhere on the desk smoothly glides to the lip and drops off cleanly on try 3. (2) Animated catFishPawG reaching and swatting the can/bottle during every nudge. (3) Added dev-only "🧊 + FRIDGE" button in Gimme Food for drink items when allowInstant is true.
+
+[EDIT 2] (2026-12-30 12:52 UTC)
+- Task: Restrict desk drink placement strictly to the mat + left side of desk; add 15%-chance cat knock-drink-off-desk hurdle (3 nudges, 3 boops to shoo, Dev Kit button).
+- Files/Sections Modified: isDeskDrinkSpotValid(), deskDrinkZoneMesh, isHitInInteractRange('deskDrink'), #devCatKnockDrink, drinkKnockState, startCatKnockDrink(), boopCatOffDrink(), updateDrinkSystem(), cat hover/interact, updateActorVisuals3d().
+- What Changed: Shrunk placement bounds to x:-0.52..2.16, z:-2.83..-2.09 (mat + left side only; not behind/above or right of mat). Added cat knock-drink hurdle with 15% roll on desk arrival, 3 incremental nudges before tumbling into worldDrinks, 3 boops to shoo away, and #devCatKnockDrink test button (auto-spawns a can if desk is empty).
+
+[EDIT 2] (2026-12-30 12:35 UTC)
+- Task: Pop can pull-tab lid open on first sip; unscrew/discard bottle cap with physics on first sip.
+- Files/Sections Modified: _buildCanMesh(), _buildSparklingBottleMesh(), drinkSystem.flyingCaps, takeSipFromHeldDrink(), resetDrinkSystem(), updateDrinkSystem().
+- What Changed: Added pivoted pull-tab + hidden dark drink-hole cutout on cans (flips up to -1.12 rad with pop sound on first sip) and hidden mouth opening + detachable flying cap on bottles (pops off into scene, bounces, vanishes after 3.2s).
+
+[EDIT 2] (2026-12-30 12:26 UTC)
+- Task: Add silent per-drink temperature simulation (22°C delivered -> room temp in ~1m from 30°C; fridge-taken -> 3m from 8°C to 30°C) and add Mini Fridge & Drink Temp card to Tutorial.
+- Files/Sections Modified: Tutorial HTML, MF_OPT_TEMP block (_updateSingleDrinkTemp, window.getDrinkTemp), addDrinkToMiniFridge(), grabDrinkIntoHand(), throwHeldDrink(), updateDrinkSystem().
+- What Changed: All drinks (current and future) silently start at 22°C on delivery (fromFridge=false, 8°C/60s linear warm rate outside fridge) and mark fromFridge=true when pulled from the fridge (22°C/180s = 3m from 8°C to 30°C). Inside the fridge they chill/equilibrate toward fridgeTemp at 0.20°C/s. No temperature displayed on cans; added matching Tutorial section.
+
+[EDIT 2] (2026-12-30 12:21 UTC)
+- Task: Require looking at fridge door to close it; add OLED temperature screen on door with realistic open/close temp simulation.
+- Files/Sections Modified: drinkSystem, mfDoorPivot (temp screen + separate 'miniFridgeDoor' tag), drawMfTempScreen(), resetDrinkSystem(), updateDrinkSystem(), isHitInInteractRange(), triggerInteract().
+- What Changed: Split door tagging ('miniFridgeDoor') from body ('miniFridge') so closing requires aiming directly at the door. Added cached 256×128 OLED temp display on the door (10°C optimal; 5s open delay then warms toward roomTemp-3°C at 1°/4s base scaling faster with larger diff; cools linearly 30°→10° in 90s when closed).
+
+[EDIT 2] (2026-12-30 12:16 UTC)
+- Task: Allow placing held drink (even empty) into any open slot inside the mini fridge without swapping; add mobile Drink button.
+- Files/Sections Modified: mfInteriorHitBox, mfGhostRing, _mfFindNearestEmptySlot(), placeHeldDrinkInFridge(), resetDrinkSystem(), isHitInInteractRange(), triggerInteract(), hover loop, #mobileDrinkBtn CSS/HTML/JS/HUD loop.
+- What Changed: Added an invisible rear plane inside miniFridgeG tagged 'fridgePlaceSpot' so clicking empty space fills the nearest open slot (full, partial, or empty) with a cyan preview ring instead of swapping front cans. Added #mobileDrinkBtn above TAP / E on mobile showing remaining sips and triggering takeSipFromHeldDrink().
+
+[EDIT 2] (2026-12-30 12:07 UTC)
 - Task: Allow placing drinks anywhere on the desk (in front of monitors, avoiding keyboard/mouse/props/cat).
 - Files/Sections Modified: drinkSystem, deskDrinkZoneMesh, deskDrinkGhostRing, isDeskDrinkSpotValid(), getDeskDrinkSurfaceY(), placeHeldDrinkOnDesk(), grabDrinkIntoHand(), resetDrinkSystem(), isHitInInteractRange(), triggerInteract(), hover loop.
 - What Changed: Replaced fixed left-coaster-only placement with a full front-of-monitors desk placement plane, static prop exclusion AABBs (monitors, PC, keyboard, mouse, phone stand, dock, remote, USB hub), dynamic cat-on-desk avoidance, multi-drink support via deskDrinks[], desk-mat height offset, and a live cyan preview ring at the aimed spot.
@@ -3062,6 +3113,30 @@ Rules for ALL agents when editing this file:
       box-shadow: 0 6px 20px rgba(234, 88, 12, 0.42);
     }
     #mobileThrowBtn.show { display: flex; }
+    #mobileDrinkBtn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.88);
+      border: 2px solid rgba(125, 211, 252, 0.92);
+      color: #f0f9ff;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.38);
+    }
+    #mobileDrinkBtn.show { display: flex; }
+    #mobileDrinkBtn.empty {
+      background: rgba(180, 83, 9, 0.85);
+      border-color: rgba(253, 186, 116, 0.88);
+      color: #fff7ed;
+    }
+    #mobileDrinkBtn:active {
+      transform: scale(0.95);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.72);
+    }
     #mobileThrowBtn.charging, #mobileThrowBtn:active {
       background: rgba(249, 115, 22, 0.98);
       border-color: #fef08a;
@@ -4551,6 +4626,7 @@ Rules for ALL agents when editing this file:
         <button class="devb" id="devCatMon">Cat → Monitor</button>
         <button class="devb" id="devCatBegTreat">🥺 Cat → Beg Treat</button>
         <button class="devb" id="devCatChair">🪑 Cat → Steal Chair</button>
+        <button class="devb" id="devCatKnockDrink">🥤 Cat → Knock Drink</button>
         <button class="devb" id="devFishSplashCat">🐠 Fish Splash Cat</button>
         <button class="devb" id="devFishSplashPlayer">💦 Fish Jet-Wash Me</button>
         <button class="devb" id="devFishBreakTank">💥 Fish Break Tank</button>
@@ -5067,6 +5143,7 @@ Rules for ALL agents when editing this file:
     </div>
     <div id="mobile-actions">
       <button type="button" class="mobile-btn" id="mobileSwBalBtn" aria-label="Hold switch to balance">HOLD: BALANCE</button>
+      <button type="button" class="mobile-btn" id="mobileDrinkBtn" aria-label="Sip drink">🥤 DRINK</button>
       <button type="button" class="mobile-btn" id="mobileInteractBtn">TAP / E</button>
       <div class="mobile-action-row">
         <button type="button" class="mobile-btn" id="mobileCrouchBtn">CROUCH</button>
@@ -5159,6 +5236,8 @@ Rules for ALL agents when editing this file:
       <section><h3>📡 Wireless &amp; Spare Pad</h3><p>Wireless pad running dry and beeping? Dock it beside your PC to charge, and plug the spare wired pad into any open USB port so the grind never stops!</p></section>
 
       <section><h3>🍔 Belly &amp; 💧 Hydration</h3><p>Empty stomach growling on stream or brain drying up? Use the bottom-left quick slots to stay fed and hydrated&mdash;just maybe don't chug too many energy drinks in a row!</p></section>
+
+      <section><h3>🧊 Mini Fridge &amp; Drink Temp</h3><p>Drinks arrive at 22&deg;C and warm to room temp in ~1 min (at 30&deg;C) if left out&mdash;less gap, less time. Chill them inside the right-side mini fridge (10&deg;C optimal; keep the door shut or it warms up after 5s and takes ~1.5 min from 30&deg;C to re-chill!). A chilled drink taken from the fridge takes ~3 min to warm from 8&deg;C to 30&deg;C.</p></section>
 
       <section><h3>👧 Lil Sister</h3><p>Very annoying and likes chocolate! What could possibly go wrong if you run out of chocolate bars when she's around?</p></section>
 
@@ -33375,6 +33454,7 @@ window.mobilePhoneUI = (() => {
           <div class="mp-item-actions">
             <button type="button" class="mp-buy-btn">${buyLabel}</button>
             ${showInst ? `<button type="button" class="mp-inst-btn">${instLabel}</button>` : ''}
+            ${showInst && appId === 'gimme_food' && item.cat === 'drink' ? `<button type="button" class="mp-inst-btn mp-dev-fridge-btn">🧊 + FRIDGE</button>` : ''}
           </div>
         `;
         const buyBtn = card.querySelector('.mp-buy-btn');
@@ -33383,12 +33463,23 @@ window.mobilePhoneUI = (() => {
           storeManager.addToCart(item.id);
           renderStoreApp(appId);
         });
-        const instBtn = card.querySelector('.mp-inst-btn');
+        const instBtn = card.querySelector('.mp-inst-btn:not(.mp-dev-fridge-btn)');
         if (instBtn) {
           if (equipped && item.accessory !== 'rgbFan' && item.accessory !== 'nonRgbFan') instBtn.disabled = true;
           instBtn.addEventListener('click', () => {
             storeManager.instantEquipFromStore(item.id);
             renderStoreApp(appId);
+          });
+        }
+        const devFridgeBtn = card.querySelector('.mp-dev-fridge-btn');
+        if (devFridgeBtn) {
+          devFridgeBtn.addEventListener('click', () => {
+            if (typeof window.addDrinkToMiniFridge === 'function') {
+              const ok = window.addDrinkToMiniFridge(item.id);
+              if (typeof toast === 'function') {
+                toast(ok ? `[DEV] 🧊 Placed ${item.name} in the mini fridge!` : '[DEV] 🧊 Mini fridge is full (8/8)!', ok ? 'good' : 'warn');
+              }
+            }
           });
         }
         appBody.appendChild(card);
@@ -38947,8 +39038,26 @@ const SHELF_Z = ROOM_MAX_Z - 0.20;
     rim.rotation.x = Math.PI * 0.5; rim.position.y = h; g.add(rim);
     const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.003, 8), _drinkSharedMats.alu);
     rivet.position.set(0, h - 0.001, 0); g.add(rivet);
-    const tab = addBox(0.009, 0.002, 0.017, _drinkSharedMats.alu, 0, h, -0.005, g, false, false);
-    tab.rotation.x = 0.08;
+    // Hidden drink-hole opening (revealed when pull-tab pops on first sip)
+    const openHole = new THREE.Mesh(
+      new THREE.CircleGeometry(r * 0.34, 14),
+      new THREE.MeshBasicMaterial({ color: '#05070a', side: THREE.DoubleSide })
+    );
+    openHole.rotation.x = -Math.PI * 0.5;
+    openHole.scale.set(0.88, 1.15, 1);
+    openHole.position.set(0, h - 0.0008, r * 0.34);
+    openHole.visible = false;
+    g.add(openHole);
+    // Pull-tab mounted on pivot at rivet so it flips open on first sip
+    const tabPivot = new THREE.Group();
+    tabPivot.position.set(0, h, 0);
+    tabPivot.rotation.x = 0.08;
+    addBox(0.009, 0.002, 0.017, _drinkSharedMats.alu, 0, 0, -0.005, tabPivot, false, false);
+    g.add(tabPivot);
+    g.userData.isBottle = false;
+    g.userData.tabPivot = tabPivot;
+    g.userData.openHole = openHole;
+    g.userData.isOpened = false;
     return g;
   }
 
@@ -38987,11 +39096,24 @@ const SHELF_Z = ROOM_MAX_Z - 0.20;
     const lbl = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.058, 22, 1, true), lblMat);
     lbl.position.y = 0.088;
     g.add(lbl);
+    // Inner dark mouth opening (revealed once screw cap is discarded)
+    const openHole = new THREE.Mesh(
+      new THREE.CircleGeometry(r * 0.34, 14),
+      new THREE.MeshBasicMaterial({ color: '#0c2638', side: THREE.DoubleSide })
+    );
+    openHole.rotation.x = -Math.PI * 0.5;
+    openHole.position.set(0, 0.185, 0);
+    openHole.visible = false;
+    g.add(openHole);
     // Ribbed sky-blue screw cap
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.020, 16), _drinkSharedMats.capBlue);
     cap.position.y = h - 0.008;
     cap.castShadow = true;
     g.add(cap);
+    g.userData.isBottle = true;
+    g.userData.bottleCap = cap;
+    g.userData.openHole = openHole;
+    g.userData.isOpened = false;
     return g;
   }
 
@@ -43641,12 +43763,15 @@ const MINI_FRIDGE_MAX = 8;
 const drinkSystem = {
   fridgeOpen: false,
   fridgeProg: 0,
+  fridgeTemp: 10.0,   // optimal running temperature (°C)
+  fridgeOpenDelay: 5.0, // seconds after opening before warming begins
   fridgeDrinks: [], // array of { uid, id, sipsLeft, mesh, slotIdx }
   heldDrink: null,    // { uid, id, sipsLeft, mesh, sipAnim }
   deskDrink: null,    // legacy ref to most recently placed drink
   deskDrinks: [],     // all drinks currently placed on the desk
   lastValidDeskSpot: null, // { x, y, z } from hover raycast
   worldDrinks: [],    // array of { uid, id, sipsLeft, mesh, vx, vy, vz, rx, ry, rz, outsideTimer, trashed, settled }
+  flyingCaps: [],     // discarded bottle caps popping off on first sip
   nextUid: 1
 };
 window.drinkSystem = drinkSystem;
@@ -43715,6 +43840,85 @@ addBox(0.50, 0.58, 0.032, mfBodyMat, -0.25, 0, 0, mfDoorPivot, true, true);
 addBox(0.44, 0.50, 0.008, mfSealMat, -0.25, 0, -0.018, mfDoorPivot, false, false); // inner gasket
 addBox(0.018, 0.52, 0.038, mfTrimMat, -0.02, 0, 0.002, mfDoorPivot, false, false); // hinge bar
 addBox(0.022, 0.19, 0.036, mfTrimMat, -0.44, 0.05, 0.028, mfDoorPivot, true, false); // handle
+
+// Digital OLED Temperature Display on the fridge door
+const MF_OPT_TEMP = 10.0;
+const DRINK_DELIVERED_TEMP = 22.0;          // delivered drinks start at 22°C
+const DRINK_DELIVERED_WARM_RATE = 8 / 60;   // 22°C -> 30°C in ~1 min (scales with gap)
+const DRINK_FRIDGE_WARM_RATE = 22 / 180;    // 8°C -> 30°C in ~3 min after taken from fridge
+const DRINK_FRIDGE_CHILL_RATE = 0.20;       // °C/s inside mini fridge toward fridgeTemp
+function _updateSingleDrinkTemp(d, inFridge, roomT, dt) {
+  if (!d) return;
+  if (typeof d.temp !== 'number') d.temp = inFridge ? drinkSystem.fridgeTemp : DRINK_DELIVERED_TEMP;
+  const target = inFridge ? drinkSystem.fridgeTemp : roomT;
+  const diff = target - d.temp;
+  if (Math.abs(diff) < 0.001) { d.temp = target; return; }
+  const rate = inFridge
+    ? DRINK_FRIDGE_CHILL_RATE
+    : (d.fromFridge ? DRINK_FRIDGE_WARM_RATE : DRINK_DELIVERED_WARM_RATE);
+  if (diff > 0) d.temp = Math.min(target, d.temp + rate * dt);
+  else d.temp = Math.max(target, d.temp - rate * dt);
+}
+window.getDrinkTemp = function getDrinkTemp(dObj) {
+  return dObj && typeof dObj.temp === 'number' ? dObj.temp : DRINK_DELIVERED_TEMP;
+};
+const _mfTempCanvas = document.createElement('canvas');
+_mfTempCanvas.width = 256; _mfTempCanvas.height = 128;
+const _mfTempCtx = _mfTempCanvas.getContext('2d');
+const _mfTempTex = new THREE.CanvasTexture(_mfTempCanvas);
+_mfTempTex.generateMipmaps = false;
+_mfTempTex.minFilter = THREE.LinearFilter;
+_mfTempTex.magFilter = THREE.LinearFilter;
+_mfTempTex.anisotropy = 1;
+let _mfTempLastKey = '';
+function drawMfTempScreen(force = false) {
+  const tDisp = Math.round(drinkSystem.fridgeTemp);
+  const isOpen = !!drinkSystem.fridgeOpen;
+  const warming = isOpen && drinkSystem.fridgeOpenDelay <= 0 && tDisp < Math.round(((typeof temperatureState !== 'undefined' && temperatureState && typeof temperatureState.current === 'number') ? temperatureState.current : 25) - 3);
+  const cooling = !isOpen && drinkSystem.fridgeTemp > MF_OPT_TEMP + 0.05;
+  const key = `${tDisp}|${isOpen ? 1 : 0}|${warming ? 1 : 0}|${cooling ? 1 : 0}`;
+  if (!force && key === _mfTempLastKey) return;
+  _mfTempLastKey = key;
+
+  const ctx = _mfTempCtx;
+  ctx.fillStyle = '#050b14';
+  ctx.fillRect(0, 0, 256, 128);
+  const accent = tDisp <= 12 ? '#38bdf8' : (tDisp < 20 ? '#fbbf24' : '#f87171');
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 120);
+
+  // Subtle top label
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+  ctx.font = 'bold 20px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('FRIDGE', 18, 30);
+
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'right';
+  const statusTxt = isOpen ? (warming ? 'WARMING' : 'OPEN') : (cooling ? 'COOLING' : 'OPT 10°');
+  ctx.fillText(statusTxt, 238, 30);
+
+  // Main numeric temp readout
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 64px monospace';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 12;
+  ctx.fillText(`${tDisp}°C`, 128, 98);
+  ctx.shadowBlur = 0;
+
+  _mfTempTex.needsUpdate = true;
+}
+addBox(0.20, 0.105, 0.010, mfSealMat, -0.22, 0.16, 0.018, mfDoorPivot, false, false); // bezel
+const mfTempScreenMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.175, 0.086),
+  new THREE.MeshBasicMaterial({ map: _mfTempTex })
+);
+mfTempScreenMesh.position.set(-0.22, 0.16, 0.0235);
+mfDoorPivot.add(mfTempScreenMesh);
+drawMfTempScreen(true);
+
 miniFridgeG.add(mfDoorPivot);
 
 // Cold mist vapor sprites (billow out whenever the fridge opens)
@@ -43757,7 +43961,13 @@ function _spawnFridgeMistBurst() {
 scene.add(miniFridgeG);
 tagObj(miniFridgeG, 'miniFridge', () => {
   if (!drinkSystem.fridgeOpen) return `E / Click: Open Mini Fridge (${drinkSystem.fridgeDrinks.length}/${MINI_FRIDGE_MAX})`;
-  return 'E / Click: Close Mini Fridge';
+  return ''; // When open, must look at the door to close it
+});
+// Tag the hinged door separately so looking at the door always gives Open/Close prompt
+untagObj(mfDoorPivot);
+tagObj(mfDoorPivot, 'miniFridgeDoor', () => {
+  if (drinkSystem.fridgeOpen) return 'E / Click: Close Mini Fridge';
+  return `E / Click: Open Mini Fridge (${drinkSystem.fridgeDrinks.length}/${MINI_FRIDGE_MAX})`;
 });
 
 // Exact 2x2x2 slot grid:
@@ -43776,6 +43986,69 @@ const _MF_SLOT_COORDS = [
 const _MF_FILL_ORDER = [0, 1, 4, 5, 2, 3, 6, 7]; // front slots fill first, then back behind them
 function _mfSlotPos(idx) {
   return _MF_SLOT_COORDS[idx] || _MF_SLOT_COORDS[0];
+}
+
+// Invisible rear interior plane inside the mini fridge (behind all cans, in front of backlit panel).
+// Clicking/looking at any empty gap hits this plane instead of a can, filling an open slot without swapping.
+const mfInteriorHitBox = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.40, 0.48),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+);
+mfInteriorHitBox.position.set(0, 0.30, -0.182);
+miniFridgeG.add(mfInteriorHitBox);
+tagObj(mfInteriorHitBox, 'fridgePlaceSpot', () => {
+  if (!drinkSystem.fridgeOpen || !drinkSystem.heldDrink) return '';
+  if (drinkSystem.fridgeDrinks.length >= MINI_FRIDGE_MAX) return '';
+  return drinkSystem.heldDrink.sipsLeft <= 0
+    ? 'E / Click: Put empty can in fridge'
+    : 'E / Click: Put drink back in fridge';
+});
+
+const mfGhostRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.036, 0.048, 20),
+  new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+);
+mfGhostRing.rotation.x = -Math.PI * 0.5;
+mfGhostRing.visible = false;
+miniFridgeG.add(mfGhostRing);
+
+function _mfFindNearestEmptySlot(worldPt) {
+  if (drinkSystem.fridgeDrinks.length >= MINI_FRIDGE_MAX) return -1;
+  let localPt = null;
+  if (worldPt && typeof worldPt.clone === 'function') {
+    localPt = miniFridgeG.worldToLocal(worldPt.clone());
+  }
+  const emptySlots = [];
+  for (let i = 0; i < _MF_SLOT_COORDS.length; i++) {
+    if (!_mfFindDrinkInSlot(i)) emptySlots.push(i);
+  }
+  if (!emptySlots.length) return -1;
+  if (!localPt) {
+    // Fallback to standard fill order
+    for (const s of _MF_FILL_ORDER) {
+      if (!_mfFindDrinkInSlot(s)) return s;
+    }
+    return emptySlots[0];
+  }
+  // Prefer the shelf (upper vs bottom) & side (left vs right) being aimed at,
+  // and slightly prefer front row when both front & back are empty on that lane.
+  const wantUpper = localPt.y >= 0.295;
+  const wantRight = localPt.x >= 0;
+  let best = emptySlots[0];
+  let bestScore = Infinity;
+  for (let i = 0; i < emptySlots.length; i++) {
+    const idx = emptySlots[i];
+    const p = _MF_SLOT_COORDS[idx];
+    const isUpper = p.y >= 0.25;
+    const isRight = p.x >= 0;
+    const isBack = p.z < 0;
+    let score = Math.abs(p.x - localPt.x) * 2.0 + Math.abs((p.y + 0.08) - localPt.y) * 2.5;
+    if (isUpper !== wantUpper) score += 0.6;
+    if (isRight !== wantRight) score += 0.25;
+    if (isBack) score += 0.09; // prefer front empty spot in the same lane
+    if (score < bestScore) { bestScore = score; best = idx; }
+  }
+  return best;
 }
 
 // --- Left Desk Coaster Spot (place/pick up drink on table left side) ---
@@ -43819,8 +44092,9 @@ function getDeskDrinkSurfaceY(wx, wz) {
 }
 
 function isDeskDrinkSpotValid(wx, wz) {
-  // Desk top usable area: in front of monitors down to front edge
-  if (wx < -0.52 || wx > 3.78 || wz < -3.26 || wz > -2.07) return false;
+  // Restricted strictly to the desk mat (x: 0.08..2.16) and left side of the desk (x: -0.52..0.08),
+  // matching the mat's front-to-back band (z: -2.83..-2.09). Not above/behind or right of the mat.
+  if (wx < -0.52 || wx > 2.16 || wz < -2.83 || wz > -2.09) return false;
   // Static desk props
   for (let i = 0; i < DESK_DRINK_EXCLUSIONS.length; i++) {
     const [minX, maxX, minZ, maxZ] = DESK_DRINK_EXCLUSIONS[i];
@@ -43840,11 +44114,11 @@ function isDeskDrinkSpotValid(wx, wz) {
 }
 
 const deskDrinkZoneMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.36, 1.23),
+  new THREE.PlaneGeometry(2.74, 0.78),
   new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
 );
 deskDrinkZoneMesh.rotation.x = -Math.PI * 0.5;
-deskDrinkZoneMesh.position.set(1.63, DESK_Y + 0.017, -2.665);
+deskDrinkZoneMesh.position.set(0.82, DESK_Y + 0.017, -2.46);
 scene.add(deskDrinkZoneMesh);
 tagObj(deskDrinkZoneMesh, 'deskDrinkSpot', () => {
   if (drinkSystem.heldDrink) return 'E / Click: Place drink here';
@@ -43946,7 +44220,9 @@ window.addDrinkToMiniFridge = function addDrinkToMiniFridge(id) {
   const p = _mfSlotPos(slotIdx);
   const dObj = {
     uid: drinkSystem.nextUid++, id, sipsLeft: 3, mesh, slotIdx,
-    targetX: p.x, targetY: p.y, targetZ: p.z
+    targetX: p.x, targetY: p.y, targetZ: p.z,
+    temp: DRINK_DELIVERED_TEMP,
+    fromFridge: false
   };
   mesh.position.set(p.x, p.y, p.z);
   mesh.rotation.set(0, 0, 0);
@@ -43997,6 +44273,9 @@ function grabDrinkIntoHand(dObj, source) {
   } else if (source === 'desk') {
     const dIdx = drinkSystem.deskDrinks.indexOf(dObj);
     if (dIdx >= 0) drinkSystem.deskDrinks.splice(dIdx, 1);
+    if (drinkKnockState.active && drinkKnockState.targetDrink === dObj) {
+      _cancelCatKnockDrink(false);
+    }
     if (drinkSystem.deskDrink === dObj) {
       drinkSystem.deskDrink = drinkSystem.deskDrinks.length ? drinkSystem.deskDrinks[drinkSystem.deskDrinks.length - 1] : null;
     }
@@ -44006,6 +44285,8 @@ function grabDrinkIntoHand(dObj, source) {
     if (idx >= 0) drinkSystem.worldDrinks.splice(idx, 1);
     scene.remove(dObj.mesh);
   }
+  if (source === 'fridge') dObj.fromFridge = true;
+  if (typeof dObj.temp !== 'number') dObj.temp = source === 'fridge' ? drinkSystem.fridgeTemp : DRINK_DELIVERED_TEMP;
   untagObj(dObj.mesh);
   dObj.sipAnim = 0;
   dObj.grabAnim = swappedFrom ? 0.28 : 0.20;
@@ -44058,6 +44339,42 @@ function placeHeldDrinkOnDesk(targetSpot) {
   return true;
 }
 
+function placeHeldDrinkInFridge(slotIdx) {
+  const dObj = drinkSystem.heldDrink;
+  if (!dObj) return false;
+  let targetSlot = (typeof slotIdx === 'number' && slotIdx >= 0 && slotIdx < MINI_FRIDGE_MAX && !_mfFindDrinkInSlot(slotIdx))
+    ? slotIdx
+    : _mfFindNearestEmptySlot(null);
+  if (targetSlot < 0) {
+    toast('🧊 Mini fridge is full (8/8)!', 'warn');
+    return false;
+  }
+  const slotPos = _mfSlotPos(targetSlot);
+  camera.remove(dObj.mesh);
+  dObj.slotIdx = targetSlot;
+  dObj.sipAnim = 0;
+  dObj.grabAnim = 0;
+  dObj.mesh.scale.setScalar(1.0);
+  dObj.mesh.position.set(slotPos.x, slotPos.y + 0.04, 0.28);
+  dObj.mesh.rotation.set(0.16, -0.35, 0);
+  dObj.targetX = slotPos.x;
+  dObj.targetY = slotPos.y;
+  dObj.targetZ = slotPos.z;
+  mfItemsG.add(dObj.mesh);
+  drinkSystem.fridgeDrinks.push(dObj);
+  drinkSystem.heldDrink = null;
+  drinkSystem.lastValidFridgeSlot = -1;
+  mfGhostRing.visible = false;
+  _retagDrinkObj(dObj, 'fridgeDrink');
+  const meta = _getDrinkItemMeta(dObj.id);
+  const nm = meta ? meta.name : dObj.id;
+  toast(dObj.sipsLeft <= 0
+    ? `🧊 Put empty ${nm} can in the fridge.`
+    : `🧊 Put ${nm} back in the fridge (${dObj.sipsLeft}/3 sips).`, 'neutral');
+  if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+  return true;
+}
+
 function takeSipFromHeldDrink() {
   const dObj = drinkSystem.heldDrink;
   if (!dObj) return false;
@@ -44066,8 +44383,51 @@ function takeSipFromHeldDrink() {
     if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(260, 'sawtooth', 0.06, 0.08);
     return false;
   }
+  const isFirstSip = !dObj.opened && dObj.sipsLeft >= 3;
   dObj.sipsLeft -= 1;
   dObj.sipAnim = 0.42;
+  if (isFirstSip) {
+    dObj.opened = true;
+    const ud = dObj.mesh && dObj.mesh.userData;
+    if (ud && !ud.isOpened) {
+      ud.isOpened = true;
+      if (ud.openHole) ud.openHole.visible = true;
+      if (ud.isBottle && ud.bottleCap) {
+        // Detach and discard the bottle cap with a lively toss
+        const capWorldPos = new THREE.Vector3();
+        const capWorldQuat = new THREE.Quaternion();
+        ud.bottleCap.getWorldPosition(capWorldPos);
+        ud.bottleCap.getWorldQuaternion(capWorldQuat);
+        const capMat = ud.bottleCap.material;
+        ud.bottleCap.visible = false;
+        const flyingCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.014, 0.014, 0.020, 14),
+          capMat
+        );
+        flyingCap.position.copy(capWorldPos);
+        flyingCap.quaternion.copy(capWorldQuat);
+        flyingCap.castShadow = true;
+        scene.add(flyingCap);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        drinkSystem.flyingCaps.push({
+          mesh: flyingCap,
+          vx: right.x * 1.1 + fwd.x * 0.65 + (Math.random() - 0.5) * 0.25,
+          vy: 1.85 + Math.random() * 0.45,
+          vz: right.z * 1.1 + fwd.z * 0.65 + (Math.random() - 0.5) * 0.25,
+          rx: 12 + Math.random() * 6,
+          ry: 8 + Math.random() * 5,
+          rz: 10 + Math.random() * 6,
+          life: 3.2
+        });
+        if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(920, 'triangle', 0.045, 0.11);
+      } else if (ud.tabPivot) {
+        // Pop the aluminum can lid tab open
+        dObj.popAnim = 0.24;
+        if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(1180, 'square', 0.04, 0.08);
+      }
+    }
+  }
   const meta = _getDrinkItemMeta(dObj.id);
   const isFinal = dObj.sipsLeft === 0;
   if (meta && window.storeManager) {
@@ -44129,6 +44489,8 @@ function throwHeldDrink(intoBin = false) {
   scene.add(dObj.mesh);
   drinkSystem.worldDrinks.push({
     uid: dObj.uid, id: dObj.id, sipsLeft: dObj.sipsLeft, mesh: dObj.mesh,
+    temp: typeof dObj.temp === 'number' ? dObj.temp : DRINK_DELIVERED_TEMP,
+    fromFridge: !!dObj.fromFridge,
     vx: fwd.x * 5.2, vy: fwd.y * 4.4 + 1.3, vz: fwd.z * 5.2,
     rx: 4.5, ry: 2.2, rz: 3.1,
     outsideTimer: -1, settled: false
@@ -44148,10 +44510,19 @@ function resetDrinkSystem() {
   drinkSystem.deskDrink = null;
   drinkSystem.lastValidDeskSpot = null;
   deskDrinkGhostRing.visible = false;
+  mfGhostRing.visible = false;
+  drinkSystem.lastValidFridgeSlot = -1;
+  _cancelCatKnockDrink(false);
+  drinkKnockState.cooldown = 0;
+  drinkKnockState.wasOnDesk = false;
   drinkSystem.fridgeDrinks.forEach(d => { untagObj(d.mesh); mfItemsG.remove(d.mesh); });
   drinkSystem.fridgeDrinks = [];
   drinkSystem.worldDrinks.forEach(w => { untagObj(w.mesh); scene.remove(w.mesh); });
   drinkSystem.worldDrinks = [];
+  if (drinkSystem.flyingCaps) {
+    drinkSystem.flyingCaps.forEach(c => scene.remove(c.mesh));
+    drinkSystem.flyingCaps = [];
+  }
   drinkSystem.fridgeOpen = false;
   drinkSystem.fridgeProg = 0;
   mfDoorPivot.rotation.y = 0;
@@ -44159,7 +44530,137 @@ function resetDrinkSystem() {
   mfLight.intensity = 0;
   mfBacklitMat.emissiveIntensity = 0;
   _mfWasOpen = false;
+  drinkSystem.fridgeTemp = MF_OPT_TEMP;
+  drinkSystem.fridgeOpenDelay = 5.0;
+  drawMfTempScreen(true);
   mfMistPuffs.forEach(p => { p.life = 0; p.sp.visible = false; });
+}
+
+// --- Mischievous Cat Knock-Drink-Off-Desk Hurdle (15% chance on desk arrival, 3 nudge tries, 3 boops to shoo) ---
+const drinkKnockState = {
+  active: false,
+  targetDrink: null,
+  tries: 0,
+  maxTries: 3,
+  boops: 0,
+  boopsRequired: 3,
+  timer: 0,
+  cooldown: 0,
+  nudgeDirX: 0,
+  nudgeDirZ: 1,
+  edgePos: -2.00,
+  stepDist: 0.14,
+  slideTargetX: null,
+  slideTargetZ: null,
+  catX: 0.4,
+  catZ: -2.4,
+  catYaw: 0,
+  pawAnim: 0,
+  postKnockTimer: 0,
+  wasOnDesk: false
+};
+window.drinkKnockState = drinkKnockState;
+
+function _cancelCatKnockDrink(keepCooldown = false, startPostStare = false) {
+  drinkKnockState.active = false;
+  drinkKnockState.targetDrink = null;
+  drinkKnockState.tries = 0;
+  drinkKnockState.boops = 0;
+  drinkKnockState.pawAnim = 0;
+  drinkKnockState.slideTargetX = null;
+  drinkKnockState.slideTargetZ = null;
+  drinkKnockState.postKnockTimer = startPostStare ? 3.0 : 0;
+  if (keepCooldown) drinkKnockState.cooldown = 20.0;
+}
+
+window.startCatKnockDrink = function startCatKnockDrink(forceDev = false) {
+  if (drinkSystem.deskDrinks.length === 0) {
+    if (!forceDev) return false;
+    // Dev convenience: spawn a Devil Energy can on the left side of the desk so test always works
+    if (typeof window.createStoreDrinkModel3d !== 'function') return false;
+    const mesh = window.createStoreDrinkModel3d('devil_energy');
+    const sx = DESK_DRINK_SPOT.x, sz = DESK_DRINK_SPOT.z;
+    const sy = getDeskDrinkSurfaceY(sx, sz);
+    mesh.position.set(sx, sy + 0.008, sz);
+    mesh.rotation.set(0, 0.25, 0);
+    scene.add(mesh);
+    const devObj = {
+      uid: drinkSystem.nextUid++, id: 'devil_energy', sipsLeft: 3, mesh,
+      temp: 10.0, fromFridge: true
+    };
+    drinkSystem.deskDrinks.push(devObj);
+    drinkSystem.deskDrink = devObj;
+    _retagDrinkObj(devObj, 'deskDrink');
+  }
+  const target = drinkSystem.deskDrinks[Math.floor(Math.random() * drinkSystem.deskDrinks.length)];
+  if (!target || !target.mesh) return false;
+  if (window.cat) {
+    if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
+      window.DEV_OPTIONS.stopCat = false;
+      const cb = document.getElementById('devOptStopCat');
+      if (cb) cb.checked = false;
+    }
+    cat.isPanic = false;
+    cat.routeSpec = null;
+    if (cat.state !== 'ON_KEYBOARD' && cat.state !== 'STARING') {
+      cat.state = 'STARING';
+    }
+    // OrangeCat checks cat.stareTimer (NOT cat.timer) in case 'STARING' — setting both prevents instant exit!
+    cat.stareTimer = 20;
+    cat.timer = 20;
+    if (typeof cat.kbTimer === 'number') cat.kbTimer = Math.max(cat.kbTimer, 20);
+  }
+  const px = target.mesh.position.x, pz = target.mesh.position.z;
+  // Choose nearest desk edge (left edge x=-0.61 or front edge z=-2.00) and divide exact distance into 3 tries
+  const distLeft = Math.max(0.06, px - (-0.61));
+  const distFront = Math.max(0.06, (-2.00) - pz);
+  if (distLeft < distFront) {
+    drinkKnockState.nudgeDirX = -1;
+    drinkKnockState.nudgeDirZ = 0;
+    drinkKnockState.edgePos = -0.61;
+    drinkKnockState.stepDist = Math.max(0.055, distLeft / 3);
+  } else {
+    drinkKnockState.nudgeDirX = 0;
+    drinkKnockState.nudgeDirZ = 1;
+    drinkKnockState.edgePos = -2.00;
+    drinkKnockState.stepDist = Math.max(0.055, distFront / 3);
+  }
+  drinkKnockState.slideTargetX = px;
+  drinkKnockState.slideTargetZ = pz;
+  drinkKnockState.active = true;
+  drinkKnockState.targetDrink = target;
+  drinkKnockState.tries = 0;
+  drinkKnockState.boops = 0;
+  drinkKnockState.timer = 1.6;
+  drinkKnockState.pawAnim = 0;
+  drinkKnockState.postKnockTimer = 0;
+  drinkKnockState.catX = px - drinkKnockState.nudgeDirX * 0.25;
+  drinkKnockState.catZ = pz - drinkKnockState.nudgeDirZ * 0.25;
+  drinkKnockState.catYaw = Math.atan2(px - drinkKnockState.catX, pz - drinkKnockState.catZ);
+  if (typeof sfx !== 'undefined' && sfx.catMeow) sfx.catMeow();
+  toast('😾 Mochi spotted your drink on the desk! Boop her 3× before she knocks it off!', 'warn');
+  return true;
+};
+
+function boopCatOffDrink() {
+  if (!drinkKnockState.active) return false;
+  drinkKnockState.boops += 1;
+  drinkKnockState.pawAnim = 0.28;
+  drinkKnockState.timer += 0.45; // slight grace delay on boop
+  if (typeof sfx !== 'undefined' && sfx.catMeow) sfx.catMeow();
+  if (drinkKnockState.boops < drinkKnockState.boopsRequired) {
+    toast(`Booped Mochi (${drinkKnockState.boops}/${drinkKnockState.boopsRequired})! Keep booping to save your drink!`, 'warn');
+    if (window.cat) { cat.talkBubble = `*boop!* (${drinkKnockState.boops}/3) 🥤`; cat.talkTimer = 1.4; }
+    return true;
+  }
+  _cancelCatKnockDrink(true);
+  if (window.cat) {
+    cat.talkBubble = 'Fine, I leave it~ 😿';
+    cat.talkTimer = 2.0;
+    if (typeof cat.returnToSleep === 'function') cat.returnToSleep();
+  }
+  toast('🐾 Booped 3 times! Mochi ran off and left your drink alone!', 'good');
+  return true;
 }
 
 function updateDrinkSystem(dt) {
@@ -44172,10 +44673,52 @@ function updateDrinkSystem(dt) {
   mfLight.intensity = drinkSystem.fridgeProg * 1.15;
   mfBacklitMat.emissiveIntensity = drinkSystem.fridgeProg * 0.72;
 
-  // Trigger cold mist puff burst when opened + gentle drift
+  // Trigger cold mist puff burst when opened + reset 5s temp warmup delay
   if (drinkSystem.fridgeOpen && !_mfWasOpen) {
     _spawnFridgeMistBurst();
     _mfMistBurstCd = 2.4;
+    drinkSystem.fridgeOpenDelay = 5.0;
+  }
+
+  // Mini fridge temperature simulation:
+  //   Optimal: 10°C
+  //   Open (after 5s delay): warms toward (roomTemp - 3°C) at 1°/4s baseline, faster when diff is big
+  //   Closed: cools linearly back to 10°C at 20°C / 90s (1.5 min from 30°C)
+  const _mfRoomT = (typeof temperatureState !== 'undefined' && temperatureState && typeof temperatureState.current === 'number')
+    ? temperatureState.current
+    : 25;
+  if (drinkSystem.fridgeOpen) {
+    if (drinkSystem.fridgeOpenDelay > 0) {
+      drinkSystem.fridgeOpenDelay = Math.max(0, drinkSystem.fridgeOpenDelay - dt);
+    } else {
+      const targetOpen = Math.max(MF_OPT_TEMP, _mfRoomT - 3);
+      if (drinkSystem.fridgeTemp < targetOpen) {
+        const diff = targetOpen - drinkSystem.fridgeTemp;
+        const warmRate = Math.max(0.25, 0.25 * (diff / 6));
+        drinkSystem.fridgeTemp = Math.min(targetOpen, drinkSystem.fridgeTemp + warmRate * dt);
+      }
+    }
+  } else {
+    drinkSystem.fridgeOpenDelay = 5.0;
+    if (drinkSystem.fridgeTemp > MF_OPT_TEMP) {
+      const coolRate = 20 / 90;
+      drinkSystem.fridgeTemp = Math.max(MF_OPT_TEMP, drinkSystem.fridgeTemp - coolRate * dt);
+    }
+  }
+  drawMfTempScreen();
+
+  // Silent per-drink temperature simulation (not shown on cans; documented in Tutorial)
+  for (let i = 0; i < drinkSystem.fridgeDrinks.length; i++) {
+    _updateSingleDrinkTemp(drinkSystem.fridgeDrinks[i], true, _mfRoomT, dt);
+  }
+  if (drinkSystem.heldDrink) {
+    _updateSingleDrinkTemp(drinkSystem.heldDrink, false, _mfRoomT, dt);
+  }
+  for (let i = 0; i < drinkSystem.deskDrinks.length; i++) {
+    _updateSingleDrinkTemp(drinkSystem.deskDrinks[i], false, _mfRoomT, dt);
+  }
+  for (let i = 0; i < drinkSystem.worldDrinks.length; i++) {
+    _updateSingleDrinkTemp(drinkSystem.worldDrinks[i], false, _mfRoomT, dt);
   }
   _mfWasOpen = drinkSystem.fridgeOpen;
   if (drinkSystem.fridgeOpen) {
@@ -44235,6 +44778,137 @@ function updateDrinkSystem(dt) {
     const tilt = Math.sin(p * Math.PI);
     drinkSystem.heldDrink.mesh.position.set(0.26 - tilt * 0.14, -0.24 + tilt * 0.13, -0.44 + tilt * 0.10);
     drinkSystem.heldDrink.mesh.rotation.set(0.18 + tilt * 1.15, -0.42, -0.06);
+  }
+  // Smooth pull-tab flip-open animation for cans on first sip
+  if (drinkSystem.heldDrink && drinkSystem.heldDrink.popAnim > 0) {
+    drinkSystem.heldDrink.popAnim = Math.max(0, drinkSystem.heldDrink.popAnim - dt);
+    const ud = drinkSystem.heldDrink.mesh && drinkSystem.heldDrink.mesh.userData;
+    if (ud && ud.tabPivot) {
+      const tp = 1 - drinkSystem.heldDrink.popAnim / 0.24;
+      const ease = 1 - Math.pow(1 - tp, 3);
+      ud.tabPivot.rotation.x = 0.08 + (-1.12 - 0.08) * ease;
+    }
+  }
+  // Discarded bottle cap physics (arcs off, bounces once, vanishes after ~3.2s)
+  if (drinkSystem.flyingCaps && drinkSystem.flyingCaps.length) {
+    for (let i = drinkSystem.flyingCaps.length - 1; i >= 0; i--) {
+      const fc = drinkSystem.flyingCaps[i];
+      fc.life -= dt;
+      if (fc.life <= 0) {
+        scene.remove(fc.mesh);
+        drinkSystem.flyingCaps.splice(i, 1);
+        continue;
+      }
+      fc.vy -= 9.8 * dt;
+      fc.mesh.position.x += fc.vx * dt;
+      fc.mesh.position.y += fc.vy * dt;
+      fc.mesh.position.z += fc.vz * dt;
+      fc.mesh.rotation.x += fc.rx * dt;
+      fc.mesh.rotation.y += fc.ry * dt;
+      fc.mesh.rotation.z += fc.rz * dt;
+      if (fc.mesh.position.y < 0.012) {
+        fc.mesh.position.y = 0.012;
+        fc.vy = Math.abs(fc.vy) * 0.35;
+        fc.vx *= 0.65;
+        fc.vz *= 0.65;
+        fc.rx *= 0.5; fc.ry *= 0.5; fc.rz *= 0.5;
+      }
+    }
+  }
+
+  // Cat knock-drink-off-desk hurdle tick
+  if (drinkKnockState.cooldown > 0) drinkKnockState.cooldown = Math.max(0, drinkKnockState.cooldown - dt);
+  if (drinkKnockState.postKnockTimer > 0) {
+    drinkKnockState.postKnockTimer = Math.max(0, drinkKnockState.postKnockTimer - dt);
+    if (window.cat) {
+      if (drinkKnockState.postKnockTimer > 0) {
+        // Keep Mochi right on the spot while staring smugly at the player
+        if (cat.state === 'STARING') cat.stareTimer = Math.max(cat.stareTimer || 0, 1.5);
+      } else {
+        // After 3 seconds, go about her day normally (no teleport!)
+        if (cat.state === 'STARING') cat.stareTimer = 0.05;
+      }
+    }
+  }
+  if (window.cat) {
+    const onDeskNow = (cat.state === 'ON_KEYBOARD' || cat.state === 'STARING');
+    if (onDeskNow && !drinkKnockState.wasOnDesk && !drinkKnockState.active && drinkKnockState.cooldown <= 0 && drinkSystem.deskDrinks.length > 0) {
+      if (Math.random() < 0.15) {
+        window.startCatKnockDrink(false);
+      }
+    }
+    drinkKnockState.wasOnDesk = onDeskNow;
+  }
+  if (drinkKnockState.active) {
+    const tgt = drinkKnockState.targetDrink;
+    if (!tgt || !tgt.mesh || drinkSystem.deskDrinks.indexOf(tgt) < 0 || !window.cat || (cat.state !== 'ON_KEYBOARD' && cat.state !== 'STARING')) {
+      _cancelCatKnockDrink(false);
+    } else {
+      // Prevent OrangeCat's own stare/keyboard timers from aborting the knock mid-sequence
+      if (cat.state === 'STARING') cat.stareTimer = Math.max(cat.stareTimer || 0, 6.0);
+      if (cat.state === 'ON_KEYBOARD' && typeof cat.kbTimer === 'number') cat.kbTimer = Math.max(cat.kbTimer, 6.0);
+      if (drinkKnockState.pawAnim > 0) drinkKnockState.pawAnim = Math.max(0, drinkKnockState.pawAnim - dt);
+      // Smoothly lerp the drink & Mochi toward the current nudge target
+      if (typeof drinkKnockState.slideTargetX === 'number') {
+        const sA = Math.min(1, dt * 10);
+        tgt.mesh.position.x += (drinkKnockState.slideTargetX - tgt.mesh.position.x) * sA;
+        tgt.mesh.position.z += (drinkKnockState.slideTargetZ - tgt.mesh.position.z) * sA;
+        const surfY = getDeskDrinkSurfaceY(tgt.mesh.position.x, tgt.mesh.position.z);
+        tgt.mesh.position.y += ((surfY + 0.002) - tgt.mesh.position.y) * sA;
+        const wantCatX = tgt.mesh.position.x - drinkKnockState.nudgeDirX * 0.25;
+        const wantCatZ = tgt.mesh.position.z - drinkKnockState.nudgeDirZ * 0.25;
+        drinkKnockState.catX += (wantCatX - drinkKnockState.catX) * sA;
+        drinkKnockState.catZ += (wantCatZ - drinkKnockState.catZ) * sA;
+        drinkKnockState.catYaw = Math.atan2(tgt.mesh.position.x - drinkKnockState.catX, tgt.mesh.position.z - drinkKnockState.catZ);
+      }
+      drinkKnockState.timer -= dt;
+      if (drinkKnockState.timer <= 0) {
+        drinkKnockState.tries += 1;
+        drinkKnockState.pawAnim = 0.42;
+        const dx = drinkKnockState.nudgeDirX, dz = drinkKnockState.nudgeDirZ;
+        if (drinkKnockState.tries < drinkKnockState.maxTries) {
+          // Exact 1/3 step toward the desk edge so ANY desk spot drops on try 3!
+          const curX = typeof drinkKnockState.slideTargetX === 'number' ? drinkKnockState.slideTargetX : tgt.mesh.position.x;
+          const curZ = typeof drinkKnockState.slideTargetZ === 'number' ? drinkKnockState.slideTargetZ : tgt.mesh.position.z;
+          let nextX = curX + dx * drinkKnockState.stepDist;
+          let nextZ = curZ + dz * drinkKnockState.stepDist;
+          if (dx < 0) nextX = Math.max(drinkKnockState.edgePos + 0.025, nextX);
+          if (dz > 0) nextZ = Math.min(drinkKnockState.edgePos - 0.025, nextZ);
+          drinkKnockState.slideTargetX = nextX;
+          drinkKnockState.slideTargetZ = nextZ;
+          tgt.mesh.rotation.z += (dx !== 0 ? -dx : 1) * 0.06;
+          drinkKnockState.timer = 1.45;
+          if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+          cat.talkBubble = `*nudge* (${drinkKnockState.tries}/3) 😼`;
+          cat.talkTimer = 1.2;
+          toast(`😾 Mochi swatted your drink closer to the edge! (${drinkKnockState.tries}/3)`, 'warn');
+        } else {
+          // 3rd try: snap cleanly past the desk lip and knock it off onto the floor!
+          if (dx < 0) tgt.mesh.position.x = drinkKnockState.edgePos - 0.05;
+          if (dz > 0) tgt.mesh.position.z = drinkKnockState.edgePos + 0.05;
+          const idx = drinkSystem.deskDrinks.indexOf(tgt);
+          if (idx >= 0) drinkSystem.deskDrinks.splice(idx, 1);
+          if (drinkSystem.deskDrink === tgt) {
+            drinkSystem.deskDrink = drinkSystem.deskDrinks.length ? drinkSystem.deskDrinks[drinkSystem.deskDrinks.length - 1] : null;
+          }
+          drinkSystem.worldDrinks.push({
+            uid: tgt.uid, id: tgt.id, sipsLeft: tgt.sipsLeft, mesh: tgt.mesh,
+            temp: typeof tgt.temp === 'number' ? tgt.temp : DRINK_DELIVERED_TEMP,
+            fromFridge: !!tgt.fromFridge,
+            vx: dx * 1.38, vy: 0.62, vz: dz * 1.38,
+            rx: 5.4, ry: 2.2, rz: 4.4,
+            outsideTimer: -1, settled: false
+          });
+          _retagDrinkObj(tgt, 'worldDrink');
+          if (typeof sfx !== 'undefined' && sfx.playBeep) sfx.playBeep(240, 'sawtooth', 0.10, 0.14);
+          cat.talkBubble = 'Hehe~ oops! 😼';
+          cat.talkTimer = 3.0;
+          cat.stareTimer = 4.5;
+          toast('💥 Mochi knocked your drink off the desk!', 'bad');
+          _cancelCatKnockDrink(true, true);
+        }
+      }
+    }
   }
 
   // World thrown drinks physics (trash bin scoring + room persistence + outside 5s vanish!)
@@ -48077,6 +48751,9 @@ tagObj(catG, 'cat', () => {
       ? `🥺 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s)! Grab from Left Desk Drawer`
       : `😿 Mochi wants a treat (${Math.ceil(cat.treatBegTimer || 0)}s) — No treats left!`;
   }
+  if (typeof drinkKnockState !== 'undefined' && drinkKnockState.active) {
+    return `E / Click: Boop Mochi away from your drink (${drinkKnockState.boops}/${drinkKnockState.boopsRequired})! 🥤`;
+  }
   if (window.cat && cat.state === 'ON_CHAIR') {
     if (catCareState.heldTreatIdx >= 0) return 'E / Click: Give Cat Treat to reclaim your chair! 😻';
     return `E / Click: Boop Mochi off your chair (${cat.chairBoops || 0}/${cat.chairBoopsRequired || 5})! 🪑`;
@@ -49471,10 +50148,12 @@ function isHitInInteractRange(hit) {
   if (kind === 'catFoodBowl' || kind === 'catWaterBowl' || kind === 'catWaterSlot') return !game.seated && isNearRoomPoint(CAT_BOWLS_POS.x, CAT_BOWLS_POS.z, 2.45);
   if (kind === 'bathFaucet') return !game.seated && window._bathFaucetPos && isNearRoomPoint(window._bathFaucetPos.x, window._bathFaucetPos.z, 2.35);
   if (kind === 'phoneStand') return !!(window.mobilePhoneUI && window.mobilePhoneUI.isOpen);
-  if (kind === 'miniFridge') return game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7);
+  if (kind === 'miniFridge') return !drinkSystem.fridgeOpen && (game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7));
+  if (kind === 'miniFridgeDoor') return game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.9);
   if (kind === 'fridgeDrink') return drinkSystem.fridgeOpen && (game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7));
+  if (kind === 'fridgePlaceSpot') return drinkSystem.fridgeOpen && !!drinkSystem.heldDrink && drinkSystem.fridgeDrinks.length < MINI_FRIDGE_MAX && (game.seated || isNearRoomPoint(MINI_FRIDGE_POS.x, MINI_FRIDGE_POS.z, 2.7));
   if (kind === 'deskDrinkSpot') return !!drinkSystem.heldDrink && (game.seated || isNearRoomPoint(hit.point.x, hit.point.z, 2.7)) && isDeskDrinkSpotValid(hit.point.x, hit.point.z);
-  if (kind === 'deskDrink') return game.seated || isNearRoomPoint(DESK_DRINK_SPOT.x, DESK_DRINK_SPOT.z, 2.7);
+  if (kind === 'deskDrink') return !!(ref && ref.mesh) && (game.seated || isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.7));
   if (kind === 'worldDrink') return !game.seated && ref && ref.mesh && isNearRoomPoint(ref.mesh.position.x, ref.mesh.position.z, 2.6);
   if (kind === 'trashBin') return !game.seated && isNearRoomPoint(TRASH_BIN_POS.x, TRASH_BIN_POS.z, 2.6);
   if (kind === 'phone' || kind === 'controller' || kind === 'spareController' || kind === 'wirelessDock') {
@@ -49937,6 +50616,10 @@ function triggerInteract(kind, ref) {
       }
       return;
     }
+    if (typeof drinkKnockState !== 'undefined' && drinkKnockState.active) {
+      boopCatOffDrink();
+      return;
+    }
     if (cat.isShooable()) cat.shoo('player');
   } else if (kind === 'sister') {
     if (!window.sister) return;
@@ -49948,10 +50631,17 @@ function triggerInteract(kind, ref) {
   } else if (kind === 'phoneStand') {
     if (window.mobilePhoneUI && window.mobilePhoneUI.isOpen) window.mobilePhoneUI.close();
   } else if (kind === 'miniFridge') {
+    if (!drinkSystem.fridgeOpen) {
+      drinkSystem.fridgeOpen = true;
+      if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
+    }
+  } else if (kind === 'miniFridgeDoor') {
     drinkSystem.fridgeOpen = !drinkSystem.fridgeOpen;
     if (typeof sfx !== 'undefined' && sfx.switchClick) sfx.switchClick();
   } else if (kind === 'fridgeDrink' && ref) {
     if (drinkSystem.fridgeOpen) grabDrinkIntoHand(ref, 'fridge');
+  } else if (kind === 'fridgePlaceSpot') {
+    if (drinkSystem.fridgeOpen && drinkSystem.heldDrink) placeHeldDrinkInFridge(drinkSystem.lastValidFridgeSlot);
   } else if (kind === 'deskDrinkSpot') {
     if (drinkSystem.heldDrink) placeHeldDrinkOnDesk(drinkSystem.lastValidDeskSpot);
   } else if (kind === 'deskDrink' && ref) {
@@ -51300,6 +51990,19 @@ const mobileSwPushBtn = document.getElementById('mobileSwPushBtn');
 const mobileSitBtn = document.getElementById('mobileSitBtn');
 const mobileCrouchBtn = document.getElementById('mobileCrouchBtn');
 const mobileThrowBtn = document.getElementById('mobileThrowBtn');
+const mobileDrinkBtn = document.getElementById('mobileDrinkBtn');
+if (mobileDrinkBtn) {
+  const _onDrinkTap = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!game.started || game.paused || game.over) return;
+    if (typeof takeSipFromHeldDrink === 'function' && drinkSystem.heldDrink) {
+      takeSipFromHeldDrink();
+    }
+  };
+  mobileDrinkBtn.addEventListener('touchstart', _onDrinkTap, { passive: false });
+  mobileDrinkBtn.addEventListener('click', _onDrinkTap);
+}
 let throwTouchId = null;
 let mobileYogaThrowPending = false;
 function finishMobileThrow(e) {
@@ -51825,6 +52528,12 @@ if (DEV_MODE) {
   document.getElementById('devCatMon').onclick = () => triggerCat('MONITOR_ATTACK');
   document.getElementById('devCatBegTreat').onclick = () => { triggerCat('BEGGING_TREAT'); toast('[DEV] Ginger is begging for a treat with sparkling eyes (10s)! Grab a Cat Treat from the left desk drawer.', 'warn'); };
   document.getElementById('devCatChair').onclick = () => { triggerCat('ON_CHAIR'); toast('[DEV] Mochi is stealing your chair! Boop her 5× or give a Cat Treat.', 'warn'); };
+  document.getElementById('devCatKnockDrink').onclick = () => {
+    if (typeof window.startCatKnockDrink === 'function') {
+      window.startCatKnockDrink(true);
+      toast('[DEV] Mochi is eyeing your desk drink! Boop her 3× before she knocks it off!', 'warn');
+    }
+  };
   document.getElementById('devFishSplashCat').onclick = () => {
     if (!window.cat || typeof miniAquariumState === 'undefined') return;
     if (window.DEV_OPTIONS && window.DEV_OPTIONS.stopCat) {
@@ -52460,12 +53169,26 @@ function animate() {
         drinkSystem.lastValidDeskSpot = { x: px, y: py, z: pz };
         deskDrinkGhostRing.position.set(px, py + 0.004, pz);
         deskDrinkGhostRing.visible = true;
+        mfGhostRing.visible = false;
+      } else if (lookKind === 'fridgePlaceSpot' && drinkSystem.fridgeOpen && drinkSystem.heldDrink) {
+        const sIdx = _mfFindNearestEmptySlot(firstHit.point);
+        drinkSystem.lastValidFridgeSlot = sIdx;
+        if (sIdx >= 0) {
+          const sp = _mfSlotPos(sIdx);
+          mfGhostRing.position.set(sp.x, sp.y + 0.006, sp.z);
+          mfGhostRing.visible = true;
+        } else {
+          mfGhostRing.visible = false;
+        }
+        deskDrinkGhostRing.visible = false;
       } else {
         deskDrinkGhostRing.visible = false;
+        mfGhostRing.visible = false;
       }
     } else {
       lookKind = null; lookRef = null;
       deskDrinkGhostRing.visible = false;
+      mfGhostRing.visible = false;
     }
     if (nextPromptShow && nextPromptText !== _hudAnimCache.promptText) {
       _hudAnimCache.promptText = nextPromptText;
@@ -52531,6 +53254,22 @@ function animate() {
             mobileSwPushBtn.classList.remove('pushing');
             swBal.tHolding = false;
           }
+        }
+      }
+      if (mobileDrinkBtn) {
+        const hasDrink = !isPeeBreak && !!(typeof drinkSystem !== 'undefined' && drinkSystem.heldDrink);
+        if (hasDrink !== _hudAnimCache.mDrinkShow) {
+          _hudAnimCache.mDrinkShow = hasDrink;
+          mobileDrinkBtn.classList.toggle('show', hasDrink);
+        }
+        if (hasDrink) {
+          const sips = drinkSystem.heldDrink.sipsLeft || 0;
+          const dTxt = sips > 0 ? `🥤 DRINK (${sips}/3)` : '🥫 EMPTY';
+          if (dTxt !== _hudAnimCache.mDrinkText) {
+            _hudAnimCache.mDrinkText = dTxt;
+            mobileDrinkBtn.textContent = dTxt;
+          }
+          mobileDrinkBtn.classList.toggle('empty', sips <= 0);
         }
       }
       if (mobileThrowBtn) {
@@ -55020,12 +55759,31 @@ function updateActorVisuals3d(t, dt) {
     game.cat.y = targetY;
     const jitterX = cat.isPanic ? Math.sin(t * 48) * 0.025 : 0;
     const jitterZ = cat.isPanic ? Math.cos(t * 53) * 0.025 : 0;
-    catG.position.set(catRenderX + jitterX, targetY, catRenderZ + jitterZ);
+    const _isKnockActive = (typeof drinkKnockState !== 'undefined' && drinkKnockState.active);
+    const _isPostKnockStare = (typeof drinkKnockState !== 'undefined' && !drinkKnockState.active && drinkKnockState.postKnockTimer > 0);
+    if (_isKnockActive) {
+      const wobble = drinkKnockState.pawAnim > 0 ? Math.sin(t * 36) * 0.030 : 0;
+      catG.position.set(
+        drinkKnockState.catX + wobble * drinkKnockState.nudgeDirX,
+        DESK_Y + 0.016,
+        drinkKnockState.catZ + wobble * drinkKnockState.nudgeDirZ
+      );
+    } else if (_isPostKnockStare) {
+      catG.position.set(drinkKnockState.catX, DESK_Y + 0.016, drinkKnockState.catZ);
+    } else {
+      catG.position.set(catRenderX + jitterX, targetY, catRenderZ + jitterZ);
+    }
     updateCatFloatingBubble(cat.talkBubble || '', cat.state, t);
 
     // Facing orientation
     let wantYaw = actorAnimState.catYaw;
-    if (isPottyOutside) {
+    if (_isKnockActive) {
+      // Face the target can/bottle head-first so the front paw swats it!
+      wantYaw = drinkKnockState.catYaw;
+    } else if (_isPostKnockStare) {
+      // Smugly stare straight at the player for 3 seconds after knocking it off!
+      wantYaw = Math.atan2(player.x - drinkKnockState.catX, player.z - drinkKnockState.catZ);
+    } else if (isPottyOutside) {
       if (potOutT < 1.1) wantYaw = Math.PI;
       else if (potOutT < 3.8) wantYaw = Math.atan2(-1.80 - (-1.24), -7.62 - (-5.85));
       else if (potOutT < 6.4) wantYaw = Math.PI; // Facing bush while squatting (poop visible behind toward window!)
@@ -55308,12 +56066,28 @@ function updateActorVisuals3d(t, dt) {
     catBackPawsG.visible = isAqFishing || isPottyScratch;
     catBackPawsG.position.set(0, isPottyScratch ? 0.016 : 0, 0);
     catBackPawsG.rotation.x = 0;
-    catFishPawG.visible = isAqFishing;
+    const isKnockingDrink = (typeof drinkKnockState !== 'undefined' && drinkKnockState.active);
+    catFishPawG.visible = isAqFishing || isKnockingDrink;
     if (isAqFishing) {
       const dip = Math.sin(t * 6.5);
       catFishPawG.scale.set(1.0, 1.0, 1.38);
       catFishPawG.position.set(0.072 + Math.cos(t * 4.2) * 0.016, 0.088 - dip * 0.014, 0.252 + Math.sin(t * 5.0) * 0.014);
       catFishPawG.rotation.set(1.24 + dip * 0.16, -0.12 + Math.cos(t * 4.2) * 0.16, 0);
+    } else if (isKnockingDrink) {
+      const pAnim = drinkKnockState.pawAnim || 0;
+      const swat = pAnim > 0 ? Math.sin((1 - pAnim / 0.42) * Math.PI) : 0;
+      const bob = Math.sin(t * 7.5) * 0.010;
+      catFishPawG.scale.set(1.05, 1.05, 1.36);
+      catFishPawG.position.set(
+        0.055 - swat * 0.045,
+        0.132 + bob - swat * 0.038,
+        0.215 + swat * 0.135
+      );
+      catFishPawG.rotation.set(
+        -0.22 + swat * 0.48,
+        -0.10 - swat * 0.30,
+        swat * 0.12
+      );
     }
     // Wiggling Nemo in cat's mouth when caught
     if (miniAquariumState.mouthNemo) {
