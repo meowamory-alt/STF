@@ -152,6 +152,18 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
+- Edited By: Antigravity (auditing uploaded 3d_mobile-4nasro.html)
+- Previous Edit Time: 2026-12-31 03:50 UTC
+- Edit Time: 2026-12-31 06:20 UTC
+- User Request: Run automatic handoff workflow on uploaded 3d_mobile-4nasro.html.
+- What Changed: Unified drone thrown parcel with the real collectible
+  sourceBoxVisuals parcel (removed duplicate thrownDroneBox clone; arcs
+  smoothly with parabolic lift, gentle tumble & landing bounce directly to
+  sourceBox.landedPos using droneBox.clone(true)). Re-applied _mfTempTex fix
+  (generateMipmaps=false, anisotropy=1). Verified all 19 scripts and parity;
+  regenerated 3d_standalone.html.
+
+[EDIT 2]
 - Edited By: Antigravity (auditing uploaded 3d_mobile-xvjhyr.html)
 - Previous Edit Time: 2026-12-30 16:21 UTC
 - Edit Time: 2026-12-31 03:50 UTC
@@ -169,7 +181,7 @@ Rules for ALL agents when editing this file:
   Re-applied _mfTempTex fix (generateMipmaps=false, anisotropy=1). Verified all
   19 scripts, invariants, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 2]
+[EDIT 3]
 - Edited By: Antigravity (auditing uploaded zip v8)
 - Previous Edit Time: 2026-12-30 13:40 UTC
 - Edit Time: 2026-12-30 16:21 UTC
@@ -188,7 +200,7 @@ Rules for ALL agents when editing this file:
   fix (generateMipmaps=false, anisotropy=1). Verified all 19 scripts,
   invariants, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 3]
+[EDIT 4]
 - Edited By: Antigravity (auditing Gemini upload)
 - Previous Edit Time: 2026-12-30 13:05+ UTC
 - Edit Time: 2026-12-30 13:40 UTC
@@ -199,7 +211,7 @@ Rules for ALL agents when editing this file:
   anisotropy = 1 on live-updated _mfTempTex per AGENTS.md. Regenerated
   3d_standalone.html with exact code parity.
 
-[EDIT 4] (2026-12-30 13:10 UTC)
+[EDIT 5] (2026-12-30 13:10 UTC)
 - Task: Fix Mochi knocking with her butt and teleporting away after try 3; make her stare at the player for 3 seconds before resuming her day normally.
 - Files/Sections Modified: drinkKnockState, _cancelCatKnockDrink(), startCatKnockDrink(), updateDrinkSystem(), updateActorVisuals3d().
 - What Changed: Moved _isKnockActive and _isPostKnockStare to the top of the wantYaw priority chain so STARING's Math.PI no longer overwrites catG.rotation.y (she now faces the drink head-first while paw-swatting). Removed instant returnToSleep() teleport on try 3 and added a 3.0s postKnockTimer where Mochi stays on the desk staring at the player before continuing normally.
@@ -49811,10 +49823,7 @@ const droneRotors = deliveryDroneRig.rotors;
 const droneBox = deliveryDroneRig.box;
 droneG.visible = false; scene.add(droneG);
 
-// Thrown parcel clone (pre-added to scene so splash shader precompiler warms it up)
-const thrownDroneBox = droneBox.clone(true);
-thrownDroneBox.visible = false;
-scene.add(thrownDroneBox);
+// Single real parcel model: droneBox (held) -> sourceBoxVisuals clone (thrown & collectible)
 
 // Smooth C1-continuous drone swing-and-throw animation controller (matches drone_viewer.html)
 const droneThrow3d = {
@@ -49856,16 +49865,20 @@ const droneThrow3d = {
     deliveryDroneRig.armSlide.position.set(0, 0, 0);
     deliveryDroneRig.setGrip(0);
     droneBox.visible = true;
-    thrownDroneBox.visible = false;
+    this.targetSourceBox = null;
+    this.releasePos = new THREE.Vector3();
+    this.releaseEuler = new THREE.Euler();
+    this.targetPos = new THREE.Vector3();
+    this.flightProgress = 0;
   },
   cancel() {
     this.active = false;
     this.released = false;
     this.flying = false;
     this.elapsed = 0;
+    this.targetSourceBox = null;
     deliveryDroneRig.armRig.rotation.set(0, 0, 0);
     deliveryDroneRig.armSlide.position.set(0, 0, 0);
-    thrownDroneBox.visible = false;
   }
 };
 window._droneThrow3d = droneThrow3d;
@@ -56287,15 +56300,16 @@ function animate() {
         droneBox.getWorldQuaternion(wQuat);
         const wEuler = new THREE.Euler().setFromQuaternion(wQuat, 'XYZ');
         droneBox.visible = false;
-        thrownDroneBox.visible = true;
-        thrownDroneBox.position.copy(wPos);
-        thrownDroneBox.rotation.copy(wEuler);
+        droneThrow3d.releasePos.copy(wPos);
+        droneThrow3d.releaseEuler.copy(wEuler);
         droneThrow3d.bx = wPos.x; droneThrow3d.by = wPos.y; droneThrow3d.bz = wPos.z;
         droneThrow3d.brx = wEuler.x; droneThrow3d.bry = wEuler.y; droneThrow3d.brz = wEuler.z;
         droneThrow3d.bvx = droneThrow3d.currBoxVel.x;
         droneThrow3d.bvy = Math.max(0.85, droneThrow3d.currBoxVel.y);
         droneThrow3d.bvz = Math.max(1.55, droneThrow3d.currBoxVel.z);
         droneThrow3d.bavX = Math.max(-2.6, Math.min(2.6, -droneThrow3d.currBoxAngVelX * 0.72));
+        droneThrow3d.targetSourceBox = null;
+        droneThrow3d.flightProgress = 0;
         droneThrow3d.flying = true;
       }
       const ft = e - RELEASE_T;
@@ -56336,33 +56350,45 @@ function animate() {
     deliveryDroneRig.update(dt, t, { spinSpeed: 28, rotorsActive: true, gripOpen: droneBox.visible ? 0 : 1 });
   }
 
-  // Update airborne thrown parcel inside the room
+  // Update real thrown parcel physics so it arcs cleanly from the claws to (point.x, 0.11, point.z + 0.50)
   if (droneThrow3d.flying) {
     const dt3 = Math.min(0.05, dt);
-    droneThrow3d.bvy -= 6.8 * dt3;
-    droneThrow3d.bx += droneThrow3d.bvx * dt3;
-    droneThrow3d.by += droneThrow3d.bvy * dt3;
-    droneThrow3d.bz += droneThrow3d.bvz * dt3;
-    droneThrow3d.brx += droneThrow3d.bavX * dt3;
-    if (droneThrow3d.by <= 0.11) {
-      droneThrow3d.by = 0.11;
-      if (Math.abs(droneThrow3d.bvy) > 0.45) {
-        droneThrow3d.bvy = -droneThrow3d.bvy * 0.16;
-        droneThrow3d.bvz *= 0.42;
-        droneThrow3d.bavX *= 0.28;
-      } else {
-        droneThrow3d.bvy = 0;
-        droneThrow3d.bvz *= Math.max(0, 1 - dt3 * 8);
-        droneThrow3d.bavX = 0;
-        droneThrow3d.landedTimer += dt3;
-        if (droneThrow3d.landedTimer > 0.45) {
-          droneThrow3d.flying = false;
-          thrownDroneBox.visible = false;
-        }
-      }
+    droneThrow3d.flightProgress = Math.min(1, droneThrow3d.flightProgress + dt3 / 0.72);
+    const u = droneThrow3d.flightProgress;
+    if (droneThrow3d.targetSourceBox) {
+      const rp = droneThrow3d.releasePos;
+      const tp = droneThrow3d.targetPos;
+      const easeU = 1 - Math.pow(1 - u, 1.8);
+      droneThrow3d.bx = rp.x + (tp.x - rp.x) * easeU;
+      droneThrow3d.bz = rp.z + (tp.z - rp.z) * easeU;
+      // Smooth parabolic arc peaking slightly above release height + gentle landing bounce
+      const arcBase = rp.y + (tp.y - rp.y) * u;
+      const arcLift = Math.sin(u * Math.PI) * 0.48;
+      const bounce = u > 0.85 ? Math.sin(((u - 0.85) / 0.15) * Math.PI) * 0.05 : 0;
+      droneThrow3d.by = Math.max(0.11, arcBase + arcLift + bounce);
+      // Gentle forward tumble settling flat right on landing
+      const settle = u < 0.85 ? (u / 0.85) : 1;
+      droneThrow3d.brx = droneThrow3d.releaseEuler.x * (1 - settle);
+      droneThrow3d.bry = droneThrow3d.releaseEuler.y * (1 - settle);
+      droneThrow3d.brz = droneThrow3d.releaseEuler.z * (1 - settle);
+    } else {
+      droneThrow3d.bvy -= 6.8 * dt3;
+      droneThrow3d.bx += droneThrow3d.bvx * dt3;
+      droneThrow3d.by = Math.max(0.11, droneThrow3d.by + droneThrow3d.bvy * dt3);
+      droneThrow3d.bz += droneThrow3d.bvz * dt3;
     }
-    thrownDroneBox.position.set(droneThrow3d.bx, droneThrow3d.by, droneThrow3d.bz);
-    thrownDroneBox.rotation.set(droneThrow3d.brx, droneThrow3d.bry, droneThrow3d.brz);
+    if (u >= 1) {
+      if (droneThrow3d.targetSourceBox) {
+        droneThrow3d.targetSourceBox.landedPos = {
+          x: droneThrow3d.bx,
+          y: 0.11,
+          z: droneThrow3d.bz
+        };
+        droneThrow3d.targetSourceBox.dropAnim = 1;
+      }
+      droneThrow3d.flying = false;
+      droneThrow3d.targetSourceBox = null;
+    }
   }
 
   // PC & Room RGB, Heat, Fans (all room RGB synced with PC casing tap/hold)
@@ -56566,18 +56592,35 @@ function syncStoreObjectsTo3d() {
       const sourceBox = store.droppedBoxes[i];
       let visual = sourceBoxVisuals.get(sourceBox);
       if (!visual) {
-        const mesh = new THREE.Group();
-        addBox(0.42,0.30,0.42,_deliveryCartonMat,0,0,0,mesh);
-        addBox(0.035,0.31,0.43,_deliveryTapeMat,0,0,0.01,mesh,false,false);
+        const mesh = droneBox.clone(true);
+        mesh.visible = true;
         scene.add(mesh);
-        visual = { mesh, sourceBox, items:sourceBox.items };
+        visual = { mesh, sourceBox, items: sourceBox.items, thrownInit: false };
         sourceBoxVisuals.set(sourceBox, visual);
         game.boxes.push(visual);
         tagObj(mesh, 'box', () => `E / Click: Collect delivery (${sourceBox.items.length} items)`, visual);
+        // Attach the real spawned box directly to the active throw animation if one just released
+        if (droneThrow3d.flying && !droneThrow3d.targetSourceBox) {
+          droneThrow3d.targetSourceBox = sourceBox;
+          const pt = bridge3d.roomToWorld(sourceBox.x, sourceBox.y);
+          droneThrow3d.targetPos.set(pt.x, 0.11, pt.z + 0.50);
+          sourceBox.landedPos = null;
+          visual.thrownInit = true;
+        }
       }
-      const point = bridge3d.roomToWorld(sourceBox.x, sourceBox.y);
-      const drop = Math.max(0, Math.min(1, sourceBox.dropAnim || 0));
-      visual.mesh.position.set(point.x, 0.15 + (1 - drop) * 1.00, point.z);
+      if (droneThrow3d.flying && droneThrow3d.targetSourceBox === sourceBox) {
+        visual.mesh.position.set(droneThrow3d.bx, droneThrow3d.by, droneThrow3d.bz);
+        visual.mesh.rotation.set(droneThrow3d.brx, droneThrow3d.bry, droneThrow3d.brz);
+      } else if (sourceBox.landedPos) {
+        visual.mesh.position.set(sourceBox.landedPos.x, sourceBox.landedPos.y, sourceBox.landedPos.z);
+        visual.mesh.rotation.set(0, 0, 0);
+      } else {
+        const point = bridge3d.roomToWorld(sourceBox.x, sourceBox.y);
+        const landZ = point.z + 0.50; // 0.5m further inside from previous drop location
+        const drop = Math.max(0, Math.min(1, sourceBox.dropAnim || 0));
+        visual.mesh.position.set(point.x, 0.11 + (1 - drop) * 1.00, landZ);
+        visual.mesh.rotation.set(0, 0, 0);
+      }
     }
   }
 
@@ -56596,9 +56639,11 @@ function syncStoreObjectsTo3d() {
     game.drone.z = -5.36 - Math.min(3.8, Math.abs(drone.x - targetX) * 0.018);
     game.drone.spin = drone.spin || 0;
   } else {
-    game.drone.x = -2.35 + progress * 1.33;
-    game.drone.y = 2.55 - progress * 0.53;
-    game.drone.z = -7.8 + progress * 2.44;
+    // Enter from far off-screen to the left, descending at ~43-45° right to the throw spot (-1.02, 2.02, -5.36)
+    const easeP = 1 - Math.pow(1 - progress, 2.2);
+    game.drone.x = -5.62 + easeP * 4.60;
+    game.drone.y = 6.32 - easeP * 4.30;
+    game.drone.z = -5.85 + easeP * 0.49;
     game.drone.spin = 0;
   }
   droneBox.visible = !droneThrow3d.released && (drone.state === 'INBOUND' || drone.state === 'AT_WINDOW');
