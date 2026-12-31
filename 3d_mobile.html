@@ -152,6 +152,24 @@ Rules for ALL agents when editing this file:
   - What Changed: Exact functions/sections modified
 
 [EDIT 1 - LATEST]
+- Edited By: Antigravity (auditing uploaded 3d_mobile-xvjhyr.html)
+- Previous Edit Time: 2026-12-30 16:21 UTC
+- Edit Time: 2026-12-31 03:50 UTC
+- User Request: Run automatic handoff workflow on uploaded 3d_mobile-xvjhyr.html.
+- What Changed: Logged previously unlogged additions found in diff vs 6ca61bf:
+  (1) Detailed delivery drone remodel (createDeliveryDrone: quadcopter chassis,
+  gimbal camera, GPS mast, battery pack/LEDs, spinning pitched airfoil props,
+  telescoping articulated hydraulic cargo grabber arm, corrugated parcel
+  CanvasTexture) + 1.42s C1-continuous swing-and-throw animation
+  (_droneThrow3d wired in store.js) and pre-warmed thrown parcel clone;
+  (2) GF chat window auto-open on text (gf.js, phone Pigeon stays synced);
+  (3) Cat chair-steal single-roll fix (chairStealRolled in cat.js);
+  (4) Exact 1:1 3D alignment for catCouch (-2.58,-1.10) & catPillow
+  (-4.41,-3.46) in bridge3d.js eliminating sleep teleport snaps.
+  Re-applied _mfTempTex fix (generateMipmaps=false, anisotropy=1). Verified all
+  19 scripts, invariants, and perf rules; regenerated 3d_standalone.html.
+
+[EDIT 2]
 - Edited By: Antigravity (auditing uploaded zip v8)
 - Previous Edit Time: 2026-12-30 13:40 UTC
 - Edit Time: 2026-12-30 16:21 UTC
@@ -170,7 +188,7 @@ Rules for ALL agents when editing this file:
   fix (generateMipmaps=false, anisotropy=1). Verified all 19 scripts,
   invariants, and perf rules; regenerated 3d_standalone.html.
 
-[EDIT 2]
+[EDIT 3]
 - Edited By: Antigravity (auditing Gemini upload)
 - Previous Edit Time: 2026-12-30 13:05+ UTC
 - Edit Time: 2026-12-30 13:40 UTC
@@ -181,7 +199,7 @@ Rules for ALL agents when editing this file:
   anisotropy = 1 on live-updated _mfTempTex per AGENTS.md. Regenerated
   3d_standalone.html with exact code parity.
 
-[EDIT 3] (2026-12-30 13:10 UTC)
+[EDIT 4] (2026-12-30 13:10 UTC)
 - Task: Fix Mochi knocking with her butt and teleporting away after try 3; make her stare at the player for 3 seconds before resuming her day normally.
 - Files/Sections Modified: drinkKnockState, _cancelCatKnockDrink(), startCatKnockDrink(), updateDrinkSystem(), updateActorVisuals3d().
 - What Changed: Moved _isKnockActive and _isPostKnockStare to the top of the wantYaw priority chain so STARING's Math.PI no longer overwrites catG.rotation.y (she now faces the drink head-first while paw-swatting). Removed instant returnToSleep() teleport on try 3 and added a 3.0s postKnockTimer where Mochi stays on the desk staring at the player before continuing normally.
@@ -21350,26 +21368,21 @@ class GirlfriendManager {
     this.isFollowUpText = false;
     if (typeof sfx !== 'undefined') sfx.gfNotification();
 
-    if (this.isOpen) {
-      if (this.domStatus) {
-        this.domStatus.textContent = 'online';
-        this.domStatus.classList.remove('typing');
-      }
-      if (this.domTyping) this.domTyping.classList.add('hidden');
-
-      if (this.current.kind === 'closing') {
-        this.showClosingInThread(this.current.msg);
-      } else {
-        this.setReadPenalty();
-        this.mode = 'text';
-        this.timer = this.getReplyWindow();
-        this.showText();
-      }
-      return;
+    // Always open the virtual GF chat window when GF texts (phone Pigeon app stays synced as well)
+    if (this.domStatus) {
+      this.domStatus.textContent = 'online';
+      this.domStatus.classList.remove('typing');
     }
+    if (this.domTyping) this.domTyping.classList.add('hidden');
 
-    this.mode = 'unread';
-    this.timer = GF_UNREAD_WINDOW;
+    if (this.current.kind === 'closing') {
+      this.showClosingInThread(this.current.msg);
+    } else {
+      this.setReadPenalty();
+      this.mode = 'text';
+      this.timer = this.getReplyWindow();
+      this.showText();
+    }
   }
 
   // Clicking the phone opens an unread thread, or closes the GF chat box if already open.
@@ -22044,7 +22057,7 @@ class OrangeCat {
     this.chairBoops = 0;
     this.chairBoopsRequired = 5;
     this.chairStealCooldown = 0;
-    this.chairStealCheckTimer = 0;
+    this.chairStealRolled = false;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -22115,7 +22128,7 @@ class OrangeCat {
     this.chairBoops = 0;
     this.chairBoopsRequired = 5;
     this.chairStealCooldown = 0;
-    this.chairStealCheckTimer = 0;
+    this.chairStealRolled = false;
     this.keyTapTimer = 0;
     this.purrTimer = 0;
     this.talkBubble = '';
@@ -22202,6 +22215,7 @@ class OrangeCat {
     this.wpIndex = 0;
     this.pathNextState = nextState;
     this.pathOptions = options;
+    this.chairStealRolled = false;
     this.initNextWaypoint();
   }
 
@@ -23800,17 +23814,12 @@ class OrangeCat {
             ? bridge3d.getPlayerDistFromChair()
             : Infinity;
           const farEnoughFromChair = distFromChair >= minChairAwayDist;
-          if (!deskActive && farEnoughFromChair && !(typeof window !== 'undefined' && window.game && window.game.cat && window.game.cat.state === 'ON_CHAIR')) {
-            this.chairStealCheckTimer = (this.chairStealCheckTimer || 0) - dt;
-            if (this.chairStealCheckTimer <= 0) {
-              this.chairStealCheckTimer = 0.85;
-              if (Math.random() < 0.45) {
-                this.goToChair();
-                break;
-              }
+          if (!this.chairStealRolled && !deskActive && farEnoughFromChair && !(typeof window !== 'undefined' && window.game && window.game.cat && window.game.cat.state === 'ON_CHAIR')) {
+            this.chairStealRolled = true;
+            if (Math.random() < 0.45) {
+              this.goToChair();
+              break;
             }
-          } else {
-            this.chairStealCheckTimer = 0.85;
           }
         }
         this.jumpTimer += dt;
@@ -30132,6 +30141,7 @@ class StoreManager {
 
   onDroneKickedByCat() {
     this.pendingOrder = [];
+    if (typeof window !== 'undefined' && window._droneThrow3d) window._droneThrow3d.cancel();
     this.drone.state = 'KICKED';
     if (window.sister && typeof window.sister.onDroneNotAtWindow === 'function') {
       window.sister.onDroneNotAtWindow();
@@ -30389,6 +30399,18 @@ class StoreManager {
       const isWinFullyOpen = isWinDesiredOpen && (windowState.openProgress >= 0.99);
 
       if (isWinFullyOpen) {
+        // Play the smooth 3D swing-and-throw wind-up (1.42s) before releasing the parcel into the room
+        if (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D && window._droneThrow3d) {
+          if (!this.drone.dropDelayActive) {
+            this.drone.dropDelayActive = true;
+            this.drone.dropDelay = 1.42;
+            window._droneThrow3d.start();
+          }
+          if (this.drone.dropDelay > 0) {
+            this.drone.dropDelay -= dt;
+            return;
+          }
+        }
         const dropX = (typeof window !== 'undefined' && window.TOXIC_SPEEDRUNNER_3D)
           ? (win.x + win.w * 0.58)
           : (win.x + win.w * 0.72);
@@ -30738,8 +30760,8 @@ window.storeManager = storeManager;
     setRectPos('acRemote', 1.87, -2.61, 2.01, -2.31);
     setRectPos('surgeOutlet', -1.02, -3.56, -0.74, -3.00);
     setRectPos('door', 3.55, 0.71, 4.08, 1.99);
-    setRectPos('catCouch', -3.68, -1.50, -2.88, -0.70);
-    setPointPos('catPillow', -4.71, -3.46);
+    setRectPos('catCouch', -2.98, -1.50, -2.18, -0.70); // exact center (-2.58, -1.10) matches 3D cat bed
+    setPointPos('catPillow', -4.41, -3.46); // exact 3D pillow sleep spot
     setPointPos('catWindow', -1.24, -4.46);
     setPointPos('catStareDesk', -0.18, -2.36);
     setPointPos('chair', 1.48, -1.22);
@@ -49402,17 +49424,451 @@ addBox(0.08,0.03,0.02,new THREE.MeshBasicMaterial({ color:'#090d16' }),-0.08,1.4
 addBox(0.08,0.03,0.02,new THREE.MeshBasicMaterial({ color:'#090d16' }), 0.08,1.45,0.18,gfG,false,false);
 gfG.visible = false; scene.add(gfG);
 
-// Delivery Drone
-const droneG = new THREE.Group();
-addBox(0.46,0.12,0.46,frameMat,0,0,0,droneG);
-const droneRotors = [];
-[[-0.28,-0.28],[0.28,-0.28],[-0.28,0.28],[0.28,0.28]].forEach(([rx,rz])=>{
-  addBox(0.14,0.04,0.14,new THREE.MeshBasicMaterial({ color:'#38bdf8' }),rx,0.06,rz,droneG,false,false);
-  const b = addBox(0.36,0.015,0.04,new THREE.MeshBasicMaterial({ color:'#e2e8f0' }),rx,0.09,rz,droneG,false,false);
-  droneRotors.push(b);
-});
-const droneBox = addBox(0.30,0.22,0.30,new THREE.MeshStandardMaterial({ color:'#d97706', roughness:0.85 }),0,-0.17,0,droneG);
+// Delivery Drone (Detailed quadcopter with telescoping articulated cargo grabber arm)
+function createDeliveryDrone(THREE) {
+  const root = new THREE.Group();
+  root.name = 'delivery_drone_root';
+
+  // ---- Materials ----
+  const hullMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.35 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.28, metalness: 0.50 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.38, metalness: 0.65 });
+  const armMat = new THREE.MeshStandardMaterial({ color: '#273449', roughness: 0.45, metalness: 0.45 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.28, metalness: 0.40, emissive: '#0ea5e9', emissiveIntensity: 0.45 });
+  const motorMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.30, metalness: 0.80 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.35, metalness: 0.85 });
+  const propMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.38, metalness: 0.25 });
+  const propTipMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.30, metalness: 0.30, emissive: '#0284c7', emissiveIntensity: 0.25 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.28, metalness: 0.78 });
+  const jointMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.48, metalness: 0.60 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: '#0b1120', roughness: 0.92, metalness: 0.05 });
+  const lensGlassMat = new THREE.MeshStandardMaterial({ color: '#0c4a6e', roughness: 0.08, metalness: 0.90, emissive: '#0369a1', emissiveIntensity: 0.35 });
+  const ledFrontMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+  const ledRearMat = new THREE.MeshBasicMaterial({ color: '#f43f5e' });
+  const ledBeaconMat = new THREE.MeshBasicMaterial({ color: '#a5f3fc' });
+
+  const mkMesh = (geo, mat, x, y, z, parent, cast = true, recv = true) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = cast;
+    m.receiveShadow = recv;
+    parent.add(m);
+    return m;
+  };
+
+  // ---- Central Aerodynamic Fuselage / Chassis ----
+  const bodyG = new THREE.Group();
+  root.add(bodyG);
+
+  // Lower electronics deck (octagonal / beveled plate)
+  const basePlate = mkMesh(new THREE.CylinderGeometry(0.185, 0.165, 0.055, 8), hullMat, 0, -0.025, 0, bodyG);
+  basePlate.scale.set(1.0, 1.0, 1.38);
+  basePlate.rotation.y = Math.PI / 8;
+
+  // Mid structural frame belt
+  const midBelt = mkMesh(new THREE.CylinderGeometry(0.205, 0.19, 0.032, 8), trimMat, 0, 0.012, 0, bodyG);
+  midBelt.scale.set(1.0, 1.0, 1.38);
+  midBelt.rotation.y = Math.PI / 8;
+
+  // Upper contoured canopy shell
+  const canopy = mkMesh(new THREE.CylinderGeometry(0.115, 0.185, 0.052, 8), canopyMat, 0, 0.052, -0.01, bodyG);
+  canopy.scale.set(0.95, 1.0, 1.30);
+  canopy.rotation.y = Math.PI / 8;
+
+  // Dorsal aerodynamic spine + cyan accent stripe
+  mkMesh(new THREE.BoxGeometry(0.095, 0.022, 0.30), trimMat, 0, 0.072, -0.01, bodyG);
+  mkMesh(new THREE.BoxGeometry(0.028, 0.010, 0.25), accentMat, 0, 0.085, 0.01, bodyG, false, false);
+
+  // Side accent cheek stripes
+  [-1, 1].forEach(side => {
+    mkMesh(new THREE.BoxGeometry(0.012, 0.014, 0.26), accentMat, side * 0.195, 0.012, 0.0, bodyG, false, false);
+    // Cooling louver vents along sides
+    for (let i = 0; i < 3; i++) {
+      mkMesh(new THREE.BoxGeometry(0.010, 0.012, 0.026), rubberMat, side * 0.182, -0.012, -0.075 + i * 0.042, bodyG, false, false);
+    }
+  });
+
+  // Top GPS mast & puck antenna
+  mkMesh(new THREE.CylinderGeometry(0.008, 0.010, 0.052, 8), metalMat, 0, 0.105, -0.085, bodyG);
+  mkMesh(new THREE.CylinderGeometry(0.036, 0.032, 0.016, 16), canopyMat, 0, 0.132, -0.085, bodyG);
+  mkMesh(new THREE.CylinderGeometry(0.026, 0.036, 0.008, 16), accentMat, 0, 0.143, -0.085, bodyG, false, false);
+  const beaconMesh = mkMesh(new THREE.SphereGeometry(0.010, 10, 8), ledBeaconMat, 0, 0.151, -0.085, bodyG, false, false);
+
+  // Rear removable battery pack & status LED bar
+  mkMesh(new THREE.BoxGeometry(0.15, 0.068, 0.10), hullMat, 0, 0.025, -0.225, bodyG);
+  mkMesh(new THREE.BoxGeometry(0.135, 0.014, 0.025), rubberMat, 0, 0.060, -0.23, bodyG, false, false);
+  // Battery charge ticks
+  for (let i = 0; i < 4; i++) {
+    mkMesh(new THREE.BoxGeometry(0.018, 0.008, 0.008), i < 3 ? ledFrontMat : accentMat, -0.036 + i * 0.024, 0.032, -0.278, bodyG, false, false);
+  }
+  // Rear red navigation lights
+  const rearLights = [];
+  [-0.085, 0.085].forEach(lx => {
+    const l = mkMesh(new THREE.BoxGeometry(0.034, 0.012, 0.010), ledRearMat, lx, 0.012, -0.268, bodyG, false, false);
+    rearLights.push(l);
+  });
+
+  // Front nose pod + 2-axis gimbal camera + obstacle sensors
+  mkMesh(new THREE.BoxGeometry(0.16, 0.056, 0.075), canopyMat, 0, 0.010, 0.232, bodyG);
+  // Twin front obstacle sensors
+  [-0.058, 0.058].forEach(sx => {
+    const eye = mkMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 12), jointMat, sx, 0.016, 0.268, bodyG, false, false);
+    eye.rotation.x = Math.PI / 2;
+    const pupil = mkMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.020, 10), lensGlassMat, sx, 0.016, 0.270, bodyG, false, false);
+    pupil.rotation.x = Math.PI / 2;
+  });
+  // Gimbal camera yoke hanging under nose
+  mkMesh(new THREE.BoxGeometry(0.056, 0.026, 0.034), metalMat, 0, -0.028, 0.235, bodyG);
+  const camBody = mkMesh(new THREE.BoxGeometry(0.044, 0.038, 0.044), hullMat, 0, -0.052, 0.242, bodyG);
+  const lensRing = mkMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 16), accentMat, 0, -0.052, 0.265, bodyG, false, false);
+  lensRing.rotation.x = Math.PI / 2;
+  const lensGlass = mkMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.018, 16), lensGlassMat, 0, -0.052, 0.267, bodyG, false, false);
+  lensGlass.rotation.x = Math.PI / 2;
+
+  // ---- Four Diagonal Arms, Brushless Motors & Counter-Rotating Props ----
+  const rotors = [];
+  const frontLights = [];
+  const armConfigs = [
+    { x: -1, z:  1, dir:  1, isFront: true  }, // Front-Left (CW)
+    { x:  1, z:  1, dir: -1, isFront: true  }, // Front-Right (CCW)
+    { x: -1, z: -1, dir: -1, isFront: false }, // Rear-Left (CCW)
+    { x:  1, z: -1, dir:  1, isFront: false }  // Rear-Right (CW)
+  ];
+
+  const motorDistX = 0.345;
+  const motorDistZ = 0.335;
+
+  armConfigs.forEach(cfg => {
+    const mx = cfg.x * motorDistX;
+    const mz = cfg.z * motorDistZ;
+    const sx = cfg.x * 0.135;
+    const sz = cfg.z * 0.145;
+    const dx = mx - sx;
+    const dz = mz - sz;
+    const armLen = Math.hypot(dx, dz);
+    const armAngle = Math.atan2(dx, dz);
+
+    const armPivot = new THREE.Group();
+    armPivot.position.set(sx, 0.004, sz);
+    armPivot.rotation.y = armAngle;
+    root.add(armPivot);
+
+    // Tapered boom tube
+    mkMesh(new THREE.BoxGeometry(0.044, 0.028, armLen), armMat, 0, 0, armLen * 0.5, armPivot);
+    // Top reinforcement rib + cyan accent strip
+    mkMesh(new THREE.BoxGeometry(0.024, 0.008, armLen * 0.88), trimMat, 0, 0.017, armLen * 0.5, armPivot);
+    mkMesh(new THREE.BoxGeometry(0.010, 0.005, armLen * 0.72), accentMat, 0, 0.022, armLen * 0.52, armPivot, false, false);
+    // Root gusset collar
+    mkMesh(new THREE.BoxGeometry(0.062, 0.042, 0.056), jointMat, 0, -0.002, 0.022, armPivot);
+
+    // Motor pod housing at arm tip
+    const pod = new THREE.Group();
+    pod.position.set(mx, 0.004, mz);
+    root.add(pod);
+
+    // Outer mount cup
+    mkMesh(new THREE.CylinderGeometry(0.046, 0.040, 0.030, 14), hullMat, 0, 0.0, 0, pod);
+    // Under-motor navigation LED ring / cap
+    const navMat = cfg.isFront ? ledFrontMat : ledRearMat;
+    const navLed = mkMesh(new THREE.CylinderGeometry(0.024, 0.018, 0.012, 10), navMat, 0, -0.020, 0, pod, false, false);
+    if (cfg.isFront) frontLights.push(navLed);
+    else rearLights.push(navLed);
+
+    // Copper stator winding core (visible band)
+    mkMesh(new THREE.CylinderGeometry(0.033, 0.033, 0.020, 14), copperMat, 0, 0.024, 0, pod);
+    // Brushless motor bell
+    mkMesh(new THREE.CylinderGeometry(0.036, 0.036, 0.026, 16), motorMat, 0, 0.040, 0, pod);
+
+    // Propeller assembly (spins around Y)
+    const propG = new THREE.Group();
+    propG.position.set(0, 0.058, 0);
+    propG.userData.spinDir = cfg.dir;
+    pod.add(propG);
+
+    // Central spinner hub nut
+    mkMesh(new THREE.CylinderGeometry(0.016, 0.022, 0.016, 12), trimMat, 0, 0.006, 0, propG);
+    mkMesh(new THREE.CylinderGeometry(0.006, 0.014, 0.010, 10), accentMat, 0, 0.016, 0, propG, false, false);
+
+    // Two pitched airfoil blades with safety tip stripes
+    [-1, 1].forEach(bSide => {
+      const bladeWrap = new THREE.Group();
+      bladeWrap.rotation.z = cfg.dir * 0.10; // realistic blade pitch angle
+      bladeWrap.position.set(bSide * 0.095, 0.004, 0);
+      propG.add(bladeWrap);
+
+      // Inner blade
+      mkMesh(new THREE.BoxGeometry(0.145, 0.005, 0.028), propMat, 0, 0, 0, bladeWrap, false, false);
+      // Tapered outer tip with cyan safety stripe
+      mkMesh(new THREE.BoxGeometry(0.036, 0.004, 0.022), propTipMat, bSide * 0.082, 0, 0, bladeWrap, false, false);
+    });
+
+    rotors.push(propG);
+  });
+
+  // ---- Swept Landing Skids (Clear of Cargo Bay & Open Claws) ----
+  [-1, 1].forEach(side => {
+    const legTopX = side * 0.155;
+    const legBotX = side * 0.345;
+    const legTopY = -0.040;
+    const legBotY = -0.345;
+
+    [-0.125, 0.125].forEach(lz => {
+      const dy = legBotY - legTopY;
+      const dx = legBotX - legTopX;
+      const len = Math.hypot(dx, dy);
+      const strut = mkMesh(new THREE.CylinderGeometry(0.010, 0.010, len, 8), trimMat,
+        (legTopX + legBotX) * 0.5, (legTopY + legBotY) * 0.5, lz, root);
+      strut.rotation.z = Math.atan2(dx, -dy);
+      // Joint collar at body mount
+      mkMesh(new THREE.BoxGeometry(0.026, 0.022, 0.026), jointMat, legTopX, legTopY + 0.006, lz, root);
+      // Lower T-joint collar
+      mkMesh(new THREE.BoxGeometry(0.026, 0.024, 0.028), jointMat, legBotX, legBotY, lz, root);
+    });
+
+    // Horizontal skid rail runner
+    const rail = mkMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.44, 10), hullMat, legBotX, legBotY, 0, root);
+    rail.rotation.x = Math.PI / 2;
+    // Rubberized end-caps
+    [-0.22, 0.22].forEach(cz => {
+      mkMesh(new THREE.SphereGeometry(0.015, 8, 8), rubberMat, legBotX, legBotY, cz, root);
+    });
+  });
+
+  // ---- Articulated Cargo Grabber Arm Rig ----
+  const armRig = new THREE.Group();
+  armRig.position.set(0, -0.038, 0);
+  root.add(armRig);
+
+  // Rotary turret mount bolted to chassis belly
+  mkMesh(new THREE.CylinderGeometry(0.068, 0.074, 0.022, 16), jointMat, 0, -0.011, 0, armRig);
+  mkMesh(new THREE.CylinderGeometry(0.048, 0.054, 0.018, 12), metalMat, 0, -0.028, 0, armRig);
+
+  // Central upper hydraulic cylinder attached directly to belly turret
+  mkMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.068, 12), jointMat, 0, -0.060, 0, armRig);
+
+  // Telescoping lower arm rig (slides smoothly down during wind-up/throw for a longer swing arc)
+  const armSlide = new THREE.Group();
+  armRig.add(armSlide);
+
+  // Inner chrome telescoping rod spanning into the upper cylinder even at full extension
+  mkMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.24, 12), metalMat, 0, 0.012, 0, armSlide);
+  mkMesh(new THREE.CylinderGeometry(0.030, 0.030, 0.018, 12), jointMat, 0, -0.088, 0, armSlide);
+
+  // Dual diagonal servo stabilizer struts connecting collar to spreader yoke
+  [-1, 1].forEach(side => {
+    const sTopX = side * 0.048, sTopY = -0.024;
+    const sBotX = side * 0.135, sBotY = -0.104;
+    const sLen = Math.hypot(sBotX - sTopX, sBotY - sTopY);
+    const piston = mkMesh(new THREE.CylinderGeometry(0.008, 0.008, sLen, 8), trimMat,
+      (sTopX + sBotX) * 0.5, (sTopY + sBotY) * 0.5, 0, armSlide);
+    piston.rotation.z = Math.atan2(sBotX - sTopX, -(sBotY - sTopY));
+  });
+
+  // Horizontal spreader yoke / wrist crossbeam (y = -0.108 relative to armSlide)
+  mkMesh(new THREE.BoxGeometry(0.34, 0.024, 0.052), hullMat, 0, -0.122, 0, armSlide);
+  mkMesh(new THREE.BoxGeometry(0.28, 0.008, 0.020), accentMat, 0, -0.108, 0, armSlide, false, false);
+  // Central rubber bumper pad directly above parcel top
+  mkMesh(new THREE.BoxGeometry(0.14, 0.012, 0.10), rubberMat, 0, -0.140, 0, armSlide);
+
+  // Helper to build one articulated opposing mechanical claw arm
+  function buildClaw(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.16, -0.122, 0); // world y = -0.160 when stowed
+    armSlide.add(pivot);
+
+    // Servo shoulder hinge drum
+    const drum = mkMesh(new THREE.CylinderGeometry(0.020, 0.020, 0.056, 12), jointMat, 0, 0, 0, pivot);
+    drum.rotation.x = Math.PI / 2;
+    const bolt = mkMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.062, 8), metalMat, 0, 0, 0, pivot);
+    bolt.rotation.x = Math.PI / 2;
+
+    // Outer shoulder bracket extending slightly clear of box wall (box edge at world x = ±0.15 -> local x = -side*0.01)
+    mkMesh(new THREE.BoxGeometry(0.026, 0.028, 0.044), metalMat, side * 0.010, -0.012, 0, pivot);
+
+    // Main vertical forearm strut gripping along the side of the box
+    mkMesh(new THREE.BoxGeometry(0.018, 0.242, 0.038), armMat, side * 0.014, -0.132, 0, pivot);
+    // Cyan accent strip on outer forearm
+    mkMesh(new THREE.BoxGeometry(0.006, 0.160, 0.012), accentMat, side * 0.024, -0.130, 0, pivot, false, false);
+
+    // Upper & lower fork spreader rails extending forward/back along Z for realistic grip
+    [-0.088, -0.228].forEach(ry => {
+      mkMesh(new THREE.BoxGeometry(0.014, 0.022, 0.185), trimMat, side * 0.009, ry, 0, pivot);
+      // Inner rubberized grip pads touching box wall flush (local x = -side * 0.010 => world x = ±0.150)
+      [-0.062, 0.062].forEach(pz => {
+        mkMesh(new THREE.BoxGeometry(0.012, 0.026, 0.042), rubberMat, -side * 0.003, ry, pz, pivot);
+      });
+    });
+
+    // Bottom L-shaped under-cradle support lip tucking neatly under box bottom (world y = -0.405 => local y = -0.245)
+    [-0.062, 0.062].forEach(pz => {
+      mkMesh(new THREE.BoxGeometry(0.066, 0.014, 0.034), metalMat, -side * 0.022, -0.252, pz, pivot);
+      mkMesh(new THREE.BoxGeometry(0.056, 0.008, 0.030), rubberMat, -side * 0.026, -0.243, pz, pivot);
+    });
+
+    return pivot;
+  }
+
+  const clawLeft = buildClaw(-1);
+  const clawRight = buildClaw(1);
+
+  // ---- Realistic Cardboard Delivery Parcel (`box`) ----
+  const box = new THREE.Group();
+  box.name = 'delivery_drone_box';
+  // Centered neatly inside the gripper jaws (world y = -0.295, so armRig local y = -0.243)
+  box.position.set(0, -0.257, 0);
+  armSlide.add(box);
+
+  // Procedural subtle corrugated cardboard texture via canvas
+  let boxSideMat;
+  if (typeof document !== 'undefined') {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#c88a4b';
+    ctx.fillRect(0, 0, 128, 128);
+    // Subtle grain & corrugation lines
+    ctx.fillStyle = 'rgba(92,52,20,0.08)';
+    for (let y = 0; y < 128; y += 4) ctx.fillRect(0, y, 128, 1);
+    ctx.strokeStyle = 'rgba(92,52,20,0.18)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 124, 124);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    boxSideMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.02 });
+  } else {
+    boxSideMat = new THREE.MeshStandardMaterial({ color: '#c88a4b', roughness: 0.86, metalness: 0.02 });
+  }
+
+  const tapeMat = new THREE.MeshStandardMaterial({ color: '#d8c3a5', roughness: 0.55, metalness: 0.05 });
+  const labelMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.70, metalness: 0.0 });
+  const inkMat = new THREE.MeshBasicMaterial({ color: '#1e293b' });
+
+  // Main parcel cube (0.30 x 0.22 x 0.30)
+  mkMesh(new THREE.BoxGeometry(0.30, 0.22, 0.30), boxSideMat, 0, 0, 0, box);
+  // Packing tape strip over top seam and down front/back
+  mkMesh(new THREE.BoxGeometry(0.052, 0.004, 0.304), tapeMat, 0, 0.111, 0, box, false, false);
+  mkMesh(new THREE.BoxGeometry(0.052, 0.078, 0.004), tapeMat, 0, 0.072, 0.151, box, false, false);
+  mkMesh(new THREE.BoxGeometry(0.052, 0.078, 0.004), tapeMat, 0, 0.072, -0.151, box, false, false);
+  // White shipping label + tiny barcode lines on front face
+  mkMesh(new THREE.BoxGeometry(0.110, 0.074, 0.003), labelMat, -0.055, 0.015, 0.1515, box, false, false);
+  for (let i = 0; i < 6; i++) {
+    mkMesh(new THREE.BoxGeometry(0.005 + (i % 2) * 0.004, 0.020, 0.004), inkMat, -0.090 + i * 0.012, 0.000, 0.152, box, false, false);
+  }
+  mkMesh(new THREE.BoxGeometry(0.068, 0.006, 0.004), inkMat, -0.062, 0.032, 0.152, box, false, false);
+  mkMesh(new THREE.BoxGeometry(0.048, 0.005, 0.004), inkMat, -0.072, 0.022, 0.152, box, false, false);
+  // Shipping label on top right as well
+  mkMesh(new THREE.BoxGeometry(0.088, 0.003, 0.062), labelMat, 0.078, 0.1115, 0.055, box, false, false);
+
+  let currentOpen = 0.0;
+  function setGrip(openAmt) {
+    currentOpen = Math.max(0, Math.min(1, openAmt));
+    const maxAngle = 0.42;
+    clawLeft.rotation.z = -currentOpen * maxAngle;
+    clawRight.rotation.z = currentOpen * maxAngle;
+  }
+
+  function update(dt, t, opts = {}) {
+    const spinSpeed = opts.spinSpeed !== undefined ? opts.spinSpeed : 28;
+    const rotorsActive = opts.rotorsActive !== false;
+    if (rotorsActive) {
+      for (let i = 0; i < rotors.length; i++) {
+        const r = rotors[i];
+        r.rotation.y += dt * spinSpeed * (r.userData.spinDir || 1);
+      }
+    }
+    const targetOpen = opts.gripOpen !== undefined ? opts.gripOpen : (box.visible ? 0.0 : 1.0);
+    const lerp = Math.min(1, dt * 5.2);
+    setGrip(currentOpen + (targetOpen - currentOpen) * lerp);
+
+    // Subtle arm inertia sway during flight
+    const sway = opts.sway !== false ? Math.sin(t * 2.6) * 0.025 : 0;
+    armRig.rotation.z = sway;
+    armRig.rotation.x = opts.sway !== false ? Math.cos(t * 1.9) * 0.018 : 0;
+
+    // Beacon pulse
+    const pulse = (Math.sin(t * 6.5) > 0.55);
+    beaconMesh.visible = pulse;
+  }
+
+  setGrip(0.0);
+
+  return {
+    group: root,
+    rotors,
+    box,
+    armRig,
+    armSlide,
+    clawLeft,
+    clawRight,
+    navLights: { front: frontLights, rear: rearLights, beacon: beaconMesh },
+    setGrip,
+    update
+  };
+}
+const deliveryDroneRig = createDeliveryDrone(THREE);
+const droneG = deliveryDroneRig.group;
+const droneRotors = deliveryDroneRig.rotors;
+const droneBox = deliveryDroneRig.box;
 droneG.visible = false; scene.add(droneG);
+
+// Thrown parcel clone (pre-added to scene so splash shader precompiler warms it up)
+const thrownDroneBox = droneBox.clone(true);
+thrownDroneBox.visible = false;
+scene.add(thrownDroneBox);
+
+// Smooth C1-continuous drone swing-and-throw animation controller (matches drone_viewer.html)
+const droneThrow3d = {
+  active: false,
+  elapsed: 0,
+  released: false,
+  flying: false,
+  armAngleX: 0,
+  armVelX: 0,
+  bodyY: 0, bodyZ: 0, bodyPitch: 0,
+  bodyVelY: 0, bodyVelZ: 0, bodyVelPitch: 0,
+  hasPrevBox: false,
+  prevBoxPos: new THREE.Vector3(),
+  currBoxVel: new THREE.Vector3(),
+  prevBoxPitch: 0,
+  currBoxAngVelX: 0,
+  bx: 0, by: 0, bz: 0,
+  bvx: 0, bvy: 0, bvz: 0,
+  brx: 0, bry: 0, brz: 0,
+  bavX: 0,
+  landedTimer: 0,
+  _easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; },
+  _easeInPeak(t) { return 1.5 * t * t - 0.5 * t * t * t; },
+  _easeInPeakDeriv(t) { return 3.0 * t - 1.5 * t * t; },
+  _easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); },
+  start() {
+    this.active = true;
+    this.elapsed = 0;
+    this.released = false;
+    this.flying = false;
+    this.armAngleX = 0; this.armVelX = 0;
+    this.bodyY = 0; this.bodyZ = 0; this.bodyPitch = 0;
+    this.bodyVelY = 0; this.bodyVelZ = 0; this.bodyVelPitch = 0;
+    this.hasPrevBox = false;
+    this.currBoxVel.set(0, 0, 0);
+    this.currBoxAngVelX = 0;
+    this.landedTimer = 0;
+    deliveryDroneRig.armRig.rotation.set(0, 0, 0);
+    deliveryDroneRig.armSlide.position.set(0, 0, 0);
+    deliveryDroneRig.setGrip(0);
+    droneBox.visible = true;
+    thrownDroneBox.visible = false;
+  },
+  cancel() {
+    this.active = false;
+    this.released = false;
+    this.flying = false;
+    this.elapsed = 0;
+    deliveryDroneRig.armRig.rotation.set(0, 0, 0);
+    deliveryDroneRig.armSlide.position.set(0, 0, 0);
+    thrownDroneBox.visible = false;
+  }
+};
+window._droneThrow3d = droneThrow3d;
 
 // ---------------- THEME HELPER ----------------
 function syncThemeButtons(id = getActiveRoomTheme().id) {
@@ -55770,9 +56226,144 @@ function animate() {
   updateTennisJuggle(dt, t);
   updateScatteredToyShowpieces(dt);
   updatePeripheralVisuals(t);
-  droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
-  droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
-  droneRotors.forEach(r => { r.rotation.y += dt * 28; });
+  if (droneThrow3d.active) {
+    const dt3 = Math.min(0.05, dt);
+    droneThrow3d.elapsed += dt3;
+    const e = droneThrow3d.elapsed;
+    const WINDUP_END = 0.92;
+    const THROW_DUR = 0.50;
+    const RELEASE_T = WINDUP_END + THROW_DUR; // 1.42s exact peak velocity release
+    let targetSpin = 28;
+    let targetGrip = droneBox.visible ? 0.0 : 1.0;
+
+    if (e < WINDUP_END) {
+      const k = droneThrow3d._easeInOutSine(e / WINDUP_END);
+      droneG.position.set(game.drone.x, game.drone.y + 0.08 * k, game.drone.z - 0.34 * k);
+      droneG.rotation.set(0.18 * k, 0, 0);
+      deliveryDroneRig.armRig.rotation.x = 0.66 * k;
+      deliveryDroneRig.armRig.rotation.z = 0;
+      deliveryDroneRig.armSlide.position.y = -0.14 * k;
+      targetSpin = 28 + 4 * k;
+    } else if (e < RELEASE_T) {
+      const u = (e - WINDUP_END) / THROW_DUR;
+      const k = droneThrow3d._easeInPeak(u);
+      droneG.position.set(game.drone.x, game.drone.y + 0.08 + 0.08 * k, game.drone.z - 0.34 + 0.48 * k);
+      droneG.rotation.set(0.18 - 0.48 * k, 0, 0);
+      deliveryDroneRig.armRig.rotation.x = 0.66 - 1.28 * k;
+      deliveryDroneRig.armRig.rotation.z = 0;
+      deliveryDroneRig.armSlide.position.y = -0.14;
+      targetSpin = 32 + 14 * k;
+      if (u > 0.80) targetGrip = (u - 0.80) / 0.20 * 0.35;
+
+      droneG.updateMatrixWorld(true);
+      const currPos = new THREE.Vector3();
+      droneBox.getWorldPosition(currPos);
+      const worldPitch = droneG.rotation.x + deliveryDroneRig.armRig.rotation.x;
+      if (droneThrow3d.hasPrevBox && dt3 > 1e-4) {
+        const instV = currPos.clone().sub(droneThrow3d.prevBoxPos).divideScalar(dt3);
+        droneThrow3d.currBoxVel.lerp(instV, 0.65);
+        droneThrow3d.currBoxAngVelX = (worldPitch - droneThrow3d.prevBoxPitch) / dt3;
+      }
+      droneThrow3d.prevBoxPos.copy(currPos);
+      droneThrow3d.prevBoxPitch = worldPitch;
+      droneThrow3d.hasPrevBox = true;
+    } else {
+      if (!droneThrow3d.released) {
+        droneThrow3d.released = true;
+        const deriv = droneThrow3d._easeInPeakDeriv(1.0) / THROW_DUR;
+        droneThrow3d.armAngleX = -0.62;
+        droneThrow3d.armVelX = -1.28 * deriv * 0.55;
+        droneThrow3d.bodyY = 0.16;
+        droneThrow3d.bodyZ = 0.14;
+        droneThrow3d.bodyPitch = -0.30;
+        droneThrow3d.bodyVelY = 0.08 * deriv * 0.45;
+        droneThrow3d.bodyVelZ = 0.48 * deriv * 0.40;
+        droneThrow3d.bodyVelPitch = -0.48 * deriv * 0.40;
+
+        droneG.updateMatrixWorld(true);
+        const wPos = new THREE.Vector3();
+        const wQuat = new THREE.Quaternion();
+        droneBox.getWorldPosition(wPos);
+        droneBox.getWorldQuaternion(wQuat);
+        const wEuler = new THREE.Euler().setFromQuaternion(wQuat, 'XYZ');
+        droneBox.visible = false;
+        thrownDroneBox.visible = true;
+        thrownDroneBox.position.copy(wPos);
+        thrownDroneBox.rotation.copy(wEuler);
+        droneThrow3d.bx = wPos.x; droneThrow3d.by = wPos.y; droneThrow3d.bz = wPos.z;
+        droneThrow3d.brx = wEuler.x; droneThrow3d.bry = wEuler.y; droneThrow3d.brz = wEuler.z;
+        droneThrow3d.bvx = droneThrow3d.currBoxVel.x;
+        droneThrow3d.bvy = Math.max(0.85, droneThrow3d.currBoxVel.y);
+        droneThrow3d.bvz = Math.max(1.55, droneThrow3d.currBoxVel.z);
+        droneThrow3d.bavX = Math.max(-2.6, Math.min(2.6, -droneThrow3d.currBoxAngVelX * 0.72));
+        droneThrow3d.flying = true;
+      }
+      const ft = e - RELEASE_T;
+      targetGrip = 1.0;
+
+      const armK = 12.5, armC = 7.0;
+      droneThrow3d.armVelX += (-armK * droneThrow3d.armAngleX - armC * droneThrow3d.armVelX) * dt3;
+      droneThrow3d.armAngleX += droneThrow3d.armVelX * dt3;
+      deliveryDroneRig.armRig.rotation.x = droneThrow3d.armAngleX;
+      deliveryDroneRig.armRig.rotation.z = 0;
+
+      const sk = droneThrow3d._easeOutQuint(Math.min(1, ft / 1.50));
+      deliveryDroneRig.armSlide.position.y = -0.14 * (1 - sk);
+
+      const bK = 7.8, bC = 5.6;
+      droneThrow3d.bodyVelY += (-bK * droneThrow3d.bodyY - bC * droneThrow3d.bodyVelY) * dt3;
+      droneThrow3d.bodyVelZ += (-bK * droneThrow3d.bodyZ - bC * droneThrow3d.bodyVelZ) * dt3;
+      droneThrow3d.bodyVelPitch += (-bK * droneThrow3d.bodyPitch - bC * droneThrow3d.bodyVelPitch) * dt3;
+      droneThrow3d.bodyY += droneThrow3d.bodyVelY * dt3;
+      droneThrow3d.bodyZ += droneThrow3d.bodyVelZ * dt3;
+      droneThrow3d.bodyPitch += droneThrow3d.bodyVelPitch * dt3;
+
+      const hoverBlend = droneThrow3d._easeInOutSine(Math.min(1, ft / 1.40));
+      droneG.position.set(game.drone.x, game.drone.y + droneThrow3d.bodyY + Math.sin(t * 3.0) * 0.032 * hoverBlend, game.drone.z + droneThrow3d.bodyZ);
+      droneG.rotation.set(droneThrow3d.bodyPitch, 0, 0);
+      targetSpin = 46 - 18 * droneThrow3d._easeOutQuint(Math.min(1, ft / 1.40));
+
+      if (ft > 2.2) {
+        droneThrow3d.active = false;
+        deliveryDroneRig.armRig.rotation.set(0, 0, 0);
+        deliveryDroneRig.armSlide.position.set(0, 0, 0);
+      }
+    }
+    deliveryDroneRig.update(dt3, t, { spinSpeed: targetSpin, rotorsActive: true, gripOpen: targetGrip, sway: false });
+  } else {
+    droneG.position.set(game.drone.x, game.drone.y + Math.sin(t*4)*0.08, game.drone.z);
+    droneG.rotation.set(game.drone.spin ? game.drone.spin * 0.5 : 0, 0, game.drone.spin || 0);
+    deliveryDroneRig.update(dt, t, { spinSpeed: 28, rotorsActive: true, gripOpen: droneBox.visible ? 0 : 1 });
+  }
+
+  // Update airborne thrown parcel inside the room
+  if (droneThrow3d.flying) {
+    const dt3 = Math.min(0.05, dt);
+    droneThrow3d.bvy -= 6.8 * dt3;
+    droneThrow3d.bx += droneThrow3d.bvx * dt3;
+    droneThrow3d.by += droneThrow3d.bvy * dt3;
+    droneThrow3d.bz += droneThrow3d.bvz * dt3;
+    droneThrow3d.brx += droneThrow3d.bavX * dt3;
+    if (droneThrow3d.by <= 0.11) {
+      droneThrow3d.by = 0.11;
+      if (Math.abs(droneThrow3d.bvy) > 0.45) {
+        droneThrow3d.bvy = -droneThrow3d.bvy * 0.16;
+        droneThrow3d.bvz *= 0.42;
+        droneThrow3d.bavX *= 0.28;
+      } else {
+        droneThrow3d.bvy = 0;
+        droneThrow3d.bvz *= Math.max(0, 1 - dt3 * 8);
+        droneThrow3d.bavX = 0;
+        droneThrow3d.landedTimer += dt3;
+        if (droneThrow3d.landedTimer > 0.45) {
+          droneThrow3d.flying = false;
+          thrownDroneBox.visible = false;
+        }
+      }
+    }
+    thrownDroneBox.position.set(droneThrow3d.bx, droneThrow3d.by, droneThrow3d.bz);
+    thrownDroneBox.rotation.set(droneThrow3d.brx, droneThrow3d.bry, droneThrow3d.brz);
+  }
 
   // PC & Room RGB, Heat, Fans (all room RGB synced with PC casing tap/hold)
   const activeRig = getRigMetrics();
@@ -56010,7 +56601,8 @@ function syncStoreObjectsTo3d() {
     game.drone.z = -7.8 + progress * 2.44;
     game.drone.spin = 0;
   }
-  droneBox.visible = drone.state === 'INBOUND' || drone.state === 'AT_WINDOW';
+  droneBox.visible = !droneThrow3d.released && (drone.state === 'INBOUND' || drone.state === 'AT_WINDOW');
+  if (drone.state === 'INBOUND' || drone.state === 'IDLE') droneThrow3d.released = false;
   droneG.visible = drone.state !== 'IDLE' && drone.state !== 'PACKING' &&
     (drone.state !== 'INBOUND' || drone.timer <= 2.5);
 }
@@ -56019,7 +56611,19 @@ const actorAnimState = {
   catInit: false,
   catPrevX: -2.58,
   catPrevZ: -1.10,
+  catPosInit: false,
+  catPosX: -2.58,
+  catPosY: 0.09,
+  catPosZ: -1.10,
+  catBobAmt: 0,
   catYaw: 0,
+  catPitch: 0,
+  catRoll: 0,
+  catScaleX: 1,
+  catScaleY: 1,
+  catScaleZ: 1,
+  catTailYaw: 0,
+  catTailPitch: 0,
   catJumpStartY: 0.09,
   catJumpDestY: 0.09,
   catPrevJumpRef: null,
@@ -56098,7 +56702,7 @@ function updateActorVisuals3d(t, dt) {
         const jp = Math.max(0, Math.min(1, cat.jumpTimer / cat.jumpDuration));
         baseY = actorAnimState.catJumpStartY + (destY - actorAnimState.catJumpStartY) * jp;
       } else {
-        baseY = 0.0;
+        baseY = getCatSurfaceHeightAtPoint(game.cat.x, game.cat.z, 'PATHING', cat.spotIndex);
       }
     } else {
       actorAnimState.catPrevJumpRef = null;
@@ -56108,7 +56712,9 @@ function updateActorVisuals3d(t, dt) {
     const peakArc = jumpElev > 0.6 ? 0.72 : 0.52;
     const arcLift = cat.jumpArc ? (-cat.jumpArc / 36) * peakArc : 0;
     const isWalkingFloor = cat.state === 'PATHING' && !cat.isJumping && moveDist > 0.001;
-    const floatBob = isWalkingFloor ? (0.045 + Math.abs(Math.sin(t * 11.5)) * 0.048) : 0;
+    const bobAlpha = 1 - Math.exp(-12 * dt);
+    actorAnimState.catBobAmt += ((isWalkingFloor ? 1 : 0) - actorAnimState.catBobAmt) * bobAlpha;
+    const floatBob = actorAnimState.catBobAmt * (0.045 + Math.abs(Math.sin(t * 11.5)) * 0.048);
     let targetY = baseY + arcLift + floatBob;
     let catRenderX = game.cat.x;
     let catRenderZ = game.cat.z;
@@ -56208,18 +56814,32 @@ function updateActorVisuals3d(t, dt) {
     const jitterZ = cat.isPanic ? Math.cos(t * 53) * 0.025 : 0;
     const _isKnockActive = (typeof drinkKnockState !== 'undefined' && drinkKnockState.active);
     const _isPostKnockStare = (typeof drinkKnockState !== 'undefined' && !drinkKnockState.active && drinkKnockState.postKnockTimer > 0);
-    if (_isKnockActive) {
-      const wobble = drinkKnockState.pawAnim > 0 ? Math.sin(t * 36) * 0.030 : 0;
-      catG.position.set(
-        drinkKnockState.catX + wobble * drinkKnockState.nudgeDirX,
-        DESK_Y + 0.016,
-        drinkKnockState.catZ + wobble * drinkKnockState.nudgeDirZ
-      );
-    } else if (_isPostKnockStare) {
-      catG.position.set(drinkKnockState.catX, DESK_Y + 0.016, drinkKnockState.catZ);
-    } else {
-      catG.position.set(catRenderX + jitterX, targetY, catRenderZ + jitterZ);
+    if (cat.state === 'ON_CHAIR' && !_isKnockActive && !_isPostKnockStare) {
+      catRenderX = CHAIR_POS.x;
+      catRenderZ = CHAIR_POS.z;
     }
+    const desiredCatX = _isKnockActive
+      ? (drinkKnockState.catX + (drinkKnockState.pawAnim > 0 ? Math.sin(t * 36) * 0.030 : 0) * drinkKnockState.nudgeDirX)
+      : (_isPostKnockStare ? drinkKnockState.catX : (catRenderX + jitterX));
+    const desiredCatY = (_isKnockActive || _isPostKnockStare) ? (DESK_Y + 0.016) : targetY;
+    const desiredCatZ = _isKnockActive
+      ? (drinkKnockState.catZ + (drinkKnockState.pawAnim > 0 ? Math.sin(t * 36) * 0.030 : 0) * drinkKnockState.nudgeDirZ)
+      : (_isPostKnockStare ? drinkKnockState.catZ : (catRenderZ + jitterZ));
+    const snapCatPos = !actorAnimState.catPosInit || cat.isJumping || isChadKick || isPottyOutside || _isKnockActive ||
+      Math.hypot(desiredCatX - actorAnimState.catPosX, desiredCatZ - actorAnimState.catPosZ) > 3.5;
+    if (snapCatPos) {
+      actorAnimState.catPosInit = true;
+      actorAnimState.catPosX = desiredCatX;
+      actorAnimState.catPosY = desiredCatY;
+      actorAnimState.catPosZ = desiredCatZ;
+    } else {
+      const xzAlpha = 1 - Math.exp(-12 * dt);
+      const yAlpha = 1 - Math.exp(-14 * dt);
+      actorAnimState.catPosX += (desiredCatX - actorAnimState.catPosX) * xzAlpha;
+      actorAnimState.catPosY += (desiredCatY - actorAnimState.catPosY) * yAlpha;
+      actorAnimState.catPosZ += (desiredCatZ - actorAnimState.catPosZ) * xzAlpha;
+    }
+    catG.position.set(actorAnimState.catPosX, actorAnimState.catPosY, actorAnimState.catPosZ);
     updateCatFloatingBubble(cat.talkBubble || '', cat.state, t);
 
     // Facing orientation
@@ -56259,8 +56879,6 @@ function updateActorVisuals3d(t, dt) {
     } else if (cat.state === 'STARING') {
       wantYaw = Math.PI; // Facing monitors
     } else if (cat.state === 'ON_CHAIR') {
-      catRenderX = CHAIR_POS.x;
-      catRenderZ = CHAIR_POS.z;
       wantYaw = -Math.PI / 2;
     } else if (cat.state === 'ON_CASING') {
       // Face the angled PC casing front panel direction (+X local), no player billboard tracking
@@ -56305,30 +56923,49 @@ function updateActorVisuals3d(t, dt) {
                       : (isBeggingTreat
                           ? (-0.20 + Math.sin(t * 3.8) * 0.04)
                           : (isWalkingFloor ? Math.sin(t * 23) * 0.045 : 0)))))))));
-    catG.rotation.z = rollZ;
-    catG.rotation.x = pitchX;
+    const poseAlpha = 1 - Math.exp(-12 * dt);
+    actorAnimState.catRoll += (rollZ - actorAnimState.catRoll) * poseAlpha;
+    actorAnimState.catPitch += (pitchX - actorAnimState.catPitch) * poseAlpha;
+    catG.rotation.z = actorAnimState.catRoll;
+    catG.rotation.x = actorAnimState.catPitch;
 
-    // Squash & stretch wobble on landing + breathing when sleeping
+    // Squash & stretch wobble on landing + breathing when sleeping (smoothly blended)
+    let wantSX = 1, wantSY = 1, wantSZ = 1;
     if (cat.wobbleTimer > 0) {
       const wRatio = cat.wobbleTimer / 0.55;
       const wave = Math.sin((0.55 - cat.wobbleTimer) * 26) * wRatio;
-      catG.scale.set(1 + wave * 0.28, Math.max(0.65, 1 - wave * 0.28), 1 + wave * 0.24);
+      wantSX = 1 + wave * 0.28;
+      wantSY = Math.max(0.65, 1 - wave * 0.28);
+      wantSZ = 1 + wave * 0.24;
     } else if (isOiiaDance) {
       const oiiaScale = 1.0 + Math.sin((cat.oiiaElapsed || 0) * Math.PI * 4) * 0.14;
-      catG.scale.set(oiiaScale, oiiaScale, oiiaScale);
+      wantSX = oiiaScale;
+      wantSY = oiiaScale;
+      wantSZ = oiiaScale;
     } else if (cat.isJumping) {
-      catG.scale.set(0.92, 1.08, 1.12);
+      wantSX = 0.92;
+      wantSY = 1.08;
+      wantSZ = 1.12;
     } else if (cat.state === 'SLEEPING' || cat.state === 'ON_CHAIR' || (cat.state === 'ON_CASING' && window.pcHeatState && pcHeatState.catSleepingHot)) {
       const breath = 1 + Math.sin(t * 2.2) * 0.03;
-      catG.scale.set(1.03, breath, 0.98);
-    } else {
-      catG.scale.set(1, 1, 1);
+      wantSX = 1.03;
+      wantSY = breath;
+      wantSZ = 0.98;
     }
+    const scaleAlpha = 1 - Math.exp(-(cat.wobbleTimer > 0 ? 22 : 10) * dt);
+    actorAnimState.catScaleX += (wantSX - actorAnimState.catScaleX) * scaleAlpha;
+    actorAnimState.catScaleY += (wantSY - actorAnimState.catScaleY) * scaleAlpha;
+    actorAnimState.catScaleZ += (wantSZ - actorAnimState.catScaleZ) * scaleAlpha;
+    catG.scale.set(actorAnimState.catScaleX, actorAnimState.catScaleY, actorAnimState.catScaleZ);
 
     const catAsleep = cat.state === 'SLEEPING' || cat.state === 'ON_CHAIR' || (cat.state === 'ON_CASING' && !!(window.pcHeatState && pcHeatState.catSleepingHot));
     const tailRate = catAsleep ? 1.8 : (cat.isPanic ? 15 : 5.2);
-    catTail.rotation.y = Math.sin(t * tailRate) * (cat.isPanic ? 0.65 : 0.38);
-    catTail.rotation.x = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
+    const wantTailY = Math.sin(t * tailRate) * (cat.isPanic ? 0.65 : 0.38);
+    const wantTailX = cat.isPanic ? -0.55 : (cat.state === 'ON_KEYBOARD' ? -0.25 : 0);
+    actorAnimState.catTailYaw += (wantTailY - actorAnimState.catTailYaw) * poseAlpha;
+    actorAnimState.catTailPitch += (wantTailX - actorAnimState.catTailPitch) * poseAlpha;
+    catTail.rotation.y = actorAnimState.catTailYaw;
+    catTail.rotation.x = actorAnimState.catTailPitch;
 
     updateCatEyes3d(cat.isPanic ? 'panic' : (isBeggingTreat ? 'puss' : (isAqHasNemo ? 'happy' : (catAsleep ? 'sleep' : 'awake'))));
     const eyeS = isBeggingTreat ? (1.34 + Math.sin(t * 6.0) * 0.05) : 1.0;
@@ -56732,19 +57369,9 @@ function syncSourceActorsTo3d() {
       cat.state === 'POTTY_SCRATCH'
     );
     const minCatZ = allowBayZ ? -4.72 : -3.82;
-    if (cat.state === 'SLEEPING' && cat.spotIndex === 0) {
-      game.cat.x = -2.58;
-      game.cat.z = -1.10;
-    } else if (cat.state === 'SLEEPING' && cat.spotIndex === 1) {
-      game.cat.x = -4.41;
-      game.cat.z = -3.46;
-    } else if (cat.state === 'EATING' || cat.state === 'MEOWING_EMPTY_BOWL') {
-      game.cat.x = -4.82;
-      game.cat.z = -0.68;
-    } else {
-      game.cat.x = Math.max(-5.1, Math.min(5.1, point.x));
-      game.cat.z = Math.max(minCatZ, Math.min(3.45, point.z));
-    }
+    // Use Mochi's actual navigated coordinates (catCouch/catPillow/bowls now align 1:1 in 3D with zero teleport snap)
+    game.cat.x = Math.max(-5.1, Math.min(5.1, point.x));
+    game.cat.z = Math.max(minCatZ, Math.min(3.45, point.z));
     game.cat.state = cat.state;
     game.cat.boops = cat.casingBoops;
     catG.visible = cat.state !== 'OFFSCREEN' && cat.state !== 'LEAVING';
