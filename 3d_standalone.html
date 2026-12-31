@@ -3679,6 +3679,7 @@
       <div class="card-btns">
         <button class="devb" id="devMaxPc">⚡ MAX BUILD PC</button>
         <button class="devb" id="devTogglePc">⏻ Turn Off PC</button>
+        <button class="devb" id="devMonResMode">🖥️ Mon Res: PIXEL-FIT</button>
         <button class="devb" id="devMoney">+$100 Cash</button>
         <button class="devb" id="devHeal">Restore Vitals</button>
         <button class="devb" id="devCool">Reset Heat/Temp</button>
@@ -31703,26 +31704,6 @@ function createShowcasePC(THREE, opts = {}) {
     const modeGain = rgbMode === 'disco' ? discoPulse : (rgbMode === 'breathe' ? breathWave : (rgbMode === 'ember' ? emberWave : 1.0));
     const effBright = isRgbActive ? (brightness * modeGain) : 0;
 
-    // Lazy-attach lightweight additive bloom halo sprites inside the PC case for rich neon glow
-    if (!pcGroup.userData._rgbBloomSprites && typeof makeRgbBloomTex === 'function') {
-      const bTex = makeRgbBloomTex();
-      const sChamber = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: bTex, color: '#22d3ee', transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-      }));
-      sChamber.scale.set(1.55, 1.45, 1);
-      sChamber.position.set(0.05, 0.14, 0.24);
-      const sUnder = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: bTex, color: '#ec4899', transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
-      }));
-      sUnder.scale.set(1.85, 0.95, 1);
-      sUnder.position.set(0.0, -0.58, 0.12);
-      pcGroup.add(sChamber);
-      pcGroup.add(sUnder);
-      pcGroup.userData._rgbBloomSprites = { sChamber, sUnder };
-    }
-
     const boostNeon = _boostNeonColor;
 
     for (const r of rgbMats) {
@@ -31755,7 +31736,6 @@ function createShowcasePC(THREE, opts = {}) {
     }
 
     const hasAnyRgb = rgbMats.length > 0;
-    const bloomSp = pcGroup.userData._rgbBloomSprites;
     if (hasAnyRgb && isRgbActive) {
       const rgbFactor = Math.min(1.0, 0.48 + (rgbMats.length / 16) * 0.52);
       const ambientBoost = hasUnderglow ? 1.25 : 1.0;
@@ -31766,23 +31746,9 @@ function createShowcasePC(THREE, opts = {}) {
       underglowLight.intensity = (9.0 * rgbFactor) * ambientBoost * effBright * discoPcMult;
       chamberLight.color.copy(cCol);
       underglowLight.color.copy(uCol);
-      if (bloomSp) {
-        bloomSp.sChamber.visible = true;
-        bloomSp.sUnder.visible = true;
-        bloomSp.sChamber.material.color.copy(cCol);
-        bloomSp.sChamber.material.opacity = Math.min(0.46, 0.34 * rgbFactor * effBright);
-        bloomSp.sUnder.material.color.copy(uCol);
-        bloomSp.sUnder.material.opacity = Math.min(0.40, 0.28 * rgbFactor * effBright * ambientBoost);
-      }
     } else {
       chamberLight.intensity = 0;
       underglowLight.intensity = 0;
-      if (bloomSp) {
-        bloomSp.sChamber.visible = false;
-        bloomSp.sUnder.visible = false;
-        bloomSp.sChamber.material.opacity = 0;
-        bloomSp.sUnder.material.opacity = 0;
-      }
     }
   }
 
@@ -45176,7 +45142,7 @@ let stfNeonHaloMat = null, stfNeonBloomMat = null, stfNeonRopeMat = null, stfNeo
 scene.add(pcShelfG);
 
 window._monBlurScale = 0;
-function _makeMonTier(w, h) {
+function _makeMonTier(w, h, baseW = 960, baseH = 558) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
@@ -45186,27 +45152,211 @@ function _makeMonTier(w, h) {
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
   tex.anisotropy = 1;
-  return { w, h, sx: w / 960, sy: h / 558, canvas: c, ctx, tex };
+  return { w, h, sx: w / baseW, sy: h / baseH, canvas: c, ctx, tex };
 }
+// Monitor dynamic resolution mode:
+// 'pixel' = PIXEL-FIT (renders only as many pixels as each monitor occupies on your actual screen, with far-distance tiers)
+// 'full'  = FULL RES  (legacy high-res mode for side-by-side comparison in Dev Tools)
+window._monResMode = 'pixel';
+
+// Pre-allocated resolution tiers for screen-space pixel-matched dynamic resolution
+// (avoids per-frame canvas reallocation / WebGL texture upload stalls, including far-room tiers)
 const mmTiers = [
-  _makeMonTier(960, 558), // Tier 0: close (<= 2.6m or seated)
-  _makeMonTier(640, 372), // Tier 1: mid (2.6m - 4.8m)
-  _makeMonTier(384, 223)  // Tier 2: far (> 4.8m)
+  _makeMonTier(960, 558, 960, 558), // Tier 0: 100% (close desktop / 1440p)
+  _makeMonTier(720, 419, 960, 558), // Tier 1: 75%
+  _makeMonTier(544, 316, 960, 558), // Tier 2: ~57% (1080p seated)
+  _makeMonTier(400, 232, 960, 558), // Tier 3: ~42% (mobile desk edge)
+  _makeMonTier(304, 177, 960, 558), // Tier 4: ~32% (mobile seated 1:1)
+  _makeMonTier(208, 121, 960, 558), // Tier 5: ~22% (mid-room mobile)
+  _makeMonTier(144,  84, 960, 558), // Tier 6: 15%  (far-room mobile)
+  _makeMonTier( 96,  56, 960, 558)  // Tier 7: 10%  (across-room / steep angle)
 ];
 let mmTierIdx = 0;
 let mmC = mmTiers[0].canvas;
 let mmCtx = mmTiers[0].ctx;
 let mmTex = mmTiers[0].tex;
 let _monWasVisible = true;
-const _monViewDir = new THREE.Vector3();
-const _monToVec = new THREE.Vector3();
 
-function _selectMonTier(dist) {
-  // Hysteresis prevents rapid flipping when standing on a tier boundary
-  if (game.seated) return 0;
-  if (mmTierIdx === 0) return dist > 2.85 ? (dist > 5.05 ? 2 : 1) : 0;
-  if (mmTierIdx === 1) return dist < 2.45 ? 0 : (dist > 5.05 ? 2 : 1);
-  return dist < 2.45 ? 0 : (dist < 4.55 ? 1 : 2);
+const cmTiers = [
+  _makeMonTier(640, 720, 640, 720), // Tier 0: 100%
+  _makeMonTier(480, 540, 640, 720), // Tier 1: 75%
+  _makeMonTier(352, 396, 640, 720), // Tier 2: 55%
+  _makeMonTier(256, 288, 640, 720), // Tier 3: 40%
+  _makeMonTier(176, 198, 640, 720), // Tier 4: 27.5% (mobile seated 1:1)
+  _makeMonTier(112, 126, 640, 720), // Tier 5: 17.5% (mid-room mobile)
+  _makeMonTier( 64,  72, 640, 720)  // Tier 6: 10%   (far-room / steep angle)
+];
+let cmTierIdx = 0;
+let cmC = cmTiers[0].canvas;
+let cmCtx = cmTiers[0].ctx;
+let cmTex = cmTiers[0].tex;
+
+// Reusable temporaries for zero-allocation screen-space pixel projection
+const _monProjCenter = new THREE.Vector3();
+const _monProjNormal = new THREE.Vector3();
+const _monProjToCam = new THREE.Vector3();
+const _monProjCorners = [
+  new THREE.Vector3(), new THREE.Vector3(),
+  new THREE.Vector3(), new THREE.Vector3()
+];
+const _monProjNdc = [
+  { x: 0, y: 0 }, { x: 0, y: 0 },
+  { x: 0, y: 0 }, { x: 0, y: 0 }
+];
+const _mainMonProj = { visible: true, pxW: 960, pxH: 558 };
+const _chatMonProj = { visible: true, pxW: 640, pxH: 720 };
+const _chatPreviewProj = { visible: true, pxW: 320, pxH: 186 };
+
+function _measureMeshScreenPixels(mesh, halfW, halfH, out) {
+  out.visible = false;
+  out.pxW = 0;
+  out.pxH = 0;
+  if (!mesh || !mesh.visible || player.z > ROOM_MAX_Z + 0.1) return out;
+
+  mesh.updateWorldMatrix(true, false);
+  const mw = mesh.matrixWorld;
+  const e = mw.elements;
+
+  // Plane center & facing (+Z) normal in world space
+  _monProjCenter.set(e[12], e[13], e[14]);
+  _monProjNormal.set(e[8], e[9], e[10]).normalize();
+  _monProjToCam.subVectors(camera.position, _monProjCenter);
+  if (_monProjNormal.dot(_monProjToCam) <= -0.02) return out;
+
+  const backingW = (renderer && renderer.domElement && renderer.domElement.width) || (window.innerWidth * (window.devicePixelRatio || 1));
+  const backingH = (renderer && renderer.domElement && renderer.domElement.height) || (window.innerHeight * (window.devicePixelRatio || 1));
+
+  // Local plane corners: TL, TR, BR, BL
+  _monProjCorners[0].set(-halfW,  halfH, 0);
+  _monProjCorners[1].set( halfW,  halfH, 0);
+  _monProjCorners[2].set( halfW, -halfH, 0);
+  _monProjCorners[3].set(-halfW, -halfH, 0);
+
+  let inFrontCount = 0;
+  let nearClipped = false;
+  for (let i = 0; i < 4; i++) {
+    const c = _monProjCorners[i];
+    c.applyMatrix4(mw).applyMatrix4(camera.matrixWorldInverse);
+    if (c.z < -0.05) inFrontCount++;
+    if (c.z > -0.12) nearClipped = true;
+  }
+  if (inFrontCount === 0) return out;
+  if (nearClipped) {
+    // Camera is right up against the screen plane — use full native viewport pixels
+    out.visible = true;
+    out.pxW = backingW;
+    out.pxH = backingH;
+    return out;
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < 4; i++) {
+    const c = _monProjCorners[i];
+    c.applyMatrix4(camera.projectionMatrix);
+    _monProjNdc[i].x = c.x;
+    _monProjNdc[i].y = c.y;
+    if (c.x < minX) minX = c.x;
+    if (c.x > maxX) maxX = c.x;
+    if (c.y < minY) minY = c.y;
+    if (c.y > maxY) maxY = c.y;
+  }
+  // Frustum rejection with slight margin
+  if (maxX < -1.05 || minX > 1.05 || maxY < -1.05 || minY > 1.05) return out;
+
+  const halfBW = backingW * 0.5;
+  const halfBH = backingH * 0.5;
+  const edgePx = (a, b) => Math.hypot((b.x - a.x) * halfBW, (b.y - a.y) * halfBH);
+  const topW = edgePx(_monProjNdc[0], _monProjNdc[1]);
+  const botW = edgePx(_monProjNdc[3], _monProjNdc[2]);
+  const leftH = edgePx(_monProjNdc[0], _monProjNdc[3]);
+  const rightH = edgePx(_monProjNdc[1], _monProjNdc[2]);
+
+  out.visible = true;
+  out.pxW = Math.max(topW, botW);
+  out.pxH = Math.max(leftH, rightH);
+  return out;
+}
+
+function _selectTierByPixels(tiers, currentIdx, pxW, pxH, oversample = 1.10) {
+  const reqW = pxW * oversample;
+  const reqH = pxH * oversample;
+  // Find smallest tier (highest index) whose resolution >= required screen pixels
+  let targetIdx = 0;
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    if (tiers[i].w >= reqW && tiers[i].h >= reqH) {
+      targetIdx = i;
+      break;
+    }
+  }
+  // Upgrade immediately when moving closer; apply 12% hysteresis when downgrading to prevent boundary flicker
+  if (targetIdx > currentIdx) {
+    const cand = tiers[targetIdx];
+    if (reqW >= cand.w * 0.88 || reqH >= cand.h * 0.88) {
+      targetIdx = Math.max(currentIdx, targetIdx - 1);
+    }
+  }
+  return targetIdx;
+}
+
+function _updateMonitorScreenProjections() {
+  camera.updateMatrixWorld();
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  if (typeof mainScr !== 'undefined' && mainScr) {
+    _measureMeshScreenPixels(mainScr, 0.74, 0.43, _mainMonProj);
+  }
+  if (typeof chatScr !== 'undefined' && chatScr) {
+    _measureMeshScreenPixels(chatScr, 0.39, 0.44, _chatMonProj);
+  }
+  if (typeof chatStreamPreviewMesh !== 'undefined' && chatStreamPreviewMesh && chatStreamPreviewMesh.visible) {
+    _measureMeshScreenPixels(chatStreamPreviewMesh, 0.16392, 0.095335, _chatPreviewProj);
+  } else {
+    _chatPreviewProj.visible = false;
+    _chatPreviewProj.pxW = 0;
+    _chatPreviewProj.pxH = 0;
+  }
+}
+
+function _getDesiredMainMonTier() {
+  if (window._monResMode === 'full') {
+    if (game.seated) return 0;
+    const dist = Math.hypot(camera.position.x - 1.52, camera.position.z + 3.50);
+    if (dist <= 2.65) return 0; // 960x558
+    if (dist <= 4.80) return 2; // 544x316
+    return 3;                   // 400x232
+  }
+  const pxW = Math.max(_mainMonProj.pxW, _chatPreviewProj.pxW);
+  const pxH = Math.max(_mainMonProj.pxH, _chatPreviewProj.pxH);
+  // 1.02x exact 1:1 screen-pixel fit (no wasted oversampling)
+  return _selectTierByPixels(mmTiers, mmTierIdx, pxW, pxH, 1.02);
+}
+
+function _getDesiredChatMonTier() {
+  if (window._monResMode === 'full') return 0; // Fixed 640x720 in full mode
+  if (!_chatMonProj.visible) return cmTierIdx;
+  return _selectTierByPixels(cmTiers, cmTierIdx, _chatMonProj.pxW, _chatMonProj.pxH, 1.04);
+}
+
+function _getMainMonRefreshHz() {
+  // Decoupled from resolution tier: stays smooth 30 Hz when seated or near the desk even at lower mobile pixel tiers
+  if (game.seated) return 30;
+  const dist = Math.hypot(camera.position.x - 1.52, camera.position.z + 3.50);
+  if (dist <= 2.75) return 30;
+  if (dist <= 4.60) return 18;
+  return 10;
+}
+
+let _lastDevMonBtnLabel = '';
+function _syncDevMonResBtn() {
+  const btn = document.getElementById('devMonResMode');
+  if (!btn) return;
+  const mt = mmTiers[mmTierIdx];
+  const ct = cmTiers[cmTierIdx];
+  const modeTag = window._monResMode === 'pixel' ? 'PIXEL-FIT' : 'FULL';
+  const label = `🖥️ Mon Res: ${modeTag} (${mt.w}×${mt.h} | ${ct.w}×${ct.h})`;
+  if (label !== _lastDevMonBtnLabel) {
+    _lastDevMonBtnLabel = label;
+    btn.textContent = label;
+  }
 }
 
 function _applyMonTier(nextIdx) {
@@ -45228,34 +45378,28 @@ function _applyMonTier(nextIdx) {
     chatStreamPreviewMesh.material.map = mmTex;
     chatStreamPreviewMesh.material.needsUpdate = true;
   }
+  _syncDevMonResBtn();
+}
+
+function _applyChatMonTier(nextIdx) {
+  if (nextIdx === cmTierIdx) return;
+  cmTierIdx = nextIdx;
+  const tier = cmTiers[nextIdx];
+  cmC = tier.canvas;
+  cmCtx = tier.ctx;
+  cmTex = tier.tex;
+  if (typeof chatScr !== 'undefined' && chatScr && chatScr.material) {
+    chatScr.material.map = cmTex;
+    chatScr.material.needsUpdate = true;
+  }
+  // Force redraw on the newly active tier canvas so text immediately matches current resolution
+  _lastChatMonKey = '';
+  _syncDevMonResBtn();
 }
 
 function isAnyMonitorVisible() {
-  if (player.z > ROOM_MAX_Z + 0.1) return false; // Inside bathroom
-  camera.getWorldDirection(_monViewDir);
-  // Check main monitor center (1.52, DESK_Y + 0.59, -3.50)
-  _monToVec.set(1.52 - camera.position.x, (DESK_Y + 0.59) - camera.position.y, -3.50 - camera.position.z);
-  const dMain = _monToVec.length();
-  if (dMain > 0.001) {
-    if ((_monToVec.x * _monViewDir.x + _monToVec.y * _monViewDir.y + _monToVec.z * _monViewDir.z) / dMain > 0.22) {
-      return true;
-    }
-  } else {
-    return true;
-  }
-  // Also refresh if user is looking at the shared preview on the chat monitor
-  if (typeof chatStreamPreviewMesh !== 'undefined' && chatStreamPreviewMesh && chatStreamPreviewMesh.visible) {
-    _monToVec.set(0.18 - camera.position.x, (DESK_Y + 0.58) - camera.position.y, -3.44 - camera.position.z);
-    const dChat = _monToVec.length();
-    if (dChat > 0.001) {
-      if ((_monToVec.x * _monViewDir.x + _monToVec.y * _monViewDir.y + _monToVec.z * _monViewDir.z) / dChat > 0.22) {
-        return true;
-      }
-    } else {
-      return true;
-    }
-  }
-  return false;
+  _updateMonitorScreenProjections();
+  return _mainMonProj.visible || _chatPreviewProj.visible;
 }
 // 5-second vaporizing cartoon water droplets partially covering the main monitor when wet cat shakes
 const monitorWetState = {
@@ -45364,8 +45508,7 @@ function drawMonitorCartoonDroplets(ctx, w, h, t) {
 
 function drawMainMon(t) {
   if (!game.pcOn) return;
-  const distMon = Math.hypot(camera.position.x - 1.52, camera.position.z + 3.50);
-  const nextTier = _selectMonTier(distMon);
+  const nextTier = _getDesiredMainMonTier();
   if (nextTier !== mmTierIdx) _applyMonTier(nextTier);
   const tier = mmTiers[mmTierIdx];
   // Disable expensive Canvas2D shadowBlur on mobile/touch or mid/far tiers
@@ -45411,39 +45554,39 @@ function drawMainMon(t) {
   mmTex.needsUpdate = true;
 }
 
-const cmC = document.createElement('canvas'); cmC.width = 640; cmC.height = 720;
-const cmCtx = cmC.getContext('2d'); const cmTex = new THREE.CanvasTexture(cmC);
-cmTex.colorSpace = THREE.SRGBColorSpace;
-cmTex.minFilter = THREE.LinearFilter;
-cmTex.magFilter = THREE.LinearFilter;
-cmTex.generateMipmaps = false;
-cmTex.anisotropy = 1;
 let _lastChatMonKey = '';
-function drawChatMon() {
+function drawChatMon(forceDraw = false) {
   if (!game.pcOn) {
     _lastChatMonKey = '';
     return;
   }
+  if (!forceDraw && !_chatMonProj.visible) return;
+  const nextTier = _getDesiredChatMonTier();
+  if (nextTier !== cmTierIdx) _applyChatMonTier(nextTier);
+  const tier = cmTiers[cmTierIdx];
+
   const hasChat = !!(window.chatManager && Array.isArray(chatManager.messages));
   const msgCount = hasChat ? chatManager.messages.length : 0;
   const lastMsg = msgCount > 0 ? chatManager.messages[msgCount - 1] : null;
   const viewers = hasChat ? chatManager.viewers : 0;
-  const chatKey = `${game.pcOn}:${game.plugs.chatMon}:${viewers}:${msgCount}:${lastMsg ? (lastMsg.user + ':' + lastMsg.text) : ''}`;
-  if (chatKey === _lastChatMonKey) return;
+  const chatKey = `${cmTierIdx}:${game.pcOn}:${game.plugs.chatMon}:${viewers}:${msgCount}:${lastMsg ? (lastMsg.user + ':' + lastMsg.text) : ''}`;
+  if (!forceDraw && chatKey === _lastChatMonKey) return;
   _lastChatMonKey = chatKey;
-  cmCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+  cmCtx.setTransform(tier.sx, 0, 0, tier.sy, 0, 0);
   if (!game.plugs.chatMon) {
     cmCtx.fillStyle = '#060a12';
-    cmCtx.fillRect(0, 0, cmC.width, cmC.height);
+    cmCtx.fillRect(0, 0, 640, 720);
     cmCtx.fillStyle = '#f59e0b';
     cmCtx.font = 'bold 20px "VT323", monospace';
     cmCtx.textAlign = 'center';
-    cmCtx.fillText('NO POWER', cmC.width / 2, cmC.height / 2 + 6);
+    cmCtx.fillText('NO POWER', 320, 366);
     cmCtx.textAlign = 'left';
   } else {
     // Pass null so the stream preview is NOT baked into cmC; it renders via chatStreamPreviewMesh sharing mmTex.
-    chatManager.draw(cmCtx, 0, 0, cmC.width, cmC.height, null);
+    chatManager.draw(cmCtx, 0, 0, 640, 720, null);
   }
+  cmCtx.setTransform(1, 0, 0, 1, 0, 0);
   cmTex.needsUpdate = true;
 }
 
@@ -45483,8 +45626,9 @@ function syncMonitorRenderState(t) {
     mainScrGhost.visible = false;
     _lastChatMonKey = '';
   } else {
+    _updateMonitorScreenProjections();
     drawMainMon(typeof t === 'number' ? t : 0);
-    drawChatMon();
+    drawChatMon(true);
   }
   const devBtn = document.getElementById('devTogglePc');
   if (devBtn) devBtn.textContent = on ? '⏻ Turn Off PC' : '⏻ Turn On PC';
@@ -47033,6 +47177,9 @@ function rebuildPC() {
   const bayMap = window.storeManager ? storeManager.getFanBayMap() : {};
   showcasePC.rebuild(pb, bayMap || {});
   showcasePC.setGlassVisible(game.glassOn);
+  if (deskLodSystem && typeof deskLodSystem.refreshObject === 'function') {
+    deskLodSystem.refreshObject(pcGroup);
+  }
 }
 rebuildPC();
 
@@ -52325,6 +52472,26 @@ if (DEV_MODE) {
       syncStoreObjectsTo3d();
     }
   };
+  const devMonResBtn = document.getElementById('devMonResMode');
+  if (devMonResBtn) {
+    _syncDevMonResBtn();
+    devMonResBtn.onclick = () => {
+      window._monResMode = (window._monResMode === 'pixel') ? 'full' : 'pixel';
+      _updateMonitorScreenProjections();
+      if (game.pcOn) {
+        drawMainMon(performance.now() * 0.001);
+        drawChatMon(true);
+      } else {
+        _applyMonTier(_getDesiredMainMonTier());
+        _applyChatMonTier(_getDesiredChatMonTier());
+      }
+      _syncDevMonResBtn();
+      const mt = mmTiers[mmTierIdx], ct = cmTiers[cmTierIdx];
+      toast(window._monResMode === 'pixel'
+        ? `🖥️ Monitor Res: PIXEL-FIT (${mt.w}×${mt.h} | ${ct.w}×${ct.h})`
+        : `🖥️ Monitor Res: FULL (${mt.w}×${mt.h} | ${ct.w}×${ct.h})`, 'info');
+    };
+  }
   const devTogglePcBtn = document.getElementById('devTogglePc');
   if (devTogglePcBtn) {
     devTogglePcBtn.onclick = () => {
@@ -55497,10 +55664,11 @@ function animate() {
   if (game.pcOn) {
     const monVisible = isAnyMonitorVisible();
     if (monVisible) {
-      // Refresh immediately on first frame looking back, otherwise at 30 Hz (close) / 18 Hz (mid) / 10 Hz (far)
-      const refreshInterval = mmTierIdx === 0 ? (1 / 30) : (mmTierIdx === 1 ? (1 / 18) : (1 / 10));
+      const desiredMainTier = _getDesiredMainMonTier();
+      const upgradingMain = desiredMainTier < mmTierIdx;
+      const refreshInterval = 1 / _getMainMonRefreshHz();
       monitorRefreshTimer += dt;
-      if (!_monWasVisible || monitorRefreshTimer >= refreshInterval) {
+      if (!_monWasVisible || upgradingMain || monitorRefreshTimer >= refreshInterval) {
         monitorRefreshTimer = 0;
         drawMainMon(t);
       }
@@ -55519,6 +55687,7 @@ function animate() {
   }
 
   if (typeof updateDrinkSystem === 'function') updateDrinkSystem(dt);
+  if (deskLodSystem && typeof deskLodSystem.update === 'function') deskLodSystem.update(camera);
   renderer.render(scene, camera);
 }
 const sourceBoxVisuals = new Map();
@@ -56411,6 +56580,654 @@ bridge3d.attach({
   syncActorState: syncSourceActorsTo3d,
   syncStoreState: syncStoreObjectsTo3d
 });
+// =========================================================================
+// DESK, PC PARTS & CASING-SIDE DECORATIONS DISTANCE LOD + STATIC BATCHING
+// - Zero parts removed: every mesh stays visible at all distances.
+// - LOD0 (100% detail): Player on the desk floor mat (`rugMesh`) or seated at desk
+// - LOD1 (~50% detail): Player stepped off the mat (50% poly + merged static batches + tiny shadow skip)
+// - LOD2 (~30% detail): Gradually ~1.20m–2.30m outside the mat (30% poly + merged static batches + small shadow skip)
+// - Slashes hundreds of WebGL draw calls & shadow-map passes while preserving
+//   every part, RGB animation, click/hover interaction, and chair shadow.
+// =========================================================================
+var deskLodSystem = (() => {
+  // Exact cyan-bordered desk floor mat (`rugMesh`: pos (1.62, 0.01, -1.65), size 4.86 x 2.55)
+  const MAT_MIN_X = -0.81;
+  const MAT_MAX_X =  4.05;
+  const MAT_MIN_Z = -2.925;
+  const MAT_MAX_Z = -0.375;
+  // On mat (distFromMat <= 0) => 100% (LOD0)
+  // Out of mat (distFromMat > 0) => 50% (LOD1)
+  // Further from mat (gradually 1.20m -> 2.30m) => 30% (LOD2)
+  const DIST_LOD1 = 0.04;
+  const DIST_LOD2 = 1.75;
+  const HYSTERESIS_LOD1 = 0.035;
+  const HYSTERESIS_LOD2 = 0.16;
+  const STAGGER_LOD1 = 0.035;
+  const STAGGER_LOD2 = 0.55;
+  const MAX_SWAPS_PER_FRAME = 14;
+
+  function _distOutsideMat(x, z) {
+    const dx = x < MAT_MIN_X ? (MAT_MIN_X - x) : (x > MAT_MAX_X ? (x - MAT_MAX_X) : 0);
+    const dz = z < MAT_MIN_Z ? (MAT_MIN_Z - z) : (z > MAT_MAX_Z ? (z - MAT_MAX_Z) : 0);
+    return Math.hypot(dx, dz);
+  }
+
+  const geoCache = new WeakMap(); // origGeo -> { lod1, lod2 } | null
+  const trackedSet = new WeakSet();
+  const batchedMeshSet = new WeakSet();
+  const entries = [];
+  const batchGroups = [];
+  const _tmpPos = new THREE.Vector3();
+  const _tmpBoxA = new THREE.Box3();
+  const _tmpBoxB = new THREE.Box3();
+  const _tmpMat4 = new THREE.Matrix4();
+  const _tmpInvRoot = new THREE.Matrix4();
+  const _tmpNormMat = new THREE.Matrix3();
+  const _tmpVec = new THREE.Vector3();
+
+  function _matchesBBox(origGeo, newGeo) {
+    if (!origGeo.boundingBox) origGeo.computeBoundingBox();
+    newGeo.computeBoundingBox();
+    if (!origGeo.boundingBox || !newGeo.boundingBox) return false;
+    _tmpBoxA.copy(origGeo.boundingBox);
+    _tmpBoxB.copy(newGeo.boundingBox);
+    const tol = 0.035;
+    return (
+      Math.abs(_tmpBoxA.min.x - _tmpBoxB.min.x) <= tol &&
+      Math.abs(_tmpBoxA.min.y - _tmpBoxB.min.y) <= tol &&
+      Math.abs(_tmpBoxA.min.z - _tmpBoxB.min.z) <= tol &&
+      Math.abs(_tmpBoxA.max.x - _tmpBoxB.max.x) <= tol &&
+      Math.abs(_tmpBoxA.max.y - _tmpBoxB.max.y) <= tol &&
+      Math.abs(_tmpBoxA.max.z - _tmpBoxB.max.z) <= tol
+    );
+  }
+
+  function _buildVariant(geo, scaleFactor) {
+    const t = geo.type;
+    const p = geo.parameters;
+    if (!p) return null;
+    try {
+      let g = null;
+      if (t === 'CylinderGeometry') {
+        const origRad = p.radialSegments || 32;
+        const origH = p.heightSegments || 1;
+        const minRad = scaleFactor >= 0.45 ? 5 : 4;
+        const newRad = Math.max(minRad, Math.round(origRad * scaleFactor));
+        const newH = Math.max(1, Math.round(origH * scaleFactor));
+        if (newRad >= origRad && newH >= origH) return null;
+        g = new THREE.CylinderGeometry(
+          p.radiusTop, p.radiusBottom, p.height,
+          newRad, newH, p.openEnded, p.thetaStart, p.thetaLength
+        );
+      } else if (t === 'ConeGeometry') {
+        const origRad = p.radialSegments || 32;
+        const origH = p.heightSegments || 1;
+        const minRad = scaleFactor >= 0.45 ? 5 : 4;
+        const newRad = Math.max(minRad, Math.round(origRad * scaleFactor));
+        const newH = Math.max(1, Math.round(origH * scaleFactor));
+        if (newRad >= origRad && newH >= origH) return null;
+        g = new THREE.ConeGeometry(
+          p.radius, p.height, newRad, newH,
+          p.openEnded, p.thetaStart, p.thetaLength
+        );
+      } else if (t === 'SphereGeometry') {
+        const origW = p.widthSegments || 32;
+        const origH = p.heightSegments || 16;
+        const newW = Math.max(scaleFactor >= 0.45 ? 6 : 5, Math.round(origW * scaleFactor));
+        const newH = Math.max(scaleFactor >= 0.45 ? 4 : 3, Math.round(origH * scaleFactor));
+        if (newW >= origW && newH >= origH) return null;
+        g = new THREE.SphereGeometry(
+          p.radius, newW, newH,
+          p.phiStart, p.phiLength, p.thetaStart, p.thetaLength
+        );
+      } else if (t === 'TorusGeometry') {
+        const origR = p.radialSegments || 12;
+        const origT = p.tubularSegments || 48;
+        const newR = Math.max(scaleFactor >= 0.45 ? 4 : 3, Math.round(origR * scaleFactor));
+        const newT = Math.max(scaleFactor >= 0.45 ? 8 : 6, Math.round(origT * scaleFactor));
+        if (newR >= origR && newT >= origT) return null;
+        g = new THREE.TorusGeometry(p.radius, p.tube, newR, newT, p.arc);
+      } else if (t === 'TubeGeometry' && p.path) {
+        const origT = p.tubularSegments || 64;
+        const origR = p.radialSegments || 8;
+        const newT = Math.max(scaleFactor >= 0.45 ? 6 : 4, Math.round(origT * scaleFactor));
+        const newR = Math.max(scaleFactor >= 0.45 ? 4 : 3, Math.round(origR * scaleFactor));
+        if (newT >= origT && newR >= origR) return null;
+        g = new THREE.TubeGeometry(p.path, newT, p.radius, newR, p.closed);
+      } else if (t === 'CircleGeometry') {
+        const origS = p.segments || 32;
+        const newS = Math.max(scaleFactor >= 0.45 ? 6 : 5, Math.round(origS * scaleFactor));
+        if (newS >= origS) return null;
+        g = new THREE.CircleGeometry(p.radius, newS, p.thetaStart, p.thetaLength);
+      } else if (t === 'RingGeometry') {
+        const origT = p.thetaSegments || 32;
+        const origP = p.phiSegments || 1;
+        const newT = Math.max(scaleFactor >= 0.45 ? 6 : 5, Math.round(origT * scaleFactor));
+        const newP = Math.max(1, Math.round(origP * scaleFactor));
+        if (newT >= origT && newP >= origP) return null;
+        g = new THREE.RingGeometry(p.innerRadius, p.outerRadius, newT, newP, p.thetaStart, p.thetaLength);
+      } else if (t === 'ExtrudeGeometry' && p.shapes) {
+        const opts = Object.assign({}, p.options || {});
+        const origC = opts.curveSegments || 12;
+        const origB = opts.bevelSegments || 3;
+        const newC = Math.max(scaleFactor >= 0.45 ? 3 : 2, Math.round(origC * scaleFactor));
+        const newB = Math.max(1, Math.round(origB * scaleFactor));
+        if (newC >= origC && newB >= origB) return null;
+        opts.curveSegments = newC;
+        opts.bevelSegments = newB;
+        g = new THREE.ExtrudeGeometry(p.shapes, opts);
+      } else if ((t === 'OctahedronGeometry' || t === 'IcosahedronGeometry' || t === 'DodecahedronGeometry') && (p.detail || 0) > 0) {
+        const origD = p.detail || 0;
+        const newD = scaleFactor >= 0.45 ? Math.max(0, origD - 1) : 0;
+        if (newD >= origD) return null;
+        g = new THREE[t](p.radius, newD);
+      } else if (t === 'PlaneGeometry' && ((p.widthSegments || 1) > 1 || (p.heightSegments || 1) > 1)) {
+        const newW = Math.max(1, Math.round((p.widthSegments || 1) * scaleFactor));
+        const newH = Math.max(1, Math.round((p.heightSegments || 1) * scaleFactor));
+        if (newW >= (p.widthSegments || 1) && newH >= (p.heightSegments || 1)) return null;
+        g = new THREE.PlaneGeometry(p.width, p.height, newW, newH);
+      } else if (t === 'BoxGeometry' && ((p.widthSegments || 1) > 1 || (p.heightSegments || 1) > 1 || (p.depthSegments || 1) > 1)) {
+        const newW = Math.max(1, Math.round((p.widthSegments || 1) * scaleFactor));
+        const newH = Math.max(1, Math.round((p.heightSegments || 1) * scaleFactor));
+        const newD = Math.max(1, Math.round((p.depthSegments || 1) * scaleFactor));
+        if (newW >= (p.widthSegments || 1) && newH >= (p.heightSegments || 1) && newD >= (p.depthSegments || 1)) return null;
+        g = new THREE.BoxGeometry(p.width, p.height, p.depth, newW, newH, newD);
+      }
+      if (g && _matchesBBox(geo, g)) {
+        return g;
+      }
+      if (g) g.dispose();
+    } catch (_) {}
+    return null;
+  }
+
+  function _getLodPair(origGeo) {
+    if (!origGeo || !origGeo.isBufferGeometry) return null;
+    if (geoCache.has(origGeo)) return geoCache.get(origGeo);
+    const lod1 = _buildVariant(origGeo, 0.50);
+    const lod2 = _buildVariant(origGeo, 0.30);
+    const res = (lod1 || lod2) ? { lod1: lod1 || origGeo, lod2: lod2 || lod1 || origGeo } : null;
+    geoCache.set(origGeo, res);
+    return res;
+  }
+
+  function _mergeMeshBucket(items, lodLevel) {
+    // Merge an array of { mesh, localMatrix } sharing the exact same THREE.Material
+    let totalVerts = 0;
+    let anyUv = false;
+    const prepared = [];
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      let srcGeo = it.mesh.geometry;
+      if (lodLevel > 0) {
+        const pair = _getLodPair(srcGeo);
+        if (pair) srcGeo = lodLevel === 1 ? pair.lod1 : pair.lod2;
+      }
+      if (!srcGeo || !srcGeo.attributes || !srcGeo.attributes.position) continue;
+      const g = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
+      const posAttr = g.attributes.position;
+      if (!posAttr || posAttr.count === 0) {
+        if (g !== srcGeo) g.dispose();
+        continue;
+      }
+      if (g.attributes.uv) anyUv = true;
+      totalVerts += posAttr.count;
+      prepared.push({ g, owned: g !== srcGeo, mat4: it.localMatrix });
+    }
+    if (totalVerts === 0 || prepared.length === 0) return null;
+
+    const positions = new Float32Array(totalVerts * 3);
+    const normals = new Float32Array(totalVerts * 3);
+    const uvs = anyUv ? new Float32Array(totalVerts * 2) : null;
+
+    let offset = 0;
+    for (let i = 0; i < prepared.length; i++) {
+      const { g, owned, mat4 } = prepared[i];
+      const posAttr = g.attributes.position;
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const normAttr = g.attributes.normal;
+      const uvAttr = g.attributes.uv;
+      _tmpNormMat.getNormalMatrix(mat4);
+
+      const count = posAttr.count;
+      for (let v = 0; v < count; v++) {
+        _tmpVec.fromBufferAttribute(posAttr, v).applyMatrix4(mat4);
+        const i3 = (offset + v) * 3;
+        positions[i3] = _tmpVec.x;
+        positions[i3 + 1] = _tmpVec.y;
+        positions[i3 + 2] = _tmpVec.z;
+
+        if (normAttr) {
+          _tmpVec.fromBufferAttribute(normAttr, v).applyMatrix3(_tmpNormMat).normalize();
+          normals[i3] = _tmpVec.x;
+          normals[i3 + 1] = _tmpVec.y;
+          normals[i3 + 2] = _tmpVec.z;
+        }
+        if (uvs) {
+          const i2 = (offset + v) * 2;
+          if (uvAttr) {
+            uvs[i2] = uvAttr.getX(v);
+            uvs[i2 + 1] = uvAttr.getY(v);
+          }
+        }
+      }
+      offset += count;
+      if (owned) g.dispose();
+    }
+
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    if (uvs) merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    return merged;
+  }
+
+  function _disposeGroupGeos(grp) {
+    if (!grp) return;
+    grp.traverse(ch => {
+      if (ch.isMesh && ch.geometry) ch.geometry.dispose();
+    });
+  }
+
+  function _buildStaticBatchForRoot(rootObj, excludeSet) {
+    if (!rootObj) return null;
+    rootObj.updateMatrixWorld(true);
+    _tmpInvRoot.copy(rootObj.matrixWorld).invert();
+
+    // Collect eligible static meshes grouped by (material, receiveShadow)
+    const buckets = new Map();
+    const bucketKeyList = [];
+
+    rootObj.traverse(obj => {
+      if (!obj.isMesh || !obj.geometry || !obj.visible) return;
+      if (obj.userData && (obj.userData.iKind || obj.userData._isLodBatch)) return;
+      if (obj.isInstancedMesh || obj.isSkinnedMesh) return;
+      if (!obj.material || Array.isArray(obj.material) || obj.material.vertexColors) return;
+      if (batchedMeshSet.has(obj)) return;
+
+      // Skip any mesh inside an excluded animated/toggling subtree
+      let p = obj;
+      while (p && p !== rootObj) {
+        if (excludeSet && excludeSet.has(p)) return;
+        if (p.userData && p.userData._isLodBatch) return;
+        p = p.parent;
+      }
+      if (excludeSet && excludeSet.has(obj)) return;
+
+      // Compute local matrix relative to rootObj
+      const localMat = new THREE.Matrix4().multiplyMatrices(_tmpInvRoot, obj.matrixWorld);
+
+      // Estimate approximate world radius for smart shadow-casting at LOD1/LOD2
+      if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+      const bsR = obj.geometry.boundingSphere ? obj.geometry.boundingSphere.radius : 0.05;
+      const sx = Math.hypot(localMat.elements[0], localMat.elements[1], localMat.elements[2]);
+      const sy = Math.hypot(localMat.elements[4], localMat.elements[5], localMat.elements[6]);
+      const sz = Math.hypot(localMat.elements[8], localMat.elements[9], localMat.elements[10]);
+      const approxR = bsR * Math.max(sx, sy, sz);
+
+      let subMap = buckets.get(obj.material);
+      if (!subMap) {
+        subMap = new Map();
+        buckets.set(obj.material, subMap);
+      }
+      const key = (obj.receiveShadow ? 'R' : 'r') + (obj.castShadow ? 'C' : 'c');
+      let list = subMap.get(key);
+      if (!list) {
+        list = { material: obj.material, receiveShadow: !!obj.receiveShadow, castShadow: !!obj.castShadow, items: [], maxR: 0 };
+        subMap.set(key, list);
+        bucketKeyList.push(list);
+      }
+      list.items.push({ mesh: obj, localMatrix: localMat, approxR });
+      if (approxR > list.maxR) list.maxR = approxR;
+    });
+
+    // Only batch buckets with >= 2 meshes so we genuinely reduce draw calls
+    const activeBuckets = bucketKeyList.filter(b => b.items.length >= 2);
+    if (activeBuckets.length === 0) return null;
+
+    const lod1Group = new THREE.Group();
+    lod1Group.name = 'lod1_static_batch';
+    lod1Group.userData._isLodBatch = true;
+    lod1Group.visible = false;
+
+    const lod2Group = new THREE.Group();
+    lod2Group.name = 'lod2_static_batch';
+    lod2Group.userData._isLodBatch = true;
+    lod2Group.visible = false;
+
+    const origMeshes = [];
+    let mergedMeshCount = 0;
+
+    for (let i = 0; i < activeBuckets.length; i++) {
+      const b = activeBuckets[i];
+      const g1 = _mergeMeshBucket(b.items, 1);
+      const g2 = _mergeMeshBucket(b.items, 2);
+      if (!g1 || !g2) {
+        if (g1) g1.dispose();
+        if (g2) g2.dispose();
+        continue;
+      }
+
+      const m1 = new THREE.Mesh(g1, b.material);
+      m1.userData._isLodBatch = true;
+      m1.receiveShadow = b.receiveShadow;
+      // Skip shadow pass for tiny micro-part buckets at LOD1 (< 5.5cm)
+      m1.castShadow = b.castShadow && b.maxR >= 0.055;
+      lod1Group.add(m1);
+
+      const m2 = new THREE.Mesh(g2, b.material);
+      m2.userData._isLodBatch = true;
+      m2.receiveShadow = b.receiveShadow;
+      // Skip shadow pass for small sub-part buckets at LOD2 (< 12cm) while keeping main silhouettes
+      m2.castShadow = b.castShadow && b.maxR >= 0.12;
+      lod2Group.add(m2);
+
+      mergedMeshCount++;
+      for (let j = 0; j < b.items.length; j++) {
+        const om = b.items[j].mesh;
+        batchedMeshSet.add(om);
+        origMeshes.push(om);
+      }
+    }
+
+    if (origMeshes.length === 0) {
+      _disposeGroupGeos(lod1Group);
+      _disposeGroupGeos(lod2Group);
+      return null;
+    }
+
+    rootObj.add(lod1Group);
+    rootObj.add(lod2Group);
+
+    // Compute world anchor center of this batched root for smooth distance evaluation
+    _tmpBoxA.setFromObject(lod1Group);
+    const centerLocal = new THREE.Vector3();
+    _tmpBoxA.getCenter(centerLocal);
+    rootObj.worldToLocal(centerLocal);
+
+    const idx = batchGroups.length;
+    const frac = ((idx * 0.61803398875) % 1);
+    const offset = frac;
+
+    const record = {
+      root: rootObj,
+      origMeshes,
+      lod1Group,
+      lod2Group,
+      mergedMeshCount,
+      savedDraws: Math.max(0, origMeshes.length - mergedMeshCount),
+      centerLocal,
+      level: 0,
+      offset
+    };
+    batchGroups.push(record);
+    return record;
+  }
+
+  function registerObject(rootObj, opts = {}) {
+    if (!rootObj) return 0;
+    rootObj.updateMatrixWorld(true);
+
+    // Build static merged batches first if enabled for this root
+    if (opts.batchStatic) {
+      _buildStaticBatchForRoot(rootObj, opts.excludeSet || null);
+    }
+
+    // Register remaining individual (unbatched) meshes for smooth geometry LOD + tiny shadow LOD
+    let added = 0;
+    rootObj.traverse(obj => {
+      if (!obj.isMesh || !obj.geometry || trackedSet.has(obj) || batchedMeshSet.has(obj)) return;
+      if (obj.userData && obj.userData._isLodBatch) return;
+      const pair = _getLodPair(obj.geometry);
+      if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+      const bsR = obj.geometry.boundingSphere ? obj.geometry.boundingSphere.radius : 0.1;
+      const isTinyShadow = !!(obj.castShadow && bsR < 0.045);
+      if (!pair && !isTinyShadow) return;
+
+      trackedSet.add(obj);
+      const idx = entries.length;
+      const frac = ((idx * 0.61803398875) % 1);
+      const offset = frac;
+      entries.push({
+        mesh: obj,
+        root: rootObj,
+        lod0: obj.geometry,
+        lod1: pair ? pair.lod1 : obj.geometry,
+        lod2: pair ? pair.lod2 : obj.geometry,
+        origCastShadow: !!obj.castShadow,
+        isTinyShadow,
+        level: 0,
+        offset
+      });
+      added++;
+    });
+    return added;
+  }
+
+  function _getPcExcludeSet() {
+    const ex = new Set();
+    if (typeof showcasePC !== 'undefined' && showcasePC) {
+      if (showcasePC.sideGlass) ex.add(showcasePC.sideGlass);
+      if (showcasePC.frontGlass) ex.add(showcasePC.frontGlass);
+      if (Array.isArray(showcasePC.spinningFans)) {
+        for (let i = 0; i < showcasePC.spinningFans.length; i++) {
+          if (showcasePC.spinningFans[i] && showcasePC.spinningFans[i].hub) {
+            ex.add(showcasePC.spinningFans[i].hub);
+          }
+        }
+      }
+      if (typeof pcGroup !== 'undefined' && pcGroup) {
+        pcGroup.traverse(ch => {
+          if (ch.isMesh && ch.material === showcasePC.heatGlowMat) ex.add(ch);
+        });
+      }
+    }
+    return ex;
+  }
+
+  function refreshObject(rootObj) {
+    if (!rootObj) return;
+    // Clean up old batch groups belonging to this root
+    for (let i = batchGroups.length - 1; i >= 0; i--) {
+      const bg = batchGroups[i];
+      if (bg.root === rootObj) {
+        if (bg.lod1Group.parent) bg.lod1Group.parent.remove(bg.lod1Group);
+        if (bg.lod2Group.parent) bg.lod2Group.parent.remove(bg.lod2Group);
+        _disposeGroupGeos(bg.lod1Group);
+        _disposeGroupGeos(bg.lod2Group);
+        batchGroups.splice(i, 1);
+      }
+    }
+    // Prune detached individual mesh entries
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (entries[i].root === rootObj && !entries[i].mesh.parent) {
+        entries.splice(i, 1);
+      }
+    }
+    const isPc = (typeof pcGroup !== 'undefined' && rootObj === pcGroup);
+    registerObject(rootObj, isPc ? { batchStatic: true, excludeSet: _getPcExcludeSet() } : { batchStatic: true });
+  }
+
+  function registerDeskZone() {
+    // 1. Static-batched roots (huge draw-call savings at >= 1.50m with zero removed parts!)
+    if (typeof pcGroup !== 'undefined' && pcGroup) {
+      registerObject(pcGroup, { batchStatic: true, excludeSet: _getPcExcludeSet() });
+    }
+    const staticBatchRoots = [
+      typeof pcShelfG !== 'undefined' ? pcShelfG : null,
+      typeof kbG !== 'undefined' ? kbG : null,
+      typeof usbHubG !== 'undefined' ? usbHubG : null,
+      typeof wirelessDockG !== 'undefined' ? wirelessDockG : null,
+      typeof multiplugG !== 'undefined' ? multiplugG : null,
+      typeof monMain !== 'undefined' ? monMain : null,
+      typeof monChat !== 'undefined' ? monChat : null,
+      typeof hexWallG !== 'undefined' ? hexWallG : null
+    ];
+    for (let i = 0; i < staticBatchRoots.length; i++) {
+      if (staticBatchRoots[i]) registerObject(staticBatchRoots[i], { batchStatic: true });
+    }
+
+    // 2. Dynamic / interactive desk items (geometry LOD + tiny shadow LOD, never merged)
+    const dynamicRoots = [
+      typeof mouseG !== 'undefined' ? mouseG : null,
+      typeof kbWire !== 'undefined' ? kbWire : null,
+      typeof mouseWire !== 'undefined' ? mouseWire : null,
+      typeof phoneStandG !== 'undefined' ? phoneStandG : null,
+      typeof phoneG !== 'undefined' ? phoneG : null,
+      typeof remoteG !== 'undefined' ? remoteG : null,
+      typeof activeControllerG !== 'undefined' ? activeControllerG : null,
+      typeof spareControllerG !== 'undefined' ? spareControllerG : null,
+      typeof controllerWire !== 'undefined' ? controllerWire : null,
+      typeof catFoodPackG !== 'undefined' ? catFoodPackG : null,
+      typeof fishFeedG !== 'undefined' ? fishFeedG : null,
+      typeof deskUnderglowG !== 'undefined' ? deskUnderglowG : null
+    ];
+    for (let i = 0; i < dynamicRoots.length; i++) {
+      if (dynamicRoots[i]) registerObject(dynamicRoots[i]);
+    }
+
+    // 3. Auto-discover any other static props placed on the desk or beside the casing
+    const excluded = new Set([
+      typeof chair !== 'undefined' ? chair : null,
+      typeof chairZoneGroup !== 'undefined' ? chairZoneGroup : null,
+      typeof catG !== 'undefined' ? catG : null,
+      typeof sisG !== 'undefined' ? sisG : null,
+      typeof gfG !== 'undefined' ? gfG : null,
+      typeof droneG !== 'undefined' ? droneG : null
+    ]);
+    scene.updateMatrixWorld(true);
+    scene.traverse(obj => {
+      if (!obj.isMesh || !obj.geometry || trackedSet.has(obj) || batchedMeshSet.has(obj)) return;
+      if (obj.userData && obj.userData._isLodBatch) return;
+      let p = obj;
+      while (p) {
+        if (excluded.has(p)) return;
+        p = p.parent;
+      }
+      obj.getWorldPosition(_tmpPos);
+      if (
+        _tmpPos.x >= -0.80 && _tmpPos.x <= 4.40 &&
+        _tmpPos.y >= 0.15 && _tmpPos.y <= 3.60 &&
+        _tmpPos.z >= -4.10 && _tmpPos.z <= -1.60
+      ) {
+        registerObject(obj);
+      }
+    });
+  }
+
+  function _setBatchLevel(bg, nextLevel) {
+    bg.level = nextLevel;
+    const showOrig = (nextLevel === 0);
+    for (let j = 0; j < bg.origMeshes.length; j++) {
+      bg.origMeshes[j].visible = showOrig;
+    }
+    bg.lod1Group.visible = (nextLevel === 1);
+    bg.lod2Group.visible = (nextLevel === 2);
+  }
+
+  function update(cam) {
+    if (!cam) return;
+    // Use player ground position (fallback to camera XZ) relative to the cyan desk floor mat
+    const px = (typeof player !== 'undefined' && player && typeof player.x === 'number') ? player.x : cam.position.x;
+    const pz = (typeof player !== 'undefined' && player && typeof player.z === 'number') ? player.z : cam.position.z;
+    const matDist = _distOutsideMat(px, pz);
+    const onMat = (matDist <= 0.001) || !!(typeof game !== 'undefined' && game && game.seated);
+
+    // 1. Update merged static batch groups (biggest draw-call savings!)
+    for (let i = 0; i < batchGroups.length; i++) {
+      const bg = batchGroups[i];
+      if (!bg.root || !bg.root.parent || !bg.root.visible) continue;
+      let nextLevel = bg.level;
+      if (onMat) {
+        nextLevel = 0;
+      } else {
+        const d1 = DIST_LOD1 + bg.offset * STAGGER_LOD1;
+        const d2 = DIST_LOD2 + (bg.offset * 2 - 1) * STAGGER_LOD2;
+        if (bg.level === 0) {
+          if (matDist >= d2) nextLevel = 2;
+          else if (matDist >= d1) nextLevel = 1;
+        } else if (bg.level === 1) {
+          if (matDist >= d2) nextLevel = 2;
+          else if (matDist <= Math.max(0, d1 - HYSTERESIS_LOD1)) nextLevel = 0;
+        } else {
+          if (matDist <= Math.max(0, d1 - HYSTERESIS_LOD1)) nextLevel = 0;
+          else if (matDist <= d2 - HYSTERESIS_LOD2) nextLevel = 1;
+        }
+      }
+      if (nextLevel !== bg.level) {
+        _setBatchLevel(bg, nextLevel);
+      }
+    }
+
+    // 2. Update individual unbatched meshes (100% on mat, 50% off mat, gradually 30% further away)
+    let swaps = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const m = e.mesh;
+      if (!m || !m.parent) continue;
+
+      let nextLevel = e.level;
+      if (onMat) {
+        nextLevel = 0;
+      } else {
+        const d1 = DIST_LOD1 + e.offset * STAGGER_LOD1;
+        const d2 = DIST_LOD2 + (e.offset * 2 - 1) * STAGGER_LOD2;
+        if (e.level === 0) {
+          if (matDist >= d2) nextLevel = 2;
+          else if (matDist >= d1) nextLevel = 1;
+        } else if (e.level === 1) {
+          if (matDist >= d2) nextLevel = 2;
+          else if (matDist <= Math.max(0, d1 - HYSTERESIS_LOD1)) nextLevel = 0;
+        } else {
+          if (matDist <= Math.max(0, d1 - HYSTERESIS_LOD1)) nextLevel = 0;
+          else if (matDist <= d2 - HYSTERESIS_LOD2) nextLevel = 1;
+        }
+      }
+
+      if (nextLevel !== e.level) {
+        if (swaps >= MAX_SWAPS_PER_FRAME) continue;
+        e.level = nextLevel;
+        m.geometry = nextLevel === 0 ? e.lod0 : (nextLevel === 1 ? e.lod1 : e.lod2);
+        if (e.isTinyShadow) {
+          m.castShadow = (nextLevel === 0) ? e.origCastShadow : false;
+        }
+        swaps++;
+      }
+    }
+  }
+
+  function getStats() {
+    let l0 = 0, l1 = 0, l2 = 0, activeSavedDraws = 0, totalBatchedMeshes = 0;
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].level === 0) l0++;
+      else if (entries[i].level === 1) l1++;
+      else l2++;
+    }
+    for (let i = 0; i < batchGroups.length; i++) {
+      totalBatchedMeshes += batchGroups[i].origMeshes.length;
+      if (batchGroups[i].level > 0) activeSavedDraws += batchGroups[i].savedDraws;
+    }
+    const px = (typeof player !== 'undefined' && player && typeof player.x === 'number') ? player.x : 0;
+    const pz = (typeof player !== 'undefined' && player && typeof player.z === 'number') ? player.z : 0;
+    const distFromMat = Number(_distOutsideMat(px, pz).toFixed(2));
+    return {
+      onMat: distFromMat <= 0.001,
+      distFromMat,
+      totalTrackedIndividual: entries.length,
+      lod0: l0, lod1: l1, lod2: l2,
+      batchGroups: batchGroups.length,
+      totalBatchedMeshes,
+      activeSavedDrawCalls: activeSavedDraws
+    };
+  }
+
+  return { registerObject, refreshObject, registerDeskZone, update, getStats };
+})();
+deskLodSystem.registerDeskZone();
+
 window._ts3d = {
   game, player, scene, camera, renderer,
   catG, catPanicEyes, catShadesG,
@@ -56418,7 +57235,9 @@ window._ts3d = {
   gfG, phoneG, droneG, droneBox,
   updateActorVisuals3d, triggerCat, triggerSister, triggerInteract,
   rebuildPC, applyTheme, syncStoreObjectsTo3d,
-  precompileObject: precompileObject3D
+  precompileObject: precompileObject3D,
+  registerDeskLOD: (obj, opts) => deskLodSystem.registerObject(obj, opts),
+  deskLodSystem
 };
 
 let _minSplashDone = false;
@@ -56443,7 +57262,25 @@ function _tryFinishSplash() {
 }
 
 /*
- * === AGENT NOTE: SHADER PRE-COMPILATION RULES FOR FUTURE ITEMS / MODELS ===
+ * === AGENT NOTE: SHADER PRE-COMPILATION & DESK LOD RULES FOR FUTURE ITEMS ===
+ * [A] DESK, PC PARTS & CASING-SIDE DECORATIONS LOD RULES:
+ * 1. NEVER remove or hide parts at distance — only reduce geometry polygon detail
+ *    (100% on the desk floor mat, ~50% off the mat, gradually ~30% further away) with smooth staggered
+ *    hysteresis transitions handled automatically by `deskLodSystem`.
+ * 2. STATIC PROPS ON DESK OR BESIDE PC CASING: Add them to `scene` (or inside
+ *    `pcShelfG` / `pcGroup` / `hexWallG`) BEFORE `deskLodSystem.registerDeskZone()`
+ *    runs at EOF, and use standard Three.js parametric geometries (`CylinderGeometry`,
+ *    `SphereGeometry`, `TorusGeometry`, `ConeGeometry`, `TubeGeometry`, `CircleGeometry`,
+ *    `RingGeometry`, `ExtrudeGeometry`, etc.) WITHOUT mutating vertices in-place
+ *    after construction so `deskLodSystem` can auto-generate matching 70% / 50% LODs.
+ * 3. DYNAMICALLY ADDED DESK / PC / DECORATION ITEMS (e.g., store upgrades, new PC
+ *    parts, new collectibles spawned at runtime): Call
+ *    `window._ts3d.registerDeskLOD(newObj, { batchStatic: true })` (or omit `batchStatic`
+ *    for moving/interactive items) immediately after adding to `scene`
+ *    (and `window._ts3d.precompileObject(newObj)` to avoid shader stutters).
+ *    `rebuildPC()` already calls `deskLodSystem.refreshObject(pcGroup)` automatically.
+ *
+ * [B] SHADER PRE-COMPILATION RULES:
  * When adding any new 3D model, prop, room, actor, particle, or effect:
  *
  * 1. PREFERRED (AUTOMATIC): Create and add the mesh/group to `scene` during
